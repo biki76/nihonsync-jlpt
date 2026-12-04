@@ -286,7 +286,7 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
             Back to Catalog
           </Link>
           <span className="text-xs font-bold uppercase tracking-wider text-[#52525B] dark:text-[#A1A1AA]">
-            {exam.exam_code} • Official Scorecard
+            {exam.exam_code} • Practice Scorecard
           </span>
         </div>
       </header>
@@ -297,7 +297,7 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
           className={`rounded-[16px] border p-6 shadow-xs ${
             passed
               ? "border-emerald-300 bg-emerald-50/75 dark:border-emerald-900 dark:bg-emerald-950/25"
-              : "border-[#E04F33]/45 bg-[#FDF2EF] dark:bg-[#E04F33]/12"
+              : "border-[#E04F33]/45 bg-[#FDF2EF] dark:bg-[#241614]"
           }`}
         >
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -322,16 +322,18 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
                     {exam.title}
                   </span>
                 </div>
-                <h1 className="mt-1 flex items-center gap-2 text-2xl font-extrabold tracking-tight text-[#18181B] dark:text-[#F4F4F5]">
+                <h1 className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xl font-extrabold tracking-tight text-[#18181B] dark:text-[#F4F4F5] sm:text-2xl">
                   {passed ? (
                     <>
-                      <CheckCircle2 className="h-6 w-6 text-emerald-600" />
-                      <span>PASSED (合格)</span>
+                      <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 sm:h-6 sm:w-6" />
+                      <span>PASSED</span>
+                      <span className="whitespace-nowrap font-jp">(合格)</span>
                     </>
                   ) : (
                     <>
-                      <XCircle className="h-6 w-6 text-[#E04F33]" />
-                      <span>NOT PASSED (不合格)</span>
+                      <XCircle className="h-5 w-5 shrink-0 text-[#E04F33] sm:h-6 sm:w-6" />
+                      <span>NOT PASSED</span>
+                      <span className="whitespace-nowrap font-jp">(不合格)</span>
                     </>
                   )}
                 </h1>
@@ -407,7 +409,7 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
             Sectional Breakdown &amp; Pass Thresholds
           </h2>
           <p className="mt-0.5 text-xs text-[#52525B] dark:text-[#A1A1AA]">
-            The vertical marker on each bar indicates the official JLPT minimum required score.
+            The vertical marker shows the official JLPT minimum pass mark. Scores are simulated practice estimates (not official IRT equated scores).
           </p>
 
           <div className="mt-5 space-y-6 tabular-nums">

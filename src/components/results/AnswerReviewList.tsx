@@ -53,6 +53,13 @@ type FilterMode = "all" | "incorrect" | "flagged";
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
+function formatTranscriptLines(transcript: string): string[] {
+  return transcript
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+}
+
 export function AnswerReviewList({
   items,
   initialLang,
@@ -100,6 +107,13 @@ export function AnswerReviewList({
     }));
   }
 
+  function optionLetterFor(options: QuestionOption[], optionIndex: number | null): string {
+    if (optionIndex === null) return "—";
+    const pos = options.findIndex((o) => o.index === optionIndex);
+    if (pos >= 0 && OPTION_LETTERS[pos]) return OPTION_LETTERS[pos];
+    return String(optionIndex);
+  }
+
   function resolveExplanation(
     explanationMap: Record<string, string> | null
   ): { text: string; isFallback: boolean } {
@@ -137,43 +151,40 @@ export function AnswerReviewList({
   return (
     <section className={showFurigana ? "" : "hide-furigana"}>
       {/* Sticky Filter & 8-Language Control Bar */}
-      <div className="rounded-[16px] border border-[#E6E2DA] bg-white p-4 shadow-xs dark:border-[#2E2E32] dark:bg-[#18181B]">
-        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
-          {/* Filter Tabs (Flexible padding so long localized words never clip) */}
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="sticky top-2 z-20 rounded-[16px] border border-[#E6E2DA] bg-white/95 p-3.5 shadow-xs backdrop-blur dark:border-[#2E2E32] dark:bg-[#18181B]/95">
+        <div className="flex flex-col justify-between gap-2.5 lg:flex-row lg:items-center">
+          {/* Single-Row Mobile Horizontal Filter Rail */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar sm:flex-wrap">
             <button
               type="button"
               onClick={() => setFilter("all")}
-              style={{ padding: "10px 14px" }}
-              className={`min-h-[44px] rounded-xl text-xs font-bold leading-snug transition ${
+              className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold leading-snug tabular-nums transition ${
                 filter === "all"
                   ? "bg-[#E04F33] text-white shadow-xs"
                   : "border border-[#E6E2DA] bg-[#FAF9F7] text-[#52525B] hover:border-[#E04F33] hover:text-[#18181B] dark:border-[#2E2E32] dark:bg-[#111113] dark:text-[#A1A1AA]"
               }`}
             >
-              All Questions ({items.length})
+              All ({items.length})
             </button>
 
             <button
               type="button"
               onClick={() => setFilter("incorrect")}
-              style={{ padding: "10px 14px" }}
-              className={`min-h-[44px] rounded-xl text-xs font-bold leading-snug transition ${
+              className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold leading-snug tabular-nums transition ${
                 filter === "incorrect"
                   ? "bg-[#E04F33] text-white shadow-xs"
                   : "border border-[#E6E2DA] bg-[#FAF9F7] text-[#52525B] hover:border-[#E04F33] hover:text-[#18181B] dark:border-[#2E2E32] dark:bg-[#111113] dark:text-[#A1A1AA]"
               }`}
             >
-              Incorrect Only ({incorrectCount})
+              Incorrect ({incorrectCount})
             </button>
 
             <button
               type="button"
               onClick={() => setFilter("flagged")}
-              style={{ padding: "10px 14px" }}
-              className={`min-h-[44px] rounded-xl text-xs font-bold leading-snug transition ${
+              className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold leading-snug tabular-nums transition ${
                 filter === "flagged"
-                  ? "border-[1.5px] border-[#E04F33] bg-[#FDF2EF] text-[#E04F33] dark:bg-[#E04F33]/15"
+                  ? "border-[1.5px] border-[#E04F33] bg-[#FDF2EF] text-[#E04F33] dark:bg-[#241614]"
                   : "border border-[#E6E2DA] bg-[#FAF9F7] text-[#52525B] hover:border-[#E04F33] hover:text-[#18181B] dark:border-[#2E2E32] dark:bg-[#111113] dark:text-[#A1A1AA]"
               }`}
             >
@@ -186,9 +197,10 @@ export function AnswerReviewList({
             <button
               type="button"
               onClick={() => setShowFurigana((v) => !v)}
+              aria-pressed={showFurigana}
               className={`min-h-[44px] rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
                 showFurigana
-                  ? "border-[#E04F33] bg-[#FDF2EF] text-[#E04F33] dark:bg-[#E04F33]/15"
+                  ? "border-[#E04F33] bg-[#FDF2EF] text-[#E04F33] dark:bg-[#241614]"
                   : "border-[#E6E2DA] bg-white text-[#52525B] dark:border-[#2E2E32] dark:bg-[#18181B] dark:text-[#A1A1AA]"
               }`}
             >
@@ -196,7 +208,7 @@ export function AnswerReviewList({
             </button>
 
             <div className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E6E2DA] bg-[#FAF9F7] px-3 py-2 dark:border-[#2E2E32] dark:bg-[#111113]">
-              <Globe className="h-4 w-4 shrink-0 text-[#E04F33]" />
+              <Globe className="h-4 w-4 shrink-0 text-[#E04F33]" aria-hidden="true" />
               <label htmlFor="review-lang-select" className="sr-only">
                 Explanation Language
               </label>
@@ -241,6 +253,9 @@ export function AnswerReviewList({
             );
             const passageVisible = Boolean(openPassages[item.question_id]);
 
+            const userLetter = optionLetterFor(item.options, item.selected_option);
+            const correctLetter = optionLetterFor(item.options, item.correct_option);
+
             const orderedSequenceOptions =
               isStarQuestion &&
               Array.isArray(item.correct_sequence) &&
@@ -261,21 +276,21 @@ export function AnswerReviewList({
                     : "border-[#E04F33]/50"
                 }`}
               >
-                {/* Header Metadata */}
+                {/* Header Metadata + Instant Answer Diff Strip */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E2DA] pb-3 dark:border-[#2E2E32]">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#18181B] text-xs font-bold text-white tabular-nums dark:bg-[#F4F4F5] dark:text-[#18181B]">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#18181B] text-xs font-bold tabular-nums text-white dark:bg-[#F4F4F5] dark:text-[#18181B]">
                       {item.question_number}
                     </span>
 
                     {item.is_correct ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                         Correct (+{item.points} pts)
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF2EF] px-2.5 py-0.5 text-xs font-bold text-[#E04F33] dark:bg-[#E04F33]/15">
-                        <XCircle className="h-3.5 w-3.5" />
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF2EF] px-2.5 py-0.5 text-xs font-bold text-[#E04F33] dark:bg-[#241614]">
+                        <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                         {item.selected_option === null
                           ? "Unanswered"
                           : "Incorrect"}{" "}
@@ -283,9 +298,32 @@ export function AnswerReviewList({
                       </span>
                     )}
 
+                    {/* Instant Side-by-Side Answer Diff */}
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E2DA] bg-[#FAF9F7] px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#52525B] dark:border-[#2E2E32] dark:bg-[#111113] dark:text-[#A1A1AA]">
+                      <span>
+                        Yours:{" "}
+                        <strong
+                          className={
+                            item.is_correct
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-[#E04F33]"
+                          }
+                        >
+                          {userLetter}
+                        </strong>
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        Key:{" "}
+                        <strong className="text-emerald-600 dark:text-emerald-400">
+                          {correctLetter}
+                        </strong>
+                      </span>
+                    </span>
+
                     {item.is_flagged && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#E04F33]/40 bg-[#FDF2EF] px-2.5 py-0.5 text-xs font-bold text-[#E04F33] dark:bg-[#E04F33]/15">
-                        <Flag className="h-3 w-3 fill-[#E04F33]" />
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#E04F33]/40 bg-[#FDF2EF] px-2.5 py-0.5 text-xs font-bold text-[#E04F33] dark:bg-[#241614]">
+                        <Flag className="h-3 w-3 fill-[#E04F33]" aria-hidden="true" />
                         Flagged
                       </span>
                     )}
@@ -302,18 +340,18 @@ export function AnswerReviewList({
                     <button
                       type="button"
                       onClick={() => togglePassage(item.question_id)}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E6E2DA] bg-[#FAF9F7] px-3 py-1.5 text-xs font-bold text-[#18181B] transition hover:border-[#E04F33] dark:border-[#2E2E32] dark:bg-[#111113] dark:text-[#F4F4F5]"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6E2DA] bg-[#FAF9F7] px-3 py-1.5 text-xs font-bold text-[#18181B] transition hover:border-[#E04F33] dark:border-[#2E2E32] dark:bg-[#111113] dark:text-[#F4F4F5]"
                     >
-                      <BookOpen className="h-3.5 w-3.5 text-[#E04F33]" />
+                      <BookOpen className="h-3.5 w-3.5 text-[#E04F33]" aria-hidden="true" />
                       <span>
                         {passageVisible
                           ? "Hide Reading Passage"
                           : "View Reading Passage"}
                       </span>
                       {passageVisible ? (
-                        <ChevronUp className="h-3.5 w-3.5" />
+                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                       ) : (
-                        <ChevronDown className="h-3.5 w-3.5" />
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
                     </button>
 
@@ -345,9 +383,9 @@ export function AnswerReviewList({
 
                 {/* Star Question (★) Reconstructed Sequence */}
                 {orderedSequenceOptions.length > 0 && (
-                  <div className="mt-3.5 rounded-xl border border-[#E04F33]/35 bg-[#FDF2EF] p-3.5 dark:bg-[#E04F33]/12">
+                  <div className="mt-3.5 rounded-xl border border-[#E04F33]/35 bg-[#FDF2EF] p-3.5 dark:border-[#E04F33]/40 dark:bg-[#241614]">
                     <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#E04F33]">
-                      <Star className="h-3.5 w-3.5 fill-[#E04F33]" />
+                      <Star className="h-3.5 w-3.5 fill-[#E04F33]" aria-hidden="true" />
                       <span>Correct Word Order (1 → 2 → 3★ → 4)</span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -385,7 +423,7 @@ export function AnswerReviewList({
                         "border-emerald-500 bg-emerald-50/70 text-emerald-950 font-medium dark:bg-emerald-950/30 dark:text-emerald-200";
                     } else if (isUserPick && !isTrueAnswer) {
                       cardStyle =
-                        "border-[#E04F33] bg-[#FDF2EF] text-[#18181B] dark:bg-[#E04F33]/15 dark:text-[#F4F4F5]";
+                        "border-[#E04F33] bg-[#FDF2EF] text-[#18181B] dark:bg-[#241614] dark:text-[#F4F4F5]";
                     }
 
                     return (
@@ -435,51 +473,80 @@ export function AnswerReviewList({
                   })}
                 </div>
 
-                {/* Expandable Japanese Transcript for Listening */}
+                {/* Role-Highlighted Japanese Transcript for Listening */}
                 {item.transcript_ja && (
                   <div className="mt-4">
                     <button
                       type="button"
                       onClick={() => toggleTranscript(item.question_id)}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E6E2DA] bg-[#FAF9F7] px-3 py-1.5 text-xs font-bold text-[#18181B] transition hover:border-[#E04F33] dark:border-[#2E2E32] dark:bg-[#111113] dark:text-[#F4F4F5]"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6E2DA] bg-[#FAF9F7] px-3 py-1.5 text-xs font-bold text-[#18181B] transition hover:border-[#E04F33] dark:border-[#2E2E32] dark:bg-[#111113] dark:text-[#F4F4F5]"
                     >
-                      <FileText className="h-3.5 w-3.5 text-[#E04F33]" />
+                      <FileText className="h-3.5 w-3.5 text-[#E04F33]" aria-hidden="true" />
                       <span>
                         {transcriptVisible
                           ? "Hide Japanese Transcript"
                           : "Show Japanese Transcript (スクリプト)"}
                       </span>
                       {transcriptVisible ? (
-                        <ChevronUp className="h-3.5 w-3.5" />
+                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                       ) : (
-                        <ChevronDown className="h-3.5 w-3.5" />
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
                     </button>
 
                     {transcriptVisible && (
-                      <div className="mt-2.5 rounded-xl border border-[#E6E2DA] bg-[#FAF9F7] p-4 dark:border-[#2E2E32] dark:bg-[#111113]">
-                        <JapaneseHtmlText
-                          html={item.transcript_ja.replace(/\n/g, "<br/>")}
-                          className="text-sm text-[#18181B] dark:text-[#F4F4F5]"
-                        />
+                      <div
+                        lang="ja"
+                        className="mt-2.5 space-y-2 rounded-xl border border-[#E6E2DA] bg-[#FAF9F7] p-4 dark:border-[#2E2E32] dark:bg-[#111113]"
+                      >
+                        {formatTranscriptLines(item.transcript_ja).map(
+                          (line, idx) => {
+                            const match = line.match(
+                              /^([^：:]{1,12}[：:])\s*(.*)$/
+                            );
+                            if (match) {
+                              return (
+                                <p
+                                  key={idx}
+                                  className="jp-furigana text-sm text-[#18181B] dark:text-[#F4F4F5]"
+                                >
+                                  <span className="mr-1.5 inline-block rounded bg-[#FDF2EF] px-1.5 py-0.5 text-xs font-extrabold text-[#E04F33] dark:bg-[#241614]">
+                                    {match[1].replace(/[：:]$/, "")}
+                                  </span>
+                                  <JapaneseHtmlText as="span" html={match[2]} />
+                                </p>
+                              );
+                            }
+                            return (
+                              <JapaneseHtmlText
+                                key={idx}
+                                html={line}
+                                className="text-sm text-[#18181B] dark:text-[#F4F4F5]"
+                              />
+                            );
+                          }
+                        )}
                       </div>
                     )}
                   </div>
                 )}
 
-                {/* Localized Explanation Card */}
+                {/* Localized Explanation Card with Transparent Fallback Chip */}
                 <div className="mt-4 rounded-xl border border-[#E6E2DA] bg-[#FAF9F7] p-4 dark:border-[#2E2E32] dark:bg-[#111113]">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#E04F33]">
                       Explanation ({selectedLang.toUpperCase()})
                     </span>
                     {isFallback && (
-                      <span className="text-[11px] text-[#52525B] dark:text-[#A1A1AA]">
-                        Showing English fallback
+                      <span className="rounded-md border border-[#E6E2DA] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#52525B] dark:border-[#2E2E32] dark:bg-[#18181B] dark:text-[#A1A1AA]">
+                        Shown in English • {selectedLang.toUpperCase()} review pending
                       </span>
                     )}
                   </div>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#18181B] dark:text-[#F4F4F5]">
+                  <p
+                    lang={isFallback ? "en" : selectedLang}
+                    className="mt-1.5 text-sm leading-relaxed text-[#18181B] dark:text-[#F4F4F5]"
+                  >
                     {explanationText}
                   </p>
                 </div>

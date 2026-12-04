@@ -230,7 +230,7 @@ export function MockTestCatalog({
   return (
     <div className={furiganaOn ? "" : "hide-furigana"}>
       {/* Clean Vermilion NihonSync Pro Status Ribbon */}
-      <div className="mb-6 rounded-[16px] border border-[#E04F33]/30 bg-[#FDF2EF] p-4 shadow-xs dark:border-[#E04F33]/40 dark:bg-[#E04F33]/12">
+      <div className="mb-6 rounded-[16px] border border-[#E04F33]/30 bg-[#FDF2EF] p-4 shadow-xs dark:border-[#E04F33]/40 dark:bg-[#241614]">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3 sm:items-center">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E04F33] text-white shadow-xs">
@@ -382,7 +382,7 @@ export function MockTestCatalog({
         </div>
 
         {sampleChoice !== null && (
-          <div className="mt-3.5 rounded-xl border border-[#E04F33]/30 bg-[#FDF2EF] p-3.5 text-xs leading-relaxed text-[#0F172A] dark:bg-[#E04F33]/12 dark:text-[#F4F4F5]">
+          <div className="mt-3.5 rounded-xl border border-[#E04F33]/30 bg-[#FDF2EF] p-3.5 text-xs leading-relaxed text-[#0F172A] dark:bg-[#241614] dark:text-[#F4F4F5]">
             <span className="font-extrabold text-[#E04F33]">
               [{activeLang.toUpperCase()}] Explanation:{" "}
             </span>
