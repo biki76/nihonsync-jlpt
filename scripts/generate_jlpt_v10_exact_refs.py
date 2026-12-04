@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-v10.1 JLPT N5 Listening Textbook Illustration Generator (_sheet_v10.png):
+v10.1 JLPT N5 Listening Textbook Illustration Generator (_sheet_v11.png):
 - Maps every option (1..4) and single-scene scenario (Q13..Q17) directly to its
   exact Japanese question reference without classroom whiteboards or duplicate clocks.
 - Automatically strips AI-drawn clocks when deterministic analog clock / day
@@ -877,7 +877,7 @@ def main() -> None:
 
     compiled_path = Path("data/compiled_n5_6sets.json")
     exams = json.loads(compiled_path.read_text(encoding="utf-8"))
-    cache_root = Path("data/generated_listening_sheets_v10")
+    cache_root = Path("data/generated_listening_sheets_v11")
     state = {"cf_flux_exhausted": False, "cf_sdxl_exhausted": False}
 
     with httpx.Client(http2=False) as http_client:
@@ -911,7 +911,7 @@ def main() -> None:
                             update_question_by_id(db_q_id, {"image_url": None})
                         continue
 
-                    storage_path = f"jlpt/n5/mock{padded}/listening_q{local_idx}_sheet_v10.png"
+                    storage_path = f"jlpt/n5/mock{padded}/listening_q{local_idx}_sheet_v11.png"
                     local_png = cache_root / storage_path
 
                     if not local_png.exists() or args.force:
