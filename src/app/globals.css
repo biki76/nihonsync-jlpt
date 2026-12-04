@@ -73,3 +73,48 @@
     visibility: hidden;
   }
 }
+
+/* P0_QUICK_WINS_V1 */
+/* Tall-glyph line-height protection for Bangla, Hindi, Thai, and Vietnamese */
+:root[lang="bn"],
+:root[lang="hi"],
+:root[lang="th"],
+:root[lang="vi"] {
+  line-height: 1.72;
+}
+
+/* Keep sticky exam top bar from overlapping jumped-to question headers */
+.exam-question-anchor,
+[id^="question-"] {
+  scroll-margin-top: 84px;
+}
+
+/* Clean horizontal filter rail on mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* WCAG 2.2 AA focus-visible outline using original Hanko Vermilion */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[role="radio"]:focus-visible {
+  outline: 2px solid var(--accent-vermilion, #E04F33);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

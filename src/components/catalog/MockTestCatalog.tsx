@@ -269,7 +269,7 @@ export function MockTestCatalog({
       </div>
 
       {/* JLPT Level Pills (N5–N1) */}
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="grid grid-cols-5 gap-1.5 sm:inline-flex sm:flex-wrap sm:gap-2">
         {LEVELS.map((lvl) => {
           const active = selectedLevel === lvl;
           return (

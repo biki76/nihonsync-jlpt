@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Check, Crown, Sparkles, X } from "lucide-react";
 import type { Exam } from "@/types/jlpt";
 
@@ -36,6 +36,42 @@ export function PaywallModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [exam, onClose]);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!exam) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const container = dialogRef.current;
+    const focusables = container?.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    focusables?.[0]?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key === "Tab" && focusables && focusables.length > 0) {
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      prevFocus?.focus();
+    };
+  }, [exam, onClose]);
+
   if (!exam) return null;
 
   const benefits = [
@@ -48,7 +84,7 @@ export function PaywallModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
-      role="dialog"
+      ref={dialogRef} role="dialog"
       aria-modal="true"
       aria-labelledby="paywall-modal-title"
       onClick={onClose}
