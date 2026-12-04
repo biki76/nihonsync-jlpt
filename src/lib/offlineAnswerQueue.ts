@@ -1,8 +1,7 @@
 export interface PendingAnswerPayload {
   questionId: string;
-  selectedOption?: number | null;
-  selectedSequence?: number[] | null;
-  isFlagged?: boolean;
+  selectedOption: number | null;
+  isFlagged: boolean;
   updatedAt: number;
 }
 
@@ -36,7 +35,7 @@ function writePendingAnswers(
       window.localStorage.setItem(getStorageKey(attemptId), JSON.stringify(items));
     }
   } catch {
-    // Ignore storage quota or private-mode restrictions safely
+    // Ignore private-mode or quota errors safely
   }
 }
 
@@ -74,7 +73,7 @@ export async function flushPendingAnswers(
   attemptId: string,
   saver: (
     item: PendingAnswerPayload
-  ) => Promise<{ error?: string | null; success?: boolean } | void>
+  ) => Promise<{ ok?: boolean; error?: string | null } | void>
 ): Promise<{ flushed: number; remaining: number; failed: boolean }> {
   const queue = readPendingAnswers(attemptId);
   if (queue.length === 0) {
@@ -87,7 +86,10 @@ export async function flushPendingAnswers(
   for (const item of queue) {
     try {
       const res = await saver(item);
-      if (res && "error" in res && res.error) {
+      const isErr =
+        Boolean(res && "ok" in res && res.ok === false) ||
+        Boolean(res && "error" in res && res.error);
+      if (isErr) {
         failed = true;
         continue;
       }

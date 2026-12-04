@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -17,6 +17,15 @@ import {
 } from "@/components/exam/QuestionPalette";
 import { JapaneseHtmlText } from "@/components/exam/JapaneseHtmlText";
 import { ReadingSplitPane } from "@/components/exam/ReadingSplitPane";
+import { SyncStatusPill } from "@/components/exam/SyncStatusPill";
+import { MobileExamBottomBar } from "@/components/exam/MobileExamBottomBar";
+import {
+  clearPendingAnswers,
+  enqueuePendingAnswer,
+  flushPendingAnswers,
+  readPendingAnswers,
+  removePendingAnswer,
+} from "@/lib/offlineAnswerQueue";
 import { StarQuestionDisplay } from "@/components/exam/StarQuestionDisplay";
 import { ListeningAudioPlayer } from "@/components/exam/ListeningAudioPlayer";
 import {
@@ -79,6 +88,7 @@ export function ExamWorkspace({
   const [saveState, setSaveState] = useState<
     "idle" | "saving" | "saved" | "error"
   >("idle");
+  const [pendingCount, setPendingCount] = useState<number>(0);
   const [showFurigana, setShowFurigana] = useState(true);
   const [mobilePaletteOpen, setMobilePaletteOpen] = useState(false);
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(
@@ -106,6 +116,102 @@ export function ExamWorkspace({
     [allQuestions, answersMap]
   );
 
+  const flushQueuedAnswers = useCallback(async () => {
+    const queued = readPendingAnswers(attempt.id);
+    if (queued.length === 0) {
+      setPendingCount(0);
+      return;
+    }
+    setSaveState("saving");
+    const outcome = await flushPendingAnswers(attempt.id, (item) =>
+      saveAnswer(
+        attempt.id,
+        item.questionId,
+        item.selectedOption,
+        item.isFlagged
+      )
+    );
+    setPendingCount(outcome.remaining);
+    setSaveState(outcome.remaining > 0 ? "error" : "saved");
+  }, [attempt.id]);
+
+  useEffect(() => {
+    const queued = readPendingAnswers(attempt.id);
+    if (queued.length > 0) {
+      setAnswersMap((curr) => {
+        const merged = { ...curr };
+        for (const item of queued) {
+          merged[item.questionId] = {
+            selectedOption: item.selectedOption,
+            isFlagged: item.isFlagged,
+          };
+        }
+        return merged;
+      });
+      setPendingCount(queued.length);
+      if (typeof navigator === "undefined" || navigator.onLine) {
+        void flushQueuedAnswers();
+      } else {
+        setSaveState("error");
+      }
+    }
+
+    const handleOnline = () => {
+      void flushQueuedAnswers();
+    };
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+  }, [attempt.id, flushQueuedAnswers]);
+
+  useEffect(() => {
+    if (!mobilePaletteOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobilePaletteOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobilePaletteOpen]);
+
+  async function persistAnswer(
+    questionId: string,
+    nextEntry: { selectedOption: number | null; isFlagged: boolean }
+  ) {
+    setSaveState("saving");
+    try {
+      const res = await saveAnswer(
+        attempt.id,
+        questionId,
+        nextEntry.selectedOption,
+        nextEntry.isFlagged
+      );
+      if (res.ok) {
+        const remaining = removePendingAnswer(attempt.id, questionId);
+        setPendingCount(remaining.length);
+        if (remaining.length > 0) {
+          void flushQueuedAnswers();
+        } else {
+          setSaveState("saved");
+        }
+      } else {
+        const queued = enqueuePendingAnswer(attempt.id, {
+          questionId,
+          selectedOption: nextEntry.selectedOption,
+          isFlagged: nextEntry.isFlagged,
+        });
+        setPendingCount(queued.length);
+        setSaveState("error");
+      }
+    } catch {
+      const queued = enqueuePendingAnswer(attempt.id, {
+        questionId,
+        selectedOption: nextEntry.selectedOption,
+        isFlagged: nextEntry.isFlagged,
+      });
+      setPendingCount(queued.length);
+      setSaveState("error");
+    }
+  }
+
   async function handleSelectOption(questionId: string, optionIndex: number) {
     setActiveQuestionId(questionId);
     const prev = answersMap[questionId] ?? {
@@ -119,15 +225,7 @@ export function ExamWorkspace({
     };
 
     setAnswersMap((curr) => ({ ...curr, [questionId]: nextEntry }));
-    setSaveState("saving");
-
-    const res = await saveAnswer(
-      attempt.id,
-      questionId,
-      nextEntry.selectedOption,
-      nextEntry.isFlagged
-    );
-    setSaveState(res.ok ? "saved" : "error");
+    await persistAnswer(questionId, nextEntry);
   }
 
   async function handleToggleFlag(questionId: string) {
@@ -143,15 +241,7 @@ export function ExamWorkspace({
     };
 
     setAnswersMap((curr) => ({ ...curr, [questionId]: nextEntry }));
-    setSaveState("saving");
-
-    const res = await saveAnswer(
-      attempt.id,
-      questionId,
-      nextEntry.selectedOption,
-      nextEntry.isFlagged
-    );
-    setSaveState(res.ok ? "saved" : "error");
+    await persistAnswer(questionId, nextEntry);
   }
 
   function scrollToQuestion(questionId: string) {
@@ -169,8 +259,10 @@ export function ExamWorkspace({
     setIsSubmittingSection(true);
 
     try {
+      await flushQueuedAnswers();
       const result = await submitCurrentSection(attempt.id);
       if (result.completed && result.redirectTo) {
+        clearPendingAnswers(attempt.id);
         router.push(result.redirectTo);
       } else {
         submittingRef.current = false;
@@ -181,7 +273,7 @@ export function ExamWorkspace({
       submittingRef.current = false;
       setIsSubmittingSection(false);
     }
-  }, [attempt.id, router]);
+  }, [attempt.id, flushQueuedAnswers, router]);
 
   function handleManualSubmitClick() {
     const unanswered = paletteItems.filter((p) => !p.isAnswered).length;
@@ -338,24 +430,12 @@ export function ExamWorkspace({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="hidden items-center gap-1 text-xs sm:flex">
-              {saveState === "saving" && (
-                <span className="inline-flex items-center gap-1 text-[#52525B] dark:text-[#A1A1AA]">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#E04F33]" />
-                  Saving...
-                </span>
-              )}
-              {saveState === "saved" && (
-                <span className="inline-flex items-center gap-1 font-semibold text-[#E04F33]">
-                  <Check className="h-3.5 w-3.5" />
-                  Saved
-                </span>
-              )}
-              {saveState === "error" && (
-                <span className="font-semibold text-[#E04F33]">Save failed</span>
-              )}
-            </div>
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <SyncStatusPill
+              state={saveState}
+              pendingCount={pendingCount}
+              onRetry={() => void flushQueuedAnswers()}
+            />
 
             <SectionTimer
               key={`${attempt.id}-${activeSection.section_number}-${attempt.section_started_at}`}
@@ -367,34 +447,25 @@ export function ExamWorkspace({
 
             <button
               type="button"
-              onClick={() => setMobilePaletteOpen((v) => !v)}
-              className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#E6E2DA] bg-white px-2.5 py-1.5 text-xs font-bold text-[#18181B] dark:border-[#2E2E32] dark:bg-[#18181B] dark:text-[#F4F4F5] lg:hidden"
-              aria-label="Toggle question palette"
-            >
-              <LayoutGrid className="h-4 w-4 text-[#E04F33]" />
-              <span className="tabular-nums">
-                {paletteItems.filter((i) => i.isAnswered).length}/
-                {paletteItems.length}
-              </span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setShowFurigana((v) => !v)}
-              className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+              aria-pressed={showFurigana}
+              className={`min-h-[40px] rounded-xl border px-2.5 py-1.5 text-xs font-bold transition sm:px-3 ${
                 showFurigana
                   ? "border-[#E04F33] bg-[#FDF2EF] text-[#E04F33] dark:bg-[#E04F33]/15"
                   : "border-[#E6E2DA] bg-white text-[#52525B] dark:border-[#2E2E32] dark:bg-[#18181B] dark:text-[#A1A1AA]"
               }`}
             >
-              ふりがな: {showFurigana ? "ON" : "OFF"}
+              <span className="sm:hidden">ふり</span>
+              <span className="hidden sm:inline">
+                ふりがな: {showFurigana ? "ON" : "OFF"}
+              </span>
             </button>
 
             <button
               type="button"
               disabled={isSubmittingSection}
               onClick={handleManualSubmitClick}
-              className="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-[#E04F33] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#C83E24] disabled:opacity-60"
+              className="hidden min-h-[40px] items-center gap-1 rounded-xl bg-[#E04F33] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#C83E24] disabled:opacity-60 lg:inline-flex"
             >
               {isSubmittingSection ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -410,13 +481,24 @@ export function ExamWorkspace({
       </header>
 
       {mobilePaletteOpen && (
-        <div className="fixed inset-0 z-40 bg-black/50 lg:hidden">
-          <div className="mx-auto mt-16 max-w-md px-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Question Palette"
+          onClick={() => setMobilePaletteOpen(false)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[1px] lg:hidden"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[82dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border-t border-[#E6E2DA] bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-[#2E2E32] dark:bg-[#18181B]"
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#E6E2DA] dark:bg-[#2E2E32]" />
             <div className="relative">
               <button
                 type="button"
+                aria-label="Close question palette"
                 onClick={() => setMobilePaletteOpen(false)}
-                className="absolute right-3 top-3 rounded-lg p-1 text-[#52525B] hover:bg-[#F3F1ED] dark:text-[#A1A1AA] dark:hover:bg-[#27272A]"
+                className="absolute right-2 top-2 inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#52525B] hover:bg-[#F3F1ED] dark:text-[#A1A1AA] dark:hover:bg-[#27272A]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -430,7 +512,7 @@ export function ExamWorkspace({
         </div>
       )}
 
-      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[1fr_270px]">
+      <main className="mx-auto grid max-w-6xl gap-6 px-4 pt-6 pb-24 sm:px-6 lg:grid-cols-[1fr_270px] lg:pb-8">
         <div className="space-y-8">
           {mondaiGroups.length === 0 ? (
             <div className="rounded-[16px] border border-[#E6E2DA] bg-white p-8 text-center text-sm text-[#52525B] dark:border-[#2E2E32] dark:bg-[#18181B] dark:text-[#A1A1AA]">
@@ -480,6 +562,16 @@ export function ExamWorkspace({
           </div>
         </aside>
       </main>
+
+      <MobileExamBottomBar
+        answeredCount={paletteItems.filter((i) => i.isAnswered).length}
+        totalCount={paletteItems.length}
+        flaggedCount={paletteItems.filter((i) => i.isFlagged).length}
+        isLastSection={isLastSection}
+        isSubmitting={isSubmittingSection}
+        onOpenPalette={() => setMobilePaletteOpen(true)}
+        onSubmitSection={handleManualSubmitClick}
+      />
     </div>
   );
 }

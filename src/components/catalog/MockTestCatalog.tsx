@@ -269,7 +269,7 @@ export function MockTestCatalog({
       </div>
 
       {/* JLPT Level Pills (N5–N1) */}
-      <div className="grid grid-cols-5 gap-1.5 sm:inline-flex sm:flex-wrap sm:gap-2">
+      <div className="mb-3 grid grid-cols-5 gap-1.5 sm:inline-flex sm:flex-wrap sm:gap-2">
         {LEVELS.map((lvl) => {
           const active = selectedLevel === lvl;
           return (
@@ -280,20 +280,21 @@ export function MockTestCatalog({
                 setSelectedLevel(lvl);
                 setSampleChoice(null);
               }}
-              className={`min-h-[44px] rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
+              className={`min-h-[44px] rounded-xl px-1.5 py-2.5 text-center text-xs font-extrabold transition sm:px-4 ${
                 active
                   ? "bg-[#E04F33] text-white shadow-xs"
                   : "border border-[#E5E2DC] bg-white text-[#0F172A] hover:border-[#E04F33] dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F4F4F5]"
               }`}
             >
-              JLPT {lvl}
+              <span className="hidden sm:inline">JLPT </span>
+              {lvl}
             </button>
           );
         })}
       </div>
 
-      {/* Category Filter Pills (Flexible wrapping for non-English labels) */}
-      <div className="mb-6 flex flex-wrap gap-2">
+      {/* Category Filter Pills (Single-row mobile rail; flexible wrap on sm+) */}
+      <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap">
         {(
           [
             { key: "all", label: t.allTests },
@@ -308,7 +309,7 @@ export function MockTestCatalog({
               key={pill.key}
               type="button"
               onClick={() => setCategoryFilter(pill.key)}
-              className={`min-h-[44px] rounded-xl px-3.5 py-2.5 text-xs font-bold leading-snug transition ${
+              className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs font-bold leading-snug transition sm:whitespace-normal ${
                 active
                   ? "border-[1.5px] border-[#E04F33] bg-[#FDF2EF] text-[#E04F33] dark:bg-[#E04F33]/15"
                   : "border border-[#E5E2DC] bg-white text-[#475569] hover:border-[#E04F33]/50 hover:text-[#0F172A] dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#F4F4F5]"
