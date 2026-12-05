@@ -25,7 +25,7 @@ export function StarQuestionDisplay({
         className="text-base font-medium text-[#18181B] dark:text-[#F4F4F5] sm:text-lg"
       />
 
-      <div className="rounded-xl border border-[#E04F33]/35 bg-[#FDF2EF] p-3.5 dark:bg-[#E04F33]/12">
+      <div className="rounded-xl border border-[#E04F33]/35 bg-[#FDF2EF] p-3.5 dark:bg-[#241614]">
         <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#E04F33]">
           <Star className="h-3.5 w-3.5 fill-[#E04F33]" />
           <span>Word Order Assembly — Select Option for Slot 3 (★)</span>
