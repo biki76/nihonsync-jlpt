@@ -1,7 +1,16 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { Check, Crown, Sparkles, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  Award,
+  Check,
+  Clock,
+  Crown,
+  Info,
+  ShieldAlert,
+  Sparkles,
+  X,
+} from "lucide-react";
 import type { Exam } from "@/types/jlpt";
 
 interface PaywallModalProps {
@@ -12,7 +21,13 @@ interface PaywallModalProps {
   ctaLabel: string;
   laterLabel: string;
   onClose: () => void;
-  onUnlockDemo?: () => void;
+}
+
+function formatMinLabel(key: string): string {
+  return key
+    .split("_")
+    .map((w) => (w === "and" ? "&" : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(" ");
 }
 
 export function PaywallModal({
@@ -23,20 +38,13 @@ export function PaywallModal({
   ctaLabel,
   laterLabel,
   onClose,
-  onUnlockDemo,
 }: PaywallModalProps) {
-  useEffect(() => {
-    if (!exam) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [exam, onClose]);
-
   const dialogRef = useRef<HTMLDivElement>(null);
+  const [checkoutNotice, setCheckoutNotice] = useState(false);
+
+  useEffect(() => {
+    setCheckoutNotice(false);
+  }, [exam]);
 
   useEffect(() => {
     if (!exam) return;
@@ -74,6 +82,7 @@ export function PaywallModal({
 
   if (!exam) return null;
 
+  const minEntries = Object.entries(exam.sectional_minimums || {});
   const benefits = [
     "Unlock Mock Tests 3–20 across all 5 levels (90+ full exams)",
     "Sectional JLPT scoring analytics & weak-point tracking",
@@ -83,73 +92,132 @@ export function PaywallModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
-      ref={dialogRef} role="dialog"
+      ref={dialogRef}
+      role="dialog"
       aria-modal="true"
       aria-labelledby="paywall-modal-title"
       onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[16px] border border-[#E5E2DC] bg-white p-6 shadow-2xl dark:border-[#27272A] dark:bg-[#18181B]"
+        className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[16px] border border-[#E5E2DC] bg-white p-5 shadow-2xl dark:border-[#27272A] dark:bg-[#18181B] sm:p-6"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close modal"
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-[#52525B] transition hover:bg-[#F3F2EE] hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04F33] dark:text-[#A1A1AA] dark:hover:bg-[#222226] dark:hover:text-[#F4F4F5]"
+          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-[#52525B] transition hover:bg-[#F3F2EE] hover:text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04F33] dark:text-[#A1A1AA] dark:hover:bg-[#222226] dark:hover:text-[#F4F4F5]"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
 
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E04F33]/30 bg-[#FDF2EF] px-3 py-1 text-xs font-bold text-[#E04F33] dark:bg-[#E04F33]/15">
-          <Crown className="h-3.5 w-3.5" />
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E04F33]/30 bg-[#FDF2EF] px-3 py-1 text-xs font-bold text-[#E04F33] dark:border-[#E04F33]/40 dark:bg-[#241614]">
+          <Crown className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{badge}</span>
         </div>
 
         <h3
           id="paywall-modal-title"
-          className="mt-4 text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F4F4F5]"
+          className="mt-3.5 text-xl font-bold tracking-tight text-[#18181B] dark:text-[#F4F4F5]"
         >
           {title}
         </h3>
 
-        <p className="mt-1.5 text-sm leading-relaxed text-[#475569] dark:text-[#A1A1AA]">
+        <p className="mt-1.5 text-sm leading-relaxed text-[#52525B] dark:text-[#A1A1AA]">
           <span className="font-semibold text-[#E04F33]">{exam.exam_code}</span>{" "}
           — {subtitle}
         </p>
 
-        <ul className="mt-5 space-y-2.5">
+        {/* Contextual Exam Blueprint Preview */}
+        <div className="mt-4 rounded-xl border border-[#E6E2DA] bg-[#FAF9F7] p-3.5 dark:border-[#2E2E32] dark:bg-[#111113]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#52525B] dark:text-[#A1A1AA]">
+              Exam Blueprint Preview
+            </span>
+            <span className="rounded-md bg-[#18181B] px-2 py-0.5 text-[10px] font-bold text-white dark:bg-[#F4F4F5] dark:text-[#18181B]">
+              JLPT {exam.level} • #{String(exam.test_number).padStart(2, "0")}
+            </span>
+          </div>
+
+          <p className="mt-1.5 text-xs font-bold text-[#18181B] dark:text-[#F4F4F5]">
+            {exam.title}
+          </p>
+
+          <div className="mt-2.5 grid grid-cols-2 gap-2 tabular-nums">
+            <div className="flex items-center gap-1.5 rounded-lg border border-[#E6E2DA] bg-white px-2.5 py-1.5 text-xs dark:border-[#2E2E32] dark:bg-[#18181B]">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-[#E04F33]" aria-hidden="true" />
+              <span className="font-semibold text-[#18181B] dark:text-[#F4F4F5]">
+                {exam.total_time_minutes} min · 3 Sec
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 rounded-lg border border-[#E6E2DA] bg-white px-2.5 py-1.5 text-xs dark:border-[#2E2E32] dark:bg-[#18181B]">
+              <Award className="h-3.5 w-3.5 shrink-0 text-[#E04F33]" aria-hidden="true" />
+              <span className="font-semibold text-[#18181B] dark:text-[#F4F4F5]">
+                Pass {exam.total_score_required}/{exam.max_total_score}
+              </span>
+            </div>
+          </div>
+
+          {minEntries.length > 0 && (
+            <div className="mt-2 flex items-start gap-1.5 text-[11px] text-[#52525B] dark:text-[#A1A1AA]">
+              <ShieldAlert
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E04F33]"
+                aria-hidden="true"
+              />
+              <span>
+                Sectional mins:{" "}
+                {minEntries
+                  .map(([k, v]) => `${formatMinLabel(k)} ≥${v}`)
+                  .join(" • ")}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <ul className="mt-4 space-y-2">
           {benefits.map((item) => (
             <li
               key={item}
-              className="flex items-start gap-2.5 text-sm text-[#0F172A] dark:text-[#F4F4F5]"
+              className="flex items-start gap-2.5 text-xs text-[#18181B] dark:text-[#F4F4F5] sm:text-sm"
             >
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E04F33] text-white">
-                <Check className="h-3 w-3 stroke-[2.5]" />
+              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#E04F33] text-white sm:h-5 sm:w-5">
+                <Check className="h-2.5 w-2.5 stroke-[2.5] sm:h-3 sm:w-3" aria-hidden="true" />
               </span>
               <span className="leading-snug">{item}</span>
             </li>
           ))}
         </ul>
 
-        <div className="mt-6 flex flex-col gap-2.5">
+        {checkoutNotice && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-4 flex items-start gap-2 rounded-xl border border-[#E04F33]/35 bg-[#FDF2EF] p-3 text-xs leading-relaxed text-[#18181B] dark:border-[#E04F33]/40 dark:bg-[#241614] dark:text-[#F4F4F5]"
+          >
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#E04F33]" aria-hidden="true" />
+            <span>
+              Secure server-verified Pro checkout is being finalized. Meanwhile,
+              all 10 Free Mock Tests (Tests 1–2 across N5–N1) are fully unlocked
+              for practice.
+            </span>
+          </div>
+        )}
+
+        <div className="mt-5 flex flex-col gap-2.5">
           <button
             type="button"
-            onClick={() => {
-              if (onUnlockDemo) onUnlockDemo();
-              onClose();
-            }}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#E04F33] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#C83E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04F33] focus-visible:ring-offset-2"
+            onClick={() => setCheckoutNotice(true)}
+            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#E04F33] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#C83E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04F33] focus-visible:ring-offset-2"
           >
-            <Sparkles className="h-4 w-4" />
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
             <span>{ctaLabel}</span>
           </button>
 
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] w-full rounded-xl border border-[#E5E2DC] bg-transparent px-4 py-2 text-sm font-semibold text-[#475569] transition hover:bg-[#F3F2EE] hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04F33] dark:border-[#27272A] dark:text-[#A1A1AA] dark:hover:bg-[#222226]"
+            className="min-h-[44px] w-full rounded-xl border border-[#E5E2DC] bg-transparent px-4 py-2 text-sm font-semibold text-[#52525B] transition hover:bg-[#F3F2EE] hover:text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04F33] dark:border-[#27272A] dark:text-[#A1A1AA] dark:hover:bg-[#222226]"
           >
             {laterLabel}
           </button>
