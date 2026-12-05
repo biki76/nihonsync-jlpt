@@ -4,14 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Square, Volume2, VolumeX } from "lucide-react";
 
 /**
- * Builds a clean in-memory dual-tone chime WAV Blob so mobile browsers
- * test real HTML5 <audio> playback (silent switch, media volume, autoplay)
- * with zero network dependency and zero exam-audio leakage.
+ * Builds an in-memory Option A Classic JLPT/NAT Crisp Metallic Bell WAV Blob
+ * (~1046.5 Hz C6 fundamental + metallic overtones, 0.75s natural decay)
+ * to verify real HTML5 <audio> playback before entering Section 3 (聴解).
  */
-function buildChimeWavUrl(): string {
-  const sampleRate = 22050;
-  const durationSec = 0.7;
+function buildClassicJlptBellWavUrl(): string {
+  const sampleRate = 24000;
+  const durationSec = 0.75;
   const numSamples = Math.floor(sampleRate * durationSec);
+  const f0 = 1046.5; // C6 classic JLPT/NAT exam bell
   const buffer = new ArrayBuffer(44 + numSamples * 2);
   const view = new DataView(buffer);
 
@@ -26,8 +27,8 @@ function buildChimeWavUrl(): string {
   writeStr(8, "WAVE");
   writeStr(12, "fmt ");
   view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, 1, true); // Mono
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
   view.setUint32(24, sampleRate, true);
   view.setUint32(28, sampleRate * 2, true);
   view.setUint16(32, 2, true);
@@ -37,17 +38,20 @@ function buildChimeWavUrl(): string {
 
   for (let i = 0; i < numSamples; i++) {
     const t = i / sampleRate;
-    let sample = 0;
-    if (t < 0.32) {
-      const env = Math.min(1, t * 40) * Math.exp(-t * 8);
-      sample += Math.sin(2 * Math.PI * 523.25 * t) * 0.35 * env; // C5
-    }
-    if (t >= 0.2) {
-      const t2 = t - 0.2;
-      const env2 = Math.min(1, t2 * 40) * Math.exp(-t2 * 6);
-      sample += Math.sin(2 * Math.PI * 659.25 * t2) * 0.35 * env2; // E5
-    }
-    const clamped = Math.max(-1, Math.min(1, sample));
+    const attack = Math.min(1, t / 0.003);
+    const tailFade = t < 0.69 ? 1 : Math.max(0, (durationSec - t) / 0.06);
+
+    const sig =
+      (1.0 * Math.sin(2 * Math.PI * f0 * t) * Math.exp(-t * 4.6) +
+        0.34 * Math.sin(2 * Math.PI * f0 * 2.0 * t) * Math.exp(-t * 8.2) +
+        0.18 * Math.sin(2 * Math.PI * f0 * 2.756 * t) * Math.exp(-t * 14.5) +
+        0.11 * Math.sin(2 * Math.PI * f0 * 3.0 * t) * Math.exp(-t * 19.0) +
+        0.06 * Math.sin(2 * Math.PI * f0 * 4.0 * t) * Math.exp(-t * 26.0)) *
+      0.26 *
+      attack *
+      tailFade;
+
+    const clamped = Math.max(-1, Math.min(1, sig));
     view.setInt16(44 + i * 2, Math.round(clamped * 32767), true);
   }
 
@@ -137,7 +141,6 @@ export function AudioCheckButton() {
       utterance.onend = () => finish("tested_voice");
       utterance.onerror = () => finish("tested_chime");
 
-      // Guard against Android WebViews that never fire speechSynthesis.onend
       fallbackTimerRef.current = window.setTimeout(
         () => finish("tested_voice"),
         5500
@@ -159,7 +162,7 @@ export function AudioCheckButton() {
 
     try {
       if (!blobUrlRef.current) {
-        blobUrlRef.current = buildChimeWavUrl();
+        blobUrlRef.current = buildClassicJlptBellWavUrl();
       }
       if (!audioRef.current) {
         audioRef.current = new Audio(blobUrlRef.current);
@@ -238,7 +241,7 @@ export function AudioCheckButton() {
             「{SAMPLE_JA_LINE}」
           </p>
           <p className="mt-0.5 text-[11px] text-[#52525B] dark:text-[#A1A1AA]">
-            Playing chime &amp; Japanese voice sample — adjust volume now.
+            Playing classic JLPT bell &amp; Japanese voice sample — adjust volume now.
           </p>
         </div>
       )}

@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 """
-NihonSync JLPT/NAT Authentic Listening Audio Pipeline (_v8.mp3)
+NihonSync JLPT/NAT Authentic Listening Audio Pipeline (_v9.mp3)
 ---------------------------------------------------------------
-Generates exam-authentic Japanese listening tracks using edge-tts + ffmpeg:
+Generates exam-authentic Japanese listening tracks using edge-tts + ffmpeg
+with Option A: Classic JLPT/NAT Single Crisp Metallic Bell (~1046.5 Hz C6, ~0.75s):
   - Mondai 1 & 2:
       Question # (X番) -> Narrator reads prompt -> 2.0s pause ->
-      Soft 2-note "pin-pon" chime -> Multi-speaker dialogue ->
+      Classic metallic JLPT bell -> Multi-speaker dialogue ->
       1.0s pause -> Narrator repeats prompt
   - Mondai 3 (Verbal Expressions / 発話表現):
       Question # (X番) -> Narrator reads situation + なんと言いますか ->
-      1.5s pause -> Pin-pon chime -> Options 1・2・3
+      1.5s pause -> Classic metallic JLPT bell -> Options 1・2・3
   - Mondai 4 (Quick Response / 即時応答):
-      Question # (X番) -> Pin-pon chime -> Speaker utterance ->
+      Question # (X番) -> Classic metallic JLPT bell -> Speaker utterance ->
       0.9s pause -> Options 1・2・3 (opposite-gender reply voice)
 
-Uploads versioned *_v8.mp3 tracks to Supabase Storage ('jlpt-media') and
+Uploads versioned *_v9.mp3 tracks to Supabase Storage ('jlpt-media') and
 updates public.questions.audio_url in batches with checkpoint resume.
 """
 
@@ -42,7 +43,7 @@ load_dotenv(".env.local")
 load_dotenv(".env")
 
 BUCKET = "jlpt-media"
-VERSION_TAG = "v8"
+VERSION_TAG = "v9"
 CACHE_ROOT = Path(f"data/generated_listening_audio_{VERSION_TAG}")
 ASSETS_DIR = CACHE_ROOT / "_assets"
 CHECKPOINT_FILE = CACHE_ROOT / "_checkpoint.json"
@@ -98,7 +99,6 @@ def fetch_paginated(
 
 def clean_japanese_text(raw: Any) -> str:
     text = str(raw or "")
-    # Remove furigana <rt> / <rp> so Japanese TTS does not read kanji twice
     text = re.sub(r"<rt>.*?</rt>", "", text, flags=re.IGNORECASE | re.DOTALL)
     text = re.sub(r"<rp>.*?</rp>", "", text, flags=re.IGNORECASE | re.DOTALL)
     text = re.sub(r"<[^>]+>", "", text)
@@ -153,7 +153,7 @@ def parse_set_range(spec: str) -> Set[int]:
 
 
 def ensure_audio_assets() -> Dict[str, Path]:
-    """Generate reusable soft 2-note 'pin-pon' chime + exact silence MP3 assets."""
+    """Generate Option A classic crisp metallic JLPT/NAT bell + exact silence MP3 assets."""
     if not shutil.which("ffmpeg"):
         print("ERROR: ffmpeg is required. Install it via: apk add --no-cache ffmpeg", file=sys.stderr)
         sys.exit(1)
@@ -161,33 +161,29 @@ def ensure_audio_assets() -> Dict[str, Path]:
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
     assets: Dict[str, Path] = {}
 
-    # 1. Soft Japanese Exam 2-Note "Pin-Pon" Chime (G5 783.99Hz -> E5 659.25Hz)
-    chime_wav = ASSETS_DIR / "pinpon.wav"
-    chime_mp3 = ASSETS_DIR / "pinpon.mp3"
+    # Option A: Classic JLPT/NAT Single Crisp Metallic "Ding / Pin" Chime (~1046.5 Hz C6, 0.75s)
+    chime_wav = ASSETS_DIR / "jlpt_bell.wav"
+    chime_mp3 = ASSETS_DIR / "jlpt_bell.mp3"
     if not chime_mp3.exists():
         sample_rate = 24000
-        duration = 0.92
+        duration = 0.75
         num_samples = int(sample_rate * duration)
+        f0 = 1046.50  # C6 classic exam bell pitch
         frames = bytearray()
 
         for i in range(num_samples):
             t = i / sample_rate
-            sig = 0.0
-            # Note 1 ("Pin"): G5 (783.99 Hz) with gentle 2nd harmonic
-            if 0.0 <= t < 0.42:
-                env1 = min(1.0, t / 0.010) * math.exp(-t * 6.2)
-                sig += (
-                    0.88 * math.sin(2.0 * math.pi * 783.99 * t)
-                    + 0.12 * math.sin(2.0 * math.pi * 1567.98 * t)
-                ) * 0.28 * env1
-            # Note 2 ("Pon"): E5 (659.25 Hz) warm lingering decay
-            if t >= 0.25:
-                t2 = t - 0.25
-                env2 = min(1.0, t2 / 0.010) * math.exp(-t2 * 4.4)
-                sig += (
-                    0.88 * math.sin(2.0 * math.pi * 659.25 * t2)
-                    + 0.12 * math.sin(2.0 * math.pi * 1318.51 * t2)
-                ) * 0.30 * env2
+            attack = min(1.0, t / 0.003)  # 3ms crisp mallet attack without digital click
+            tail_fade = 1.0 if t < 0.69 else max(0.0, (duration - t) / 0.06)
+
+            # Additive modal bell partials: fundamental + octave + metallic chime overtones
+            sig = (
+                1.00 * math.sin(2.0 * math.pi * f0 * t) * math.exp(-t * 4.6)
+                + 0.34 * math.sin(2.0 * math.pi * (f0 * 2.0) * t) * math.exp(-t * 8.2)
+                + 0.18 * math.sin(2.0 * math.pi * (f0 * 2.756) * t) * math.exp(-t * 14.5)
+                + 0.11 * math.sin(2.0 * math.pi * (f0 * 3.0) * t) * math.exp(-t * 19.0)
+                + 0.06 * math.sin(2.0 * math.pi * (f0 * 4.0) * t) * math.exp(-t * 26.0)
+            ) * 0.26 * attack * tail_fade
 
             sample_val = max(-1.0, min(1.0, sig))
             frames.extend(struct.pack("<h", int(sample_val * 32767)))
@@ -210,7 +206,7 @@ def ensure_audio_assets() -> Dict[str, Path]:
         chime_wav.unlink(missing_ok=True)
     assets["CHIME"] = chime_mp3
 
-    # 2. Exact Silence Clips (in seconds)
+    # Exact Silence Clips (in seconds)
     for key, sec in (
         ("SIL_025", "0.25"),
         ("SIL_045", "0.45"),
@@ -309,11 +305,6 @@ def build_timeline_segments(
     q_type: str,
     spoken_num: int,
 ) -> List[Tuple[str, str]]:
-    """
-    Returns ordered timeline items:
-      ("SPEECH:<ROLE>", "<japanese text>")
-      ("ASSET", "<CHIME|SIL_xxx>")
-    """
     segs: List[Tuple[str, str]] = []
     prompt = clean_japanese_text(q.get("prompt_html"))
     has_prompt = not is_placeholder_prompt(prompt)
@@ -326,12 +317,10 @@ def build_timeline_segments(
     is_m3 = q_type == "verbal_expressions" or mondai_number == 3
     is_m4 = q_type == "quick_response" or mondai_number == 4
 
-    # Opening question number (e.g., 1番。)
     segs.append(("SPEECH:NARRATOR", f"{spoken_num}番。"))
     segs.append(("ASSET", "SIL_045"))
 
     if is_m3:
-        # Mondai 3: Narrator reads situation + なんと言いますか -> 1.5s -> Pin-Pon Chime -> Options 1・2・3
         situation = ""
         for role, text in script_turns:
             if role == "NARRATOR" and text:
@@ -349,7 +338,6 @@ def build_timeline_segments(
         segs.append(("ASSET", "CHIME"))
         segs.append(("ASSET", "SIL_055"))
 
-        # Alternate speaker voice by question parity for natural variety
         opt_role = "MALE" if spoken_num % 2 == 1 else "FEMALE"
         for i, opt in enumerate(options):
             idx = int(opt.get("index", i + 1))
@@ -362,7 +350,6 @@ def build_timeline_segments(
             segs.append(("ASSET", "SIL_075"))
 
     elif is_m4:
-        # Mondai 4: Pin-Pon Chime -> Speaker utterance -> 0.9s -> Options 1・2・3
         segs.append(("ASSET", "CHIME"))
         segs.append(("ASSET", "SIL_045"))
 
@@ -378,7 +365,6 @@ def build_timeline_segments(
 
         segs.append(("ASSET", "SIL_090"))
 
-        # Opposite-gender reply voice for authentic JLPT quick-response cadence
         reply_role = "FEMALE" if primary_role in ("MALE", "TEACHER") else "MALE"
         for i, opt in enumerate(options):
             idx = int(opt.get("index", i + 1))
@@ -391,9 +377,6 @@ def build_timeline_segments(
             segs.append(("ASSET", "SIL_075"))
 
     else:
-        # Mondai 1 & 2:
-        # Question # + Narrator reads prompt -> 2.0s pause -> Pin-Pon Chime ->
-        # Multi-speaker dialogue -> 1.0s pause -> Narrator repeats prompt
         if has_prompt:
             segs.append(("SPEECH:NARRATOR", prompt))
             segs.append(("ASSET", "SIL_200"))
@@ -401,7 +384,6 @@ def build_timeline_segments(
         segs.append(("ASSET", "CHIME"))
         segs.append(("ASSET", "SIL_055"))
 
-        # Filter out any leading narrator turn that duplicates the prompt
         dialogue_turns = list(script_turns)
         if dialogue_turns and has_prompt and dialogue_turns[0][0] == "NARRATOR":
             if dialogue_turns[0][1].replace(" ", "") == prompt.replace(" ", ""):
@@ -451,7 +433,7 @@ async def render_question_mp3(
     out_mp3: Path,
 ) -> None:
     out_mp3.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="ns_v8_") as tmp_dir:
+    with tempfile.TemporaryDirectory(prefix="ns_v9_") as tmp_dir:
         tmp = Path(tmp_dir)
         concat_entries: List[Path] = []
         speech_idx = 0
@@ -530,7 +512,6 @@ async def process_exam(
     test_num = int(exam["test_number"])
     exam_code = str(exam["exam_code"])
 
-    # Sort deterministically by (mondai_number, question_number)
     ordered_qs = sorted(
         questions,
         key=lambda q: (
@@ -539,7 +520,6 @@ async def process_exam(
         ),
     )
 
-    # Track per-mondai local question number if --numbering mondai is selected
     mondai_counters: Dict[int, int] = {}
     tasks_spec: List[Tuple[Dict[str, Any], int, str, int, str, Path]] = []
     for q in ordered_qs:
@@ -657,6 +637,7 @@ async def run(args: argparse.Namespace) -> None:
     role_voices = await build_role_voice_map()
     synced = set() if args.force else load_checkpoint()
 
+    print("Bell Style: Option A — Classic JLPT/NAT Crisp Metallic Bell (1046.5 Hz C6, 0.75s)")
     print("Voice Role Map:")
     for role, cfg in role_voices.items():
         print(f"  {role:<10} -> voice={cfg[0]} rate={cfg[1]} pitch={cfg[2]}")
@@ -724,12 +705,12 @@ async def run(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate & sync authentic JLPT/NAT _v8.mp3 listening audio.")
+    parser = argparse.ArgumentParser(description="Generate & sync authentic JLPT/NAT _v9.mp3 listening audio with metallic bell.")
     parser.add_argument("--levels", default="N5,N4", help="Comma-separated levels (default: N5,N4)")
-    parser.add_argument("--sets", default="1-2", help="Set range e.g. '1-2' or '1-20' (default: 1-2)")
+    parser.add_argument("--sets", default="1-2", help="Set range e.g. '1-2' or '3-20' (default: 1-2)")
     parser.add_argument("--concurrency", type=int, default=3, help="Parallel TTS workers (default: 3)")
     parser.add_argument("--numbering", choices=["section", "mondai"], default="section", help="Spoken question number style")
-    parser.add_argument("--force", action="store_true", help="Force regenerate cached _v8.mp3 files")
+    parser.add_argument("--force", action="store_true", help="Force regenerate cached _v9.mp3 files")
     args = parser.parse_args()
     asyncio.run(run(args))
 
