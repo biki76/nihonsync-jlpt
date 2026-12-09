@@ -59,9 +59,10 @@ BUCKET_NAME = "jlpt-media"
 
 STYLE_PREFIX = (
     "Japanese JLPT listening exam textbook diagram, minimalist monochrome black ink line art "
-    "on pure white background, uniform black outlines, simplified generic Japanese figures "
-    "with neutral expressions, flat 2D eye-level view, minimal light-grey shading, "
-    "sparse blank background, G-rated everyday setting, no text, no numbers, no speech bubbles, no borders."
+    "on pure solid white background, uniform clean black outlines, simplified generic Japanese figures "
+    "with anatomically natural bodies and neutral expressions, flat 2D eye-level view, "
+    "minimal light-grey shading, completely blank plain walls and blank bus/store surfaces with zero writing, "
+    "G-rated everyday setting, no text, no kanji, no numbers, no signs, no posters, no speech bubbles, no borders."
 )
 
 FONT_BOLD_CANDIDATES = [
@@ -130,15 +131,102 @@ def compute_content_hash(prompt_html: str, options: Any, transcript_ja: str) -> 
     return hashlib.sha1(payload.encode("utf-8")).hexdigest()[:8]
 
 
-def load_font(size: int, jp: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+_FONT_CACHE: Dict[str, Optional[str]] = {}
+
+
+def _discover_font_path(jp: bool = False) -> Optional[str]:
+    key = "jp" if jp else "latin"
+    if key in _FONT_CACHE:
+        return _FONT_CACHE[key]
+
     candidates = FONT_JP_CANDIDATES if jp else FONT_BOLD_CANDIDATES
     for path in candidates:
         if Path(path).exists():
-            try:
-                return ImageFont.truetype(path, size=size)
-            except OSError:
-                continue
-    return ImageFont.load_default()
+            _FONT_CACHE[key] = path
+            return path
+
+    search_roots = [
+        Path("/usr/share/fonts"),
+        Path("/usr/local/share/fonts"),
+        Path("/system/fonts"),
+        Path("/data/data/com.termux/files/usr/share/fonts"),
+    ]
+    found: List[Path] = []
+    for root in search_roots:
+        if root.exists():
+            for ext in ("*.ttf", "*.otf", "*.ttc"):
+                try:
+                    found.extend(root.rglob(ext))
+                except OSError:
+                    continue
+
+    if jp:
+        prefs = ("notosanscjk", "notosansjp", "cjk", "jp", "droidsansfallback", "gothic")
+    else:
+        prefs = ("dejavusans-bold", "roboto-bold", "notosans-bold", "liberationsans-bold", "bold", "sans")
+
+    for pref in prefs:
+        for fpath in found:
+            if pref in fpath.name.lower():
+                _FONT_CACHE[key] = str(fpath)
+                return str(fpath)
+
+    if found and not jp:
+        _FONT_CACHE[key] = str(found[0])
+        return str(found[0])
+
+    _FONT_CACHE[key] = None
+    return None
+
+
+def load_font(size: int, jp: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    fpath = _discover_font_path(jp=jp)
+    if fpath:
+        try:
+            return ImageFont.truetype(fpath, size=size)
+        except OSError:
+            pass
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
+
+
+def draw_crisp_panel_digit(draw: ImageDraw.ImageDraw, x0: int, y0: int, box_sz: int, digit: int) -> None:
+    """Draws a large, crisp centered numeral (1..4), falling back to bold vector strokes if no TTF exists."""
+    num_str = str(digit)
+    f_num = load_font(34, jp=False)
+    bb = draw.textbbox((0, 0), num_str, font=f_num)
+    nw, nh = bb[2] - bb[0], bb[3] - bb[1]
+    if nh >= 18:
+        draw.text(
+            (x0 + (box_sz - nw) // 2 - bb[0], y0 + (box_sz - nh) // 2 - bb[1]),
+            num_str,
+            fill="#111111",
+            font=f_num,
+        )
+        return
+
+    # Vector fallback (guaranteed bold 32px-tall JLPT textbook numerals)
+    cx = x0 + box_sz // 2
+    top, mid, bot = y0 + 11, y0 + box_sz // 2, y0 + box_sz - 11
+    left, right = x0 + 16, x0 + box_sz - 16
+    w = 5
+    if digit == 1:
+        draw.line([(cx, top), (cx, bot)], fill="#111111", width=w)
+        draw.line([(cx - 8, top + 7), (cx, top)], fill="#111111", width=w)
+        draw.line([(cx - 9, bot), (cx + 9, bot)], fill="#111111", width=w)
+    elif digit == 2:
+        draw.arc([left, top, right, mid + 3], start=190, end=20, fill="#111111", width=w)
+        draw.line([(right - 1, mid - 2), (left, bot)], fill="#111111", width=w)
+        draw.line([(left, bot), (right, bot)], fill="#111111", width=w)
+    elif digit == 3:
+        draw.arc([left, top, right, mid + 2], start=210, end=90, fill="#111111", width=w)
+        draw.arc([left, mid - 2, right, bot], start=270, end=150, fill="#111111", width=w)
+    elif digit == 4:
+        draw.line([(right - 4, top), (right - 4, bot)], fill="#111111", width=w)
+        draw.line([(right - 4, top), (left, mid + 4)], fill="#111111", width=w)
+        draw.line([(left, mid + 4), (right + 2, mid + 4)], fill="#111111", width=w)
 
 
 def classify_mondai_layout(
@@ -375,6 +463,148 @@ def draw_programmatic_day_clock_panel(
     return img.convert("RGB")
 
 
+PEOPLE_COUNT_PATTERNS = [
+    (r"(?:ひとり|一人|1人)", 1),
+    (r"(?:ふたり|二人|2人)", 2),
+    (r"(?:さんにん|三人|3人)", 3),
+    (r"(?:よにん|よんにん|四人|4人)", 4),
+    (r"(?:ごにん|五人|5人)", 5),
+    (r"(?:ろくにん|六人|6人)", 6),
+    (r"(?:しちにん|ななにん|七人|7人)", 7),
+    (r"(?:はちにん|八人|8人)", 8),
+]
+
+
+def parse_pure_time_people(text: str) -> Optional[Tuple[int, int, int]]:
+    """
+    Matches pure time + people-count options like '七時に 四人' or '五時半に 五人'.
+    Returns (hour, minute, people_count) or None.
+    """
+    clean = re.sub(r"[\s\u3000、。・]", "", text.strip())
+    t_val = extract_embedded_time(clean)
+    if t_val is None:
+        return None
+    rem = re.sub(r"\d{1,2}\s*[:：]\s*\d{2}", "", clean, count=1)
+    rem = re.sub(
+        r"(?:午前|午後|ごぜん|ごご)?(?:十二|十一|十|九|八|七|六|五|四|三|二|一|\d{1,2})(?:時|じ)(?:半|はん|(?:四十五|三十|十五|二十|四十|五十|十|五|\d{1,2})(?:分|ふん|ぷん))?",
+        "",
+        rem,
+        count=1,
+    )
+    people: Optional[int] = None
+    for pat, cnt in PEOPLE_COUNT_PATTERNS:
+        m = re.search(pat, rem)
+        if m:
+            people = cnt
+            rem = rem[: m.start()] + rem[m.end() :]
+            break
+    if people is None:
+        return None
+    rem = re.sub(r"[にでのからまで名様]", "", rem)
+    if rem:
+        return None
+    return t_val[0], t_val[1], people
+
+
+def _draw_person_bust(draw: ImageDraw.ImageDraw, cx: int, cy: int, scale: float = 1.0) -> None:
+    """Draws one clean monochrome JLPT textbook human silhouette (head + shoulders)."""
+    hr = int(17 * scale)
+    sw = int(26 * scale)
+    sh = int(34 * scale)
+    # Torso / shoulders
+    draw.pieslice(
+        [cx - sw, cy + hr - 2, cx + sw, cy + hr + sh * 2],
+        start=180,
+        end=360,
+        fill=232,
+        outline=20,
+        width=3,
+    )
+    draw.line([(cx - sw, cy + hr + sh), (cx + sw, cy + hr + sh)], fill=20, width=3)
+    # Head
+    draw.ellipse([cx - hr, cy - hr, cx + hr, cy + hr], fill=255, outline=20, width=3)
+    # Simple generic hair cap + neutral minimal eyes/smile
+    draw.arc([cx - hr, cy - hr, cx + hr, cy + hr], start=195, end=345, fill=20, width=4)
+    eo = max(4, int(5 * scale))
+    draw.ellipse([cx - eo - 1, cy - 2, cx - eo + 2, cy + 1], fill=20)
+    draw.ellipse([cx + eo - 2, cy - 2, cx + eo + 1, cy + 1], fill=20)
+    draw.arc([cx - 5, cy + 2, cx + 5, cy + 9], start=15, end=165, fill=20, width=2)
+
+
+def draw_programmatic_time_people_panel(
+    hour: int, minute: int, people_count: int, size: Tuple[int, int] = (500, 370)
+) -> Image.Image:
+    """Renders exact countable JLPT figures (left) + crisp labeled analog clock (right)."""
+    w, h = size
+    img = Image.new("L", (w, h), 255)
+    draw = ImageDraw.Draw(img)
+
+    # Left: Exact countable group of people arranged cleanly clear of top-left 1..4 badge
+    if people_count <= 3:
+        xs = [70 + int((180 / max(1, people_count)) * (i + 0.5)) for i in range(people_count)]
+        for x in xs:
+            _draw_person_bust(draw, x, 175, scale=1.05)
+    elif people_count == 4:
+        for cx, cy in [(105, 138), (195, 138), (105, 238), (195, 238)]:
+            _draw_person_bust(draw, cx, cy, scale=0.95)
+    elif people_count == 5:
+        for cx, cy in [(82, 138), (150, 138), (218, 138), (116, 238), (184, 238)]:
+            _draw_person_bust(draw, cx, cy, scale=0.90)
+    else:
+        top_n = (people_count + 1) // 2
+        bot_n = people_count - top_n
+        for i in range(top_n):
+            _draw_person_bust(draw, 76 + i * 68, 138, scale=0.82)
+        for i in range(bot_n):
+            _draw_person_bust(draw, 76 + i * 68, 238, scale=0.82)
+
+    # Subtle vertical divider + Right: Crisp labeled analog clock
+    draw.line([(266, 70), (266, 315)], fill=215, width=2)
+    cx, cy, r = 378, 194, 92
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255, outline=20, width=4)
+    draw.ellipse([cx - r + 6, cy - r + 6, cx + r - 6, cy + r - 6], fill=255, outline=185, width=2)
+    for tick in range(12):
+        ang = math.radians(tick * 30 - 90)
+        inner = r - (16 if tick % 3 == 0 else 9)
+        draw.line(
+            [
+                cx + int(inner * math.cos(ang)),
+                cy + int(inner * math.sin(ang)),
+                cx + int((r - 3) * math.cos(ang)),
+                cy + int((r - 3) * math.sin(ang)),
+            ],
+            fill=20,
+            width=4 if tick % 3 == 0 else 2,
+        )
+    f_num = load_font(20, jp=False)
+    for num, dx, dy in [(12, -13, -r + 18), (3, r - 30, -11), (6, -6, r - 38), (9, -r + 18, -11)]:
+        draw.text((cx + dx, cy + dy), str(num), fill=20, font=f_num)
+
+    h_ang = math.radians(((hour % 12) + minute / 60.0) * 30 - 90)
+    m_ang = math.radians(minute * 6 - 90)
+    draw.line([cx, cy, cx + int(r * 0.48 * math.cos(h_ang)), cy + int(r * 0.48 * math.sin(h_ang))], fill=20, width=8)
+    draw.line([cx, cy, cx + int(r * 0.76 * math.cos(m_ang)), cy + int(r * 0.76 * math.sin(m_ang))], fill=20, width=5)
+    draw.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=20)
+    return img.convert("RGB")
+
+
+def strip_time_words_for_inset(prompt: str) -> str:
+    """Removes clock/time/calendar words so FLUX never draws a second clock behind our inset."""
+    cleaned = re.sub(
+        r"\b(?:at\s+)?\d{1,2}\s*(?::\d{2}|o'?clock|\s*(?:am|pm))\b",
+        "",
+        prompt,
+        flags=re.I,
+    )
+    cleaned = re.sub(
+        r"\b(?:wall\s+clock|analog\s+clock|round\s+clock|clock|watch|calendar|showing\s+\d+[:\d]*)\b",
+        "",
+        cleaned,
+        flags=re.I,
+    )
+    return re.sub(r"\s+", " ", cleaned).strip(" ,.")
+
+
 def extract_embedded_time(text: str) -> Optional[Tuple[int, int]]:
     m_dig = re.search(r"(\d{1,2})\s*[:：]\s*(\d{2})", text)
     if m_dig:
@@ -523,10 +753,10 @@ def plan_visual_brief_with_researcher_llm(
             "2. Every translation MUST be 100% faithful to the Japanese kana/kanji (e.g., えんぴつ=wooden pencil, "
             "けしゴム=rubber eraser, さとう=bag/bowl of sugar, のみものをかう=buying bottled drinks, おさらをあらう=washing dishes at a sink).\n"
             "3. Panel i MUST literally and unambiguously depict Option i — never substitute similar objects.\n"
-            "4. OBJECT COMPARISON (items/food/clothes): Use the same clean bare tabletop or simple desk across all 4 panels, changing ONLY the exact items.\n"
-            "5. ACTION/PLACE COMPARISON (verbs/chores/locations): Depict the same generic Japanese person performing each exact action with only its bare essential prop (e.g., kitchen sink for washing dishes, broom for sweeping, chairs for lining up, store counter/vending machine for buying drinks).\n"
-            "6. Keep each panel description 12-22 concrete English words, flat 2D eye-level textbook line art, sparse white background.\n"
-            "7. NEVER include written text, kanji, numbers, price tags, or speech bubbles."
+            "4. OBJECT/FOOD/ITEM COMPARISON (e.g., buying eggs and bread, bringing pen and dictionary, choosing a bag/umbrella): Show ONLY a clean close-up of a bare empty white desk or tabletop with those exact large unmistakable objects resting side-by-side (optionally one neutral person behind the table). NEVER draw supermarket aisles, crowded shelves, cashiers, or store signs.\n"
+            "5. ACTION/REASON COMPARISON: Depict 1 or at most 2 clearly separated generic Japanese people performing each unmistakable physical action with ONE key prop (e.g., stopped train, sleeping in bed, holding blank map, blank side-view bus). Make all 4 panels visually distinct—NEVER repeat two people just standing and talking across panels.\n"
+            "6. Keep each panel 12-22 concrete English words, flat 2D textbook line art, completely blank white background, maximum 2-3 people.\n"
+            "7. STRICTLY FORBIDDEN: store signs, bus destination signs, posters, wall notices, open text pages, written text, numbers, clocks (unless explicitly required), speech bubbles."
         )
         user_prompt = (
             f"Level: {level} | Exam: {exam_code} | Q{q_no}\n"
@@ -653,7 +883,7 @@ def generate_cf_image(
     for model_name in (CF_IMG_PRIMARY, CF_IMG_FALLBACK):
         url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/{model_name}"
         if "flux" in model_name:
-            payload: Dict[str, Any] = {"prompt": full_prompt, "steps": 4}
+            payload: Dict[str, Any] = {"prompt": full_prompt, "steps": 6}
         else:
             payload = {
                 "prompt": full_prompt,
@@ -741,18 +971,10 @@ def compose_four_panel_sheet(panels: List[Image.Image]) -> Image.Image:
         # Uniform black panel border
         draw.rectangle([x0, y0, x1, y1], outline="#111111", width=3)
 
-        # Official JLPT top-left white square badge with crisp bold numeral (1..4)
-        box_sz = 54
+        # Official JLPT top-left white square badge with large bold numeral (1..4)
+        box_sz = 56
         draw.rectangle([x0, y0, x0 + box_sz, y0 + box_sz], fill="#FFFFFF", outline="#111111", width=3)
-        num_str = str(idx + 1)
-        nb = draw.textbbox((0, 0), num_str, font=f_num)
-        nw, nh = nb[2] - nb[0], nb[3] - nb[1]
-        draw.text(
-            (x0 + (box_sz - nw) // 2 - nb[0], y0 + (box_sz - nh) // 2 - nb[1]),
-            num_str,
-            fill="#111111",
-            font=f_num,
-        )
+        draw_crisp_panel_digit(draw, x0, y0, box_sz, idx + 1)
 
     return sheet
 
@@ -1000,6 +1222,7 @@ def main() -> None:
     parser.add_argument("--audit", action="store_true", help="Inspect live Supabase listening image status only")
     parser.add_argument("--dry-run", action="store_true", help="Plan visual briefs via Researcher LLM without generating/uploading images")
     parser.add_argument("--force", action="store_true", help="Regenerate even if already synced as v11")
+    parser.add_argument("--restamp-numbers", action="store_true", help="Re-stamp bold 1-4 badges onto cached 4-panel PNGs and re-upload (0 AI Neurons)")
     parser.add_argument("--include-placeholders", action="store_true", help="Include legacy placeholder exams without curated audio")
     parser.add_argument("--limit", type=int, default=0, help="Stop after processing N visual questions (useful for testing)")
     args = parser.parse_args()
@@ -1059,6 +1282,21 @@ def main() -> None:
                     storage_path = f"{folder}/listening_q{seq_idx}_v11_{h8}.png"
                     local_png = CACHE_ROOT / storage_path
 
+                    if args.restamp_numbers and layout == "four_panel" and local_png.exists():
+                        img_cached = Image.open(local_png).convert("RGB")
+                        d_fix = ImageDraw.Draw(img_cached)
+                        for idx_b in range(4):
+                            bx = 20 + (idx_b % 2) * 510
+                            by = 20 + (idx_b // 2) * 380
+                            d_fix.rectangle([bx, by, bx + 56, by + 56], fill="#FFFFFF", outline="#111111", width=3)
+                            draw_crisp_panel_digit(d_fix, bx, by, 56, idx_b + 1)
+                        img_cached.save(local_png, format="PNG", optimize=True)
+                        upload_png(sb, local_png.read_bytes(), storage_path)
+                        update_question_image_url(sb, q_id, storage_path)
+                        print(f"  [RESTAMPED 1-4] {code} Q{seq_idx:02d} -> {storage_path}")
+                        processed_visuals += 1
+                        continue
+
                     if not args.force and not args.dry_run:
                         if q.get("image_url") == storage_path and checkpoint.get(q_id) == storage_path:
                             continue
@@ -1075,8 +1313,19 @@ def main() -> None:
 
                     if layout == "four_panel" and len(opt_texts) == 4:
                         clocks = [parse_pure_clock_time(o) for o in opt_texts]
+                        time_people = [parse_pure_time_people(o) for o in opt_texts]
                         days = [parse_pure_day(o) for o in opt_texts]
-                        if all(c is not None for c in clocks):
+                        if all(tp is not None for tp in time_people):
+                            handled_programmatically = True
+                            print(f"  [TIME+PEOPLE-EXACT] {code} Q{seq_idx:02d}: {opt_texts} -> programmatic Pillow")
+                            if not args.dry_run:
+                                panels = [
+                                    draw_programmatic_time_people_panel(tp[0], tp[1], tp[2])
+                                    for tp in time_people
+                                    if tp
+                                ]
+                                sheet_img = compose_four_panel_sheet(panels)
+                        elif all(c is not None for c in clocks):
                             handled_programmatically = True
                             print(f"  [CLOCK-EXACT] {code} Q{seq_idx:02d}: {opt_texts} -> programmatic Pillow clocks")
                             if not args.dry_run:
@@ -1123,7 +1372,9 @@ def main() -> None:
                                         or extract_embedded_day(opt_txt) is not None
                                     )
                                     prompt_for_flux = (
-                                        f"{p_desc}, no wall clock, no calendar" if has_inset else p_desc
+                                        f"{strip_time_words_for_inset(p_desc)}, plain blank wall, no clock, no calendar"
+                                        if has_inset
+                                        else p_desc
                                     )
                                     raw_panel = generate_cf_image(http_client, prompt_for_flux, base_seed, 512, 384)
                                     norm_panel = clean_to_jlpt_monochrome(raw_panel, (484, 354))
