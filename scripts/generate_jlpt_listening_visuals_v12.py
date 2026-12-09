@@ -67,6 +67,11 @@ CF_IMG_PHOENIX = "@cf/leonardo/phoenix-1.0"
 CACHE_ROOT = Path("data/generated_listening_sheets_v12")
 CHECKPOINT_PATH = Path("data/listening_img_v12_checkpoint.json")
 BRIEFS_CACHE_PATH = Path("data/listening_visual_briefs_v12.json")
+
+try:
+    from jlpt_horde_client import HordeConfig, render_monochrome_panel_horde
+except ImportError:
+    from scripts.jlpt_horde_client import HordeConfig, render_monochrome_panel_horde
 BUCKET_NAME = "jlpt-media"
 
 # 100% pure positive visual grammar (ZERO negative words or kanji/sign/bus/Japanese leak triggers)
@@ -871,105 +876,17 @@ def plan_brief_via_horde_text(
 def render_ai_panel_horde(
     client: httpx.Client, scene_prompt: str, seed: int
 ) -> Image.Image:
-    """
-    Renders one 640x512 (exact multiple of 64) monochrome textbook diagram on AI Horde
-    with native negative_prompt support and automatic slow-queue cancellation.
-    """
+    """Delegates AI Horde monochrome rendering to jlpt_horde_client (v12.4)."""
     clean_scene = sanitize_positive_prompt(scene_prompt)[:240]
-    horde_prompt = f"{clean_scene}. {FLUX_POSITIVE_STYLE} ### {PHOENIX_NEGATIVE_PROMPT}"
-    fast_models = discover_fast_horde_image_models(client)
-    fallback_img: Optional[Image.Image] = None
-
-    for try_idx in range(3):
-        payload: Dict[str, Any] = {
-            "prompt": horde_prompt,
-            "params": {
-                "width": 640,
-                "height": 512,
-                "steps": 22,
-                "cfg_scale": 7.0,
-                "sampler_name": "k_euler",
-                "karras": True,
-                "seed": str(seed + try_idx * 41),
-                "n": 1,
-            },
-            "nsfw": False,
-            "censor_nsfw": True,
-            "trusted_workers": False,
-            "r2": True,
-        }
-        if try_idx == 0 and fast_models:
-            payload["models"] = fast_models
-
-        job_id: Optional[str] = None
-        for sub_try in range(3):
-            try:
-                r = client.post(f"{HORDE_BASE}/generate/async", headers=horde_headers(), json=payload, timeout=30.0)
-                if r.status_code in (429, 400):
-                    time.sleep(5.0 * (sub_try + 1))
-                    continue
-                if r.status_code >= 500:
-                    time.sleep(3.0)
-                    continue
-                job_id = r.json().get("id")
-                break
-            except Exception:
-                time.sleep(3.0)
-        if not job_id:
-            continue
-
-        start_ts = time.time()
-        done_ok = False
-        while time.time() - start_ts < 150.0:
-            time.sleep(4.0)
-            try:
-                chk = client.get(f"{HORDE_BASE}/generate/check/{job_id}", headers=horde_headers(), timeout=20.0)
-                if chk.status_code >= 400:
-                    continue
-                cdata = chk.json()
-                wt = int(cdata.get("wait_time") or 0)
-                qp = int(cdata.get("queue_position") or 0)
-                sys.stdout.write(f"\r    [HORDE] wait={wt:3d}s queue={qp:<3d}   ")
-                sys.stdout.flush()
-                if cdata.get("done"):
-                    done_ok = True
-                    break
-                if cdata.get("faulted") or (time.time() - start_ts > 22.0 and wt > 110 and try_idx == 0):
-                    break
-            except Exception:
-                continue
-        sys.stdout.write("\r" + " " * 46 + "\r")
-        sys.stdout.flush()
-
-        if not done_ok:
-            cancel_horde_job(client, job_id, is_text=False)
-            continue
-
-        try:
-            st = client.get(f"{HORDE_BASE}/generate/status/{job_id}", headers=horde_headers(), timeout=30.0)
-            gens = st.json().get("generations") or []
-            if not gens:
-                continue
-            raw_img = str(gens[0].get("img") or "")
-            if raw_img.startswith("http"):
-                img_bytes = client.get(raw_img, timeout=45.0).content
-            else:
-                img_bytes = base64.b64decode(raw_img)
-            if len(img_bytes) > 1024:
-                img = Image.open(io.BytesIO(img_bytes))
-                if passes_pixel_sanity(img):
-                    return img
-                gray = img.convert("L")
-                hist = gray.histogram()
-                tot = max(1, gray.width * gray.height)
-                if sum(hist[:50]) / tot < 0.35 and sum(hist[200:]) / tot > 0.35 and fallback_img is None:
-                    fallback_img = img
-        except Exception:
-            continue
-
-    if fallback_img is not None:
-        return fallback_img
-    raise RuntimeError("AI Horde returned no valid monochrome diagram after 3 attempts.")
+    cfg = HordeConfig(api_key=HORDE_API_KEY, base_url=HORDE_BASE)
+    return render_monochrome_panel_horde(
+        client=client,
+        cfg=cfg,
+        scene_prompt=clean_scene,
+        positive_style=FLUX_POSITIVE_STYLE,
+        negative_prompt=PHOENIX_NEGATIVE_PROMPT,
+        seed=seed,
+    )
 
 
 def cf_headers() -> Dict[str, str]:
