@@ -822,7 +822,8 @@ def plan_brief_via_horde_text(
         job_id = r.json().get("id")
         if not job_id:
             return None
-    except Exception:
+    except Exception as exc:
+        print(f"    [HORDE-TEXT ERR] {exc}")
         return None
 
     deadline = time.time() + 75.0
