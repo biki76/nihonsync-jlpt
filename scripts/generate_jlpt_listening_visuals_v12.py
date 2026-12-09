@@ -52,6 +52,8 @@ SUPABASE_URL = os.environ.get("NEXT_PUBLIC_SUPABASE_URL", "").strip()
 SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
 CF_ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
 CF_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
+HORDE_API_KEY = (os.environ.get("AI_HORDE_API_KEY", "").strip() or "0000000000")
+HORDE_BASE = "https://aihorde.net/api/v2"
 
 CF_LLM_MODELS = [
     "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -125,6 +127,12 @@ PEOPLE_COUNT_PATTERNS = [
 
 _FONT_CACHE: Dict[str, Optional[str]] = {}
 _VISION_STATE = {"agreed": False, "disabled": False}
+_RUNTIME_STATE: Dict[str, Any] = {
+    "cf_exhausted": False,
+    "horde_only": False,
+    "cf_only": False,
+    "horde_fast_models": None,
+}
 
 
 class CloudflareQuotaError(RuntimeError):
@@ -240,22 +248,29 @@ def load_font(size: int, jp: bool = False) -> ImageFont.FreeTypeFont | ImageFont
 
 def sanitize_positive_prompt(prompt: str) -> str:
     """
-    Guarantees 100% pure positive visual English for FLUX by stripping negative
-    clauses and token-leak triggers (JLPT, Japanese, kanji, sign, poster, banner, etc.).
+    Guarantees 100% pure positive visual English for FLUX by stripping ONLY
+    forbidden-noun negative phrases and leak words—never swallowing real subjects.
     """
     s = str(prompt or "")
+    forbidden_nouns = (
+        r"(?:written\s+)?(?:text|kanji|hiragana|katakana|writing|letters?|numbers?|"
+        r"signs?|signboards?|marquees?|posters?|banners?|billboards?|labels?|captions?|"
+        r"clocks?|calendars?|speech\s+bubbles?|bubbles?)"
+    )
+    # Strip negative clauses specifically targeting forbidden nouns (e.g. "with no text, no kanji, and no signs")
     s = re.sub(
-        r"\b(?:no|without|zero|avoid|never|free\s+of)\s+(?:any\s+)?[a-z0-9\-\s]{2,28}(?:[,.;]|$)",
+        rf"(?:,\s*)?(?:\b(?:with|and|or)\s+)?\b(?:no|without|zero|avoid|never|free\s+of)\s+(?:any\s+)?{forbidden_nouns}\b",
         " ",
         s,
         flags=re.I,
     )
-    leak_words = (
-        r"\b(?:JLPT|Japanese|kanji|hiragana|katakana|text|writing|letters?|numbers?|"
-        r"signs?|signboards?|marquees?|posters?|banners?|billboards?|labels?|captions?|"
-        r"speech\s+bubbles?|bubbles?|manga|anime|comic|textbook\s+title|logo|watermark)\b"
+    # Strip standalone leak triggers
+    s = re.sub(
+        rf"\b(?:JLPT|Japanese|manga|anime|comic|logo|watermark|{forbidden_nouns})\b",
+        " ",
+        s,
+        flags=re.I,
     )
-    s = re.sub(leak_words, " ", s, flags=re.I)
     s = re.sub(r"\s*,\s*,+", ", ", s)
     s = re.sub(r"\s+", " ", s).strip(" ,.;:")
     return s
@@ -739,6 +754,221 @@ def stamp_optional_corner_insets(panel: Image.Image, opt_text: str) -> Image.Ima
 # 4. Cloudflare Workers AI: Researcher Director, Renderer & Vision QA Critic
 # ---------------------------------------------------------------------------
 
+def horde_headers() -> Dict[str, str]:
+    return {
+        "apikey": HORDE_API_KEY,
+        "Client-Agent": "NihonSync:v12.1:python",
+        "Content-Type": "application/json",
+    }
+
+
+def cancel_horde_job(client: httpx.Client, job_id: str, is_text: bool = False) -> None:
+    kind = "text/status" if is_text else "status"
+    try:
+        client.delete(f"{HORDE_BASE}/generate/{kind}/{job_id}", headers=horde_headers(), timeout=10.0)
+    except Exception:
+        pass
+
+
+def discover_fast_horde_image_models(client: httpx.Client) -> List[str]:
+    cached = _RUNTIME_STATE.get("horde_fast_models")
+    if isinstance(cached, list):
+        return cached
+    banned = ("anime", "waifu", "hentai", "nsfw", "pony", "furry", "yiff", "hent", "nud", "erot", "chibi", "anything", "counterfeit", "pastel", "mein")
+    fast: List[Tuple[float, str]] = []
+    try:
+        r = client.get(f"{HORDE_BASE}/status/models?type=image", headers=horde_headers(), timeout=20.0)
+        if r.status_code == 200:
+            for m in r.json():
+                name = str(m.get("name") or "")
+                low = name.lower()
+                if not name or int(m.get("count") or 0) < 1:
+                    continue
+                if any(b in low for b in banned):
+                    continue
+                eta = float(m.get("eta") or 9999)
+                if eta <= 55.0:
+                    fast.append((eta, name))
+    except Exception:
+        pass
+    fast.sort(key=lambda x: x[0])
+    chosen = [name for _, name in fast[:5]]
+    _RUNTIME_STATE["horde_fast_models"] = chosen
+    print(f"  [HORDE] Fast non-anime models (eta<=55s): {chosen or ['<open-pool>']}")
+    return chosen
+
+
+def plan_brief_via_horde_text(
+    client: httpx.Client, sys_prompt: str, user_prompt: str, layout: str
+) -> Optional[Dict[str, Any]]:
+    """Uses AI Horde Text workers as a free failover Researcher Director when Cloudflare hits 429."""
+    prompt_str = f"System: {sys_prompt}\n\nUser: {user_prompt}\n\nAssistant (JSON only):\n{{"
+    payload = {
+        "prompt": prompt_str,
+        "params": {
+            "max_context_length": 2048,
+            "max_length": 420,
+            "temperature": 0.15,
+            "rep_pen": 1.08,
+        },
+        "trusted_workers": False,
+    }
+    try:
+        r = client.post(f"{HORDE_BASE}/generate/text/async", headers=horde_headers(), json=payload, timeout=25.0)
+        if r.status_code >= 400:
+            return None
+        job_id = r.json().get("id")
+        if not job_id:
+            return None
+    except Exception:
+        return None
+
+    deadline = time.time() + 75.0
+    while time.time() < deadline:
+        time.sleep(3.5)
+        try:
+            st = client.get(f"{HORDE_BASE}/generate/text/status/{job_id}", headers=horde_headers(), timeout=20.0)
+            if st.status_code >= 400:
+                continue
+            body = st.json()
+            if body.get("done"):
+                gens = body.get("generations") or []
+                if not gens:
+                    return None
+                raw_txt = "{" + str(gens[0].get("text") or "")
+                parsed = parse_json_payload(raw_txt)
+                if layout == "four_panel" and parsed and isinstance(parsed.get("panels"), list) and len(parsed["panels"]) >= 4:
+                    arch = "still_life" if "still" in str(parsed.get("archetype", "")).lower() else "action_scene"
+                    return {
+                        "model": "ai-horde-text",
+                        "archetype": arch,
+                        "translations": [str(t).strip() for t in (parsed.get("translations") or [])[:4]],
+                        "panels": [sanitize_positive_prompt(str(p)) for p in parsed["panels"][:4]],
+                    }
+                if layout == "single_speaker_arrow" and parsed and parsed.get("scene_prompt"):
+                    side = "right" if "right" in str(parsed.get("speaker_side", "left")).lower() else "left"
+                    posture = "seated" if "seat" in str(parsed.get("speaker_posture", "standing")).lower() else "standing"
+                    return {
+                        "model": "ai-horde-text",
+                        "archetype": "verbal_expression",
+                        "situation_en": str(parsed.get("situation_en", "")).strip(),
+                        "active_speaker_role": str(parsed.get("active_speaker_role", "active speaker")).strip(),
+                        "speaker_side": side,
+                        "speaker_posture": posture,
+                        "scene_prompt": sanitize_positive_prompt(str(parsed["scene_prompt"])),
+                    }
+                return None
+        except Exception:
+            continue
+
+    cancel_horde_job(client, job_id, is_text=True)
+    return None
+
+
+def render_ai_panel_horde(
+    client: httpx.Client, scene_prompt: str, seed: int
+) -> Image.Image:
+    """
+    Renders one 640x512 (exact multiple of 64) monochrome textbook diagram on AI Horde
+    with native negative_prompt support and automatic slow-queue cancellation.
+    """
+    clean_scene = sanitize_positive_prompt(scene_prompt)[:240]
+    horde_prompt = f"{clean_scene}. {FLUX_POSITIVE_STYLE} ### {PHOENIX_NEGATIVE_PROMPT}"
+    fast_models = discover_fast_horde_image_models(client)
+    fallback_img: Optional[Image.Image] = None
+
+    for try_idx in range(3):
+        payload: Dict[str, Any] = {
+            "prompt": horde_prompt,
+            "params": {
+                "width": 640,
+                "height": 512,
+                "steps": 22,
+                "cfg_scale": 7.0,
+                "sampler_name": "k_euler",
+                "karras": True,
+                "seed": str(seed + try_idx * 41),
+                "n": 1,
+            },
+            "nsfw": False,
+            "censor_nsfw": True,
+            "trusted_workers": False,
+            "r2": True,
+        }
+        if try_idx == 0 and fast_models:
+            payload["models"] = fast_models
+
+        job_id: Optional[str] = None
+        for sub_try in range(3):
+            try:
+                r = client.post(f"{HORDE_BASE}/generate/async", headers=horde_headers(), json=payload, timeout=30.0)
+                if r.status_code in (429, 400):
+                    time.sleep(5.0 * (sub_try + 1))
+                    continue
+                if r.status_code >= 500:
+                    time.sleep(3.0)
+                    continue
+                job_id = r.json().get("id")
+                break
+            except Exception:
+                time.sleep(3.0)
+        if not job_id:
+            continue
+
+        start_ts = time.time()
+        done_ok = False
+        while time.time() - start_ts < 150.0:
+            time.sleep(4.0)
+            try:
+                chk = client.get(f"{HORDE_BASE}/generate/check/{job_id}", headers=horde_headers(), timeout=20.0)
+                if chk.status_code >= 400:
+                    continue
+                cdata = chk.json()
+                wt = int(cdata.get("wait_time") or 0)
+                qp = int(cdata.get("queue_position") or 0)
+                sys.stdout.write(f"\r    [HORDE] wait={wt:3d}s queue={qp:<3d}   ")
+                sys.stdout.flush()
+                if cdata.get("done"):
+                    done_ok = True
+                    break
+                if cdata.get("faulted") or (time.time() - start_ts > 22.0 and wt > 110 and try_idx == 0):
+                    break
+            except Exception:
+                continue
+        sys.stdout.write("\r" + " " * 46 + "\r")
+        sys.stdout.flush()
+
+        if not done_ok:
+            cancel_horde_job(client, job_id, is_text=False)
+            continue
+
+        try:
+            st = client.get(f"{HORDE_BASE}/generate/status/{job_id}", headers=horde_headers(), timeout=30.0)
+            gens = st.json().get("generations") or []
+            if not gens:
+                continue
+            raw_img = str(gens[0].get("img") or "")
+            if raw_img.startswith("http"):
+                img_bytes = client.get(raw_img, timeout=45.0).content
+            else:
+                img_bytes = base64.b64decode(raw_img)
+            if len(img_bytes) > 1024:
+                img = Image.open(io.BytesIO(img_bytes))
+                if passes_pixel_sanity(img):
+                    return img
+                gray = img.convert("L")
+                hist = gray.histogram()
+                tot = max(1, gray.width * gray.height)
+                if sum(hist[:50]) / tot < 0.35 and sum(hist[200:]) / tot > 0.35 and fallback_img is None:
+                    fallback_img = img
+        except Exception:
+            continue
+
+    if fallback_img is not None:
+        return fallback_img
+    raise RuntimeError("AI Horde returned no valid monochrome diagram after 3 attempts.")
+
+
 def cf_headers() -> Dict[str, str]:
     return {"Authorization": f"Bearer {CF_API_TOKEN}", "Content-Type": "application/json"}
 
@@ -834,52 +1064,65 @@ def plan_pedagogical_brief(
             "Return ONLY the JSON object."
         )
 
-    for model_id in CF_LLM_MODELS:
-        url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/{model_id}"
-        for attempt in range(2):
-            resp = client.post(
-                url,
-                headers=cf_headers(),
-                json={
-                    "messages": [
-                        {"role": "system", "content": sys_prompt},
-                        {"role": "user", "content": user_prompt},
-                    ],
-                    "max_tokens": 700,
-                    "temperature": 0.1,
-                },
-                timeout=60.0,
-            )
-            if resp.status_code == 429:
-                raise CloudflareQuotaError(f"Cloudflare 429 limit on LLM ({model_id}): {resp.text[:180]}")
-            if resp.status_code >= 500:
-                time.sleep(2.0 * (attempt + 1))
-                continue
-            if resp.status_code >= 400:
+    if not _RUNTIME_STATE["horde_only"] and not _RUNTIME_STATE["cf_exhausted"] and CF_ACCOUNT_ID and CF_API_TOKEN:
+        for model_id in CF_LLM_MODELS:
+            url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/{model_id}"
+            for attempt in range(2):
+                resp = client.post(
+                    url,
+                    headers=cf_headers(),
+                    json={
+                        "messages": [
+                            {"role": "system", "content": sys_prompt},
+                            {"role": "user", "content": user_prompt},
+                        ],
+                        "max_tokens": 700,
+                        "temperature": 0.1,
+                    },
+                    timeout=60.0,
+                )
+                if resp.status_code == 429 or (resp.status_code == 402):
+                    if _RUNTIME_STATE["cf_only"]:
+                        raise CloudflareQuotaError(f"Cloudflare daily Neuron limit on LLM ({model_id}): {resp.text[:160]}")
+                    print("  [INFO] Cloudflare daily 10k Neurons exhausted -> switching seamlessly to AI Horde failover.")
+                    _RUNTIME_STATE["cf_exhausted"] = True
+                    _VISION_STATE["disabled"] = True
+                    break
+                if resp.status_code >= 500:
+                    time.sleep(2.0 * (attempt + 1))
+                    continue
+                if resp.status_code >= 400:
+                    break
+
+                parsed = parse_json_payload(resp.json().get("result", {}).get("response", ""))
+                if layout == "four_panel" and parsed and isinstance(parsed.get("panels"), list) and len(parsed["panels"]) >= 4:
+                    arch = "still_life" if "still" in str(parsed.get("archetype", "")).lower() else "action_scene"
+                    return {
+                        "model": model_id,
+                        "archetype": arch,
+                        "translations": [str(t).strip() for t in (parsed.get("translations") or options)[:4]],
+                        "panels": [sanitize_positive_prompt(str(p)) for p in parsed["panels"][:4]],
+                    }
+                if layout == "single_speaker_arrow" and parsed and parsed.get("scene_prompt"):
+                    side = "right" if "right" in str(parsed.get("speaker_side", "left")).lower() else "left"
+                    posture = "seated" if "seat" in str(parsed.get("speaker_posture", "standing")).lower() else "standing"
+                    return {
+                        "model": model_id,
+                        "archetype": "verbal_expression",
+                        "situation_en": str(parsed.get("situation_en", "")).strip(),
+                        "active_speaker_role": str(parsed.get("active_speaker_role", "active speaker")).strip(),
+                        "speaker_side": side,
+                        "speaker_posture": posture,
+                        "scene_prompt": sanitize_positive_prompt(str(parsed["scene_prompt"])),
+                    }
+                time.sleep(1.0)
+            if _RUNTIME_STATE["cf_exhausted"]:
                 break
 
-            parsed = parse_json_payload(resp.json().get("result", {}).get("response", ""))
-            if layout == "four_panel" and parsed and isinstance(parsed.get("panels"), list) and len(parsed["panels"]) >= 4:
-                arch = "still_life" if "still" in str(parsed.get("archetype", "")).lower() else "action_scene"
-                return {
-                    "model": model_id,
-                    "archetype": arch,
-                    "translations": [str(t).strip() for t in (parsed.get("translations") or options)[:4]],
-                    "panels": [sanitize_positive_prompt(str(p)) for p in parsed["panels"][:4]],
-                }
-            if layout == "single_speaker_arrow" and parsed and parsed.get("scene_prompt"):
-                side = "right" if "right" in str(parsed.get("speaker_side", "left")).lower() else "left"
-                posture = "seated" if "seat" in str(parsed.get("speaker_posture", "standing")).lower() else "standing"
-                return {
-                    "model": model_id,
-                    "archetype": "verbal_expression",
-                    "situation_en": str(parsed.get("situation_en", "")).strip(),
-                    "active_speaker_role": str(parsed.get("active_speaker_role", "active speaker")).strip(),
-                    "speaker_side": side,
-                    "speaker_posture": posture,
-                    "scene_prompt": sanitize_positive_prompt(str(parsed["scene_prompt"])),
-                }
-            time.sleep(1.0)
+    # Failover: AI Horde Text Researcher Director
+    horde_brief = plan_brief_via_horde_text(client, sys_prompt, user_prompt, layout)
+    if horde_brief is not None:
+        return horde_brief
 
     if layout == "four_panel":
         return {
@@ -1034,6 +1277,9 @@ def render_ai_panel(
     width: int,
     height: int,
 ) -> Image.Image:
+    if _RUNTIME_STATE["horde_only"] or _RUNTIME_STATE["cf_exhausted"] or not (CF_ACCOUNT_ID and CF_API_TOKEN):
+        return render_ai_panel_horde(client, scene_prompt, seed)
+
     clean_scene = sanitize_positive_prompt(scene_prompt)[:240]
     full_prompt = f"{clean_scene}. {FLUX_POSITIVE_STYLE}"
     model_id = CF_IMG_PHOENIX if engine == "phoenix" else CF_IMG_FLUX
@@ -1055,14 +1301,13 @@ def render_ai_panel(
     fallback_img: Optional[Image.Image] = None
     for attempt in range(3):
         resp = client.post(url, headers=cf_headers(), json=payload, timeout=90.0)
-        if resp.status_code == 429:
-            if attempt == 0:
-                print("  [RATE LIMIT] 429 burst — waiting 8s...")
-                time.sleep(8.0)
-                continue
-            raise CloudflareQuotaError(f"Cloudflare 429 daily Neuron limit: {resp.text[:200]}")
-        if resp.status_code == 402 or ("limit" in resp.text.lower() and resp.status_code >= 400):
-            raise CloudflareQuotaError(f"Cloudflare quota/billing limit ({resp.status_code}): {resp.text[:200]}")
+        if resp.status_code == 429 or resp.status_code == 402 or ("limit" in resp.text.lower() and resp.status_code >= 400):
+            if _RUNTIME_STATE["cf_only"]:
+                raise CloudflareQuotaError(f"Cloudflare daily Neuron limit ({resp.status_code}): {resp.text[:180]}")
+            print("  [INFO] Cloudflare daily 10k Neurons exhausted -> switching seamlessly to AI Horde (640x512).")
+            _RUNTIME_STATE["cf_exhausted"] = True
+            _VISION_STATE["disabled"] = True
+            return render_ai_panel_horde(client, scene_prompt, seed)
         if resp.status_code >= 500:
             time.sleep(2.5 * (attempt + 1))
             continue
@@ -1072,7 +1317,7 @@ def render_ai_panel(
                     f"Two polite fully clothed generic people standing in a bare empty room. {FLUX_POSITIVE_STYLE}"
                 )
                 continue
-            raise RuntimeError(f"Cloudflare image HTTP {resp.status_code}: {resp.text[:200]}")
+            return render_ai_panel_horde(client, scene_prompt, seed)
 
         ctype = resp.headers.get("content-type", "")
         img_bytes: Optional[bytes] = None
@@ -1095,7 +1340,7 @@ def render_ai_panel(
 
     if fallback_img is not None:
         return fallback_img
-    raise RuntimeError("Cloudflare returned no valid monochrome render after 3 attempts.")
+    return render_ai_panel_horde(client, scene_prompt, seed)
 
 
 def render_verified_panel(
@@ -1326,7 +1571,7 @@ def fetch_live_listening_targets(
             )
             for row in qs:
                 a_url = row.get("audio_url") or ""
-                if any(t in a_url for t in ("_v7.mp3", "_v8.mp3", "_studio", "listening_q")):
+                if any(t in a_url for t in ("_v7.mp3", "_v8.mp3", "_studio")):
                     has_curated_audio = True
                 row["_mondai_number"] = int(mg["mondai_number"])
                 row["_question_type"] = mg.get("question_type") or ""
@@ -1402,6 +1647,7 @@ def run_selftest() -> None:
     print("  Japanese Font   :", discover_font_path(jp=True))
     print("  Supabase Env    :", "OK" if (SUPABASE_URL and SUPABASE_KEY) else "MISSING")
     print("  Cloudflare Env  :", "OK" if (CF_ACCOUNT_ID and CF_API_TOKEN) else "MISSING")
+    print("  AI Horde Key    :", "REGISTERED" if HORDE_API_KEY != "0000000000" else "ANONYMOUS")
     sample_sanitized = sanitize_positive_prompt(
         "Japanese JLPT bus marquee with no text, no kanji, and no signs showing eggs and bread"
     )
@@ -1419,6 +1665,9 @@ def main() -> None:
     parser.add_argument("--questions", default=None, help="Listening question sequence numbers, e.g. '1,4,7,13'")
     parser.add_argument("--engine", choices=["flux", "phoenix"], default="flux", help="Image engine (default: flux free-tier)")
     parser.add_argument("--skip-vision-qa", action="store_true", help="Skip Llama 3.2 Vision QA gate")
+    parser.add_argument("--programmatic-only", action="store_true", help="Sync ONLY deterministic Pillow diagrams (0 AI cost) across target sets")
+    parser.add_argument("--horde-only", action="store_true", help="Use AI Horde directly without touching Cloudflare")
+    parser.add_argument("--cf-only", action="store_true", help="Stop cleanly with exit code 2 on Cloudflare 429 instead of failing over to AI Horde")
     parser.add_argument("--selftest", action="store_true", help="Verify fonts, env, sanitizer, and Vision license")
     parser.add_argument("--audit", action="store_true", help="Inspect live Supabase curated v12 coverage")
     parser.add_argument("--dry-run", action="store_true", help="Plan all briefs via 70B Researcher without generating images")
@@ -1454,7 +1703,11 @@ def main() -> None:
     checkpoint = load_checkpoint()
     processed_visuals = 0
     cleared_audio_only = 0
-    use_vision_qa = not args.skip_vision_qa
+    _RUNTIME_STATE["horde_only"] = bool(args.horde_only)
+    _RUNTIME_STATE["cf_only"] = bool(args.cf_only)
+    if args.horde_only:
+        _VISION_STATE["disabled"] = True
+    use_vision_qa = (not args.skip_vision_qa) and (not args.horde_only)
 
     with httpx.Client() as http_client:
         if not args.dry_run and use_vision_qa:
@@ -1511,6 +1764,8 @@ def main() -> None:
                                 sheet_img = compose_four_panel_sheet(prog_panels, normalize_ai=False)
 
                     # Tier 2: Researcher-Directed + Vision-QA-Verified Monochrome Diagrams
+                    if sheet_img is None and args.programmatic_only:
+                        continue
                     if sheet_img is None and not (layout == "four_panel" and try_render_programmatic_four_panel(opt_texts)[0]):
                         brief = plan_pedagogical_brief(
                             http_client, ex["level"], code, seq_idx, layout, prompt_text, transcript_ja, opt_texts
@@ -1605,8 +1860,8 @@ def main() -> None:
         except CloudflareQuotaError as exc:
             save_checkpoint(checkpoint)
             print(f"\n[PAUSED - QUOTA] {exc}")
-            print("Progress saved to data/listening_img_v12_checkpoint.json. Re-run the exact same command to resume.")
-            return
+            print("Progress saved to data/listening_img_v12_checkpoint.json. Re-run after 00:00 UTC (6:00 AM) or without --cf-only to use AI Horde failover.")
+            sys.exit(2)
 
     print(
         f"\nDONE (v12): Processed {processed_visuals} visual sheet(s) | Cleared {cleared_audio_only} audio-only Mondai 4 row(s)."
