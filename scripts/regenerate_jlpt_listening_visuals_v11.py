@@ -213,17 +213,47 @@ def parse_pure_clock_time(text: str) -> Optional[Tuple[int, int]]:
     return h, mins
 
 
-def parse_pure_day(text: str) -> Optional[Tuple[str, str]]:
-    clean = text.strip()
-    if len(clean) > 14:
-        return None
+def parse_pure_day(text: str) -> Optional[Tuple[str, str, Optional[Tuple[int, int]]]]:
+    """
+    Matches ONLY pure weekday options (e.g. '月曜日', '水よう日の 午後') or
+    pure weekday + clock time options (e.g. '金よう日の 七時').
+    Returns (day_kanji, am_pm_sub, optional_(hour, minute)), or None if extra
+    action/place words are present so FLUX illustrates the scene instead.
+    """
+    clean = re.sub(r"[\s\u3000、。・]", "", text.strip())
+    matched_kanji: Optional[str] = None
+    rem = clean
     for pattern, kanji in DAY_MAP:
-        if pattern in clean:
-            sub = "AM" if ("午前" in clean or "ごぜん" in clean) else (
-                "PM" if ("午後" in clean or "ごご" in clean) else ""
-            )
-            return kanji, sub
-    return None
+        m = re.search(pattern + r"(?:日|び)?", rem)
+        if m:
+            matched_kanji = kanji
+            rem = rem[: m.start()] + rem[m.end() :]
+            break
+    if not matched_kanji:
+        return None
+
+    sub = ""
+    if "午前" in rem or "ごぜん" in rem:
+        sub = "AM"
+        rem = rem.replace("午前", "").replace("ごぜん", "")
+    elif "午後" in rem or "ごご" in rem:
+        sub = "PM"
+        rem = rem.replace("午後", "").replace("ごご", "")
+
+    t_val = extract_embedded_time(rem)
+    if t_val is not None:
+        rem = re.sub(r"\d{1,2}\s*[:：]\s*\d{2}", "", rem, count=1)
+        rem = re.sub(
+            r"(?:十二|十一|十|九|八|七|六|五|四|三|二|一|\d{1,2})(?:時|じ)(?:半|はん|(?:四十五|三十|十五|二十|四十|五十|十|五|\d{1,2})(?:分|ふん|ぷん))?",
+            "",
+            rem,
+            count=1,
+        )
+
+    rem = re.sub(r"[のにからまで]", "", rem)
+    if rem:
+        return None
+    return matched_kanji, sub, t_val
 
 
 def draw_programmatic_clock_panel(hour: int, minute: int, size: Tuple[int, int] = (500, 370)) -> Image.Image:
@@ -288,6 +318,60 @@ def draw_programmatic_calendar_panel(day_kanji: str, sub: str, size: Tuple[int, 
         sb = draw.textbbox((0, 0), sub, font=f_sub)
         sw = sb[2] - sb[0]
         draw.text((x0 + (cw - sw) // 2, y0 + 30), sub, fill=20, font=f_sub)
+    return img.convert("RGB")
+
+
+def draw_programmatic_day_clock_panel(
+    day_kanji: str, sub: str, hour: int, minute: int, size: Tuple[int, int] = (500, 370)
+) -> Image.Image:
+    """Renders a crisp monochrome JLPT tear-off calendar (left) + analog clock (right)."""
+    w, h = size
+    img = Image.new("L", (w, h), 255)
+    draw = ImageDraw.Draw(img)
+
+    # Left: Tear-off weekday calendar (placed safely clear of top-left 1..4 badge)
+    cw, ch = 172, 204
+    x0, y0 = 42, 92
+    draw.rounded_rectangle([x0, y0 + 18, x0 + cw, y0 + ch], radius=12, fill=255, outline=20, width=4)
+    draw.rectangle([x0, y0 + 18, x0 + cw, y0 + 58], fill=215, outline=20, width=4)
+    for rx in (x0 + 34, x0 + cw - 50):
+        draw.rounded_rectangle([rx, y0, rx + 16, y0 + 30], radius=5, fill=255, outline=20, width=4)
+
+    f_day = load_font(84, jp=True)
+    bb = draw.textbbox((0, 0), day_kanji, font=f_day)
+    tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    draw.text((x0 + (cw - tw) // 2 - bb[0], y0 + 66 + (122 - th) // 2 - bb[1]), day_kanji, fill=20, font=f_day)
+    if sub:
+        f_sub = load_font(22)
+        sb = draw.textbbox((0, 0), sub, font=f_sub)
+        draw.text((x0 + (cw - (sb[2] - sb[0])) // 2, y0 + 25), sub, fill=20, font=f_sub)
+
+    # Right: Mathematically exact analog clock
+    cx, cy, r = 360, 200, 102
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255, outline=20, width=4)
+    draw.ellipse([cx - r + 7, cy - r + 7, cx + r - 7, cy + r - 7], fill=255, outline=185, width=2)
+    for tick in range(12):
+        ang = math.radians(tick * 30 - 90)
+        inner = r - (18 if tick % 3 == 0 else 10)
+        draw.line(
+            [
+                cx + int(inner * math.cos(ang)),
+                cy + int(inner * math.sin(ang)),
+                cx + int((r - 4) * math.cos(ang)),
+                cy + int((r - 4) * math.sin(ang)),
+            ],
+            fill=20,
+            width=4 if tick % 3 == 0 else 2,
+        )
+    f_num = load_font(22)
+    for num, dx, dy in [(12, -14, -r + 20), (3, r - 34, -12), (6, -7, r - 42), (9, -r + 20, -12)]:
+        draw.text((cx + dx, cy + dy), str(num), fill=20, font=f_num)
+
+    h_ang = math.radians(((hour % 12) + minute / 60.0) * 30 - 90)
+    m_ang = math.radians(minute * 6 - 90)
+    draw.line([cx, cy, cx + int(r * 0.50 * math.cos(h_ang)), cy + int(r * 0.50 * math.sin(h_ang))], fill=20, width=8)
+    draw.line([cx, cy, cx + int(r * 0.76 * math.cos(m_ang)), cy + int(r * 0.76 * math.sin(m_ang))], fill=20, width=5)
+    draw.ellipse([cx - 7, cy - 7, cx + 7, cy + 7], fill=20)
     return img.convert("RGB")
 
 
@@ -1000,9 +1084,17 @@ def main() -> None:
                                 sheet_img = compose_four_panel_sheet(panels)
                         elif all(d is not None for d in days):
                             handled_programmatically = True
-                            print(f"  [CALENDAR-EXACT] {code} Q{seq_idx:02d}: {opt_texts} -> programmatic Pillow calendars")
+                            has_time = any(d[2] is not None for d in days if d)
+                            tag = "CALENDAR+CLOCK-EXACT" if has_time else "CALENDAR-EXACT"
+                            print(f"  [{tag}] {code} Q{seq_idx:02d}: {opt_texts} -> programmatic Pillow")
                             if not args.dry_run:
-                                panels = [draw_programmatic_calendar_panel(d[0], d[1]) for d in days if d]
+                                panels = [
+                                    draw_programmatic_day_clock_panel(d[0], d[1], d[2][0], d[2][1])
+                                    if d[2] is not None
+                                    else draw_programmatic_calendar_panel(d[0], d[1])
+                                    for d in days
+                                    if d
+                                ]
                                 sheet_img = compose_four_panel_sheet(panels)
 
                     if not handled_programmatically:
