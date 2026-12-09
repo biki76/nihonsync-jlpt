@@ -58,11 +58,15 @@ CHECKPOINT_PATH = Path("data/listening_img_v11_checkpoint.json")
 BUCKET_NAME = "jlpt-media"
 
 STYLE_PREFIX = (
-    "Japanese JLPT listening exam textbook diagram, minimalist monochrome black ink line art "
-    "on pure solid white background, uniform clean black outlines, simplified generic Japanese figures "
-    "with anatomically natural bodies and neutral expressions, flat 2D eye-level view, "
-    "minimal light-grey shading, completely blank plain walls and blank bus/store surfaces with zero writing, "
-    "G-rated everyday setting, no text, no kanji, no numbers, no signs, no posters, no speech bubbles, no borders."
+    "Clean black-and-white minimalist ink line-art textbook illustration on pure solid white paper, "
+    "uniform thin black outlines, flat 2D eye-level perspective, simple neutral character faces, "
+    "minimal light-grey flat fill, completely empty pure white background."
+)
+
+SDXL_NEGATIVE_PROMPT = (
+    "color, colorful, 3d, photo, text, letters, kanji, hiragana, katakana, numbers, "
+    "sign, signboard, poster, banner, train ad, watermark, speech bubble, "
+    "cross-hatching, dark background, split screen, border, cropped head, nsfw"
 )
 
 FONT_BOLD_CANDIDATES = [
@@ -344,42 +348,63 @@ def parse_pure_day(text: str) -> Optional[Tuple[str, str, Optional[Tuple[int, in
     return matched_kanji, sub, t_val
 
 
+def _draw_analog_clock(
+    draw: ImageDraw.ImageDraw, cx: int, cy: int, r: int, hour: int, minute: int, show_numbers: bool = True
+) -> None:
+    """Draws a crisp monochrome analog clock where hands never overlap 12/3/6/9 numerals."""
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255, outline=20, width=4 if r >= 80 else 3)
+    if r >= 80:
+        draw.ellipse([cx - r + 6, cy - r + 6, cx + r - 6, cy + r - 6], fill=255, outline=185, width=2)
+
+    for tick in range(12):
+        ang = math.radians(tick * 30 - 90)
+        inner = r - (14 if tick % 3 == 0 else 8) if r >= 80 else r - (8 if tick % 3 == 0 else 4)
+        draw.line(
+            [
+                cx + int(inner * math.cos(ang)),
+                cy + int(inner * math.sin(ang)),
+                cx + int((r - 3) * math.cos(ang)),
+                cy + int((r - 3) * math.sin(ang)),
+            ],
+            fill=20,
+            width=(3 if tick % 3 == 0 else 2) if r >= 80 else (2 if tick % 3 == 0 else 1),
+        )
+
+    if show_numbers and r >= 80:
+        f_num = load_font(max(16, int(r * 0.19)), jp=False)
+        num_r = r - 25
+        for num, ang_deg in [(12, -90), (3, 0), (6, 90), (9, 180)]:
+            txt = str(num)
+            bb = draw.textbbox((0, 0), txt, font=f_num)
+            tw, th = bb[2] - bb[0], bb[3] - bb[1]
+            nx = cx + int(num_r * math.cos(math.radians(ang_deg))) - tw // 2 - bb[0]
+            ny = cy + int(num_r * math.sin(math.radians(ang_deg))) - th // 2 - bb[1]
+            draw.text((nx, ny), txt, fill=20, font=f_num)
+
+    # Hands kept cleanly inside the numeral ring (zero overlap with 12/3/6/9)
+    h_len = r * (0.37 if show_numbers and r >= 80 else 0.48)
+    m_len = r * (0.55 if show_numbers and r >= 80 else 0.74)
+    h_ang = math.radians(((hour % 12) + minute / 60.0) * 30 - 90)
+    m_ang = math.radians(minute * 6 - 90)
+    draw.line(
+        [cx, cy, cx + int(h_len * math.cos(h_ang)), cy + int(h_len * math.sin(h_ang))],
+        fill=20,
+        width=8 if r >= 80 else 5,
+    )
+    draw.line(
+        [cx, cy, cx + int(m_len * math.cos(m_ang)), cy + int(m_len * math.sin(m_ang))],
+        fill=20,
+        width=5 if r >= 80 else 3,
+    )
+    hub = 7 if r >= 80 else 4
+    draw.ellipse([cx - hub, cy - hub, cx + hub, cy + hub], fill=20)
+
+
 def draw_programmatic_clock_panel(hour: int, minute: int, size: Tuple[int, int] = (500, 370)) -> Image.Image:
     w, h = size
     img = Image.new("L", (w, h), 255)
     draw = ImageDraw.Draw(img)
-    cx, cy = w // 2, h // 2 + 8
-    r = 132
-
-    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255, outline=20, width=5)
-    draw.ellipse([cx - r + 8, cy - r + 8, cx + r - 8, cy + r - 8], fill=255, outline=180, width=2)
-
-    for tick in range(12):
-        ang = math.radians(tick * 30 - 90)
-        inner = r - (22 if tick % 3 == 0 else 13)
-        x0 = cx + int(inner * math.cos(ang))
-        y0 = cy + int(inner * math.sin(ang))
-        x1 = cx + int((r - 5) * math.cos(ang))
-        y1 = cy + int((r - 5) * math.sin(ang))
-        draw.line([x0, y0, x1, y1], fill=20, width=5 if tick % 3 == 0 else 3)
-
-    f_num = load_font(26)
-    for num, dx, dy in [(12, -16, -r + 26), (3, r - 42, -14), (6, -8, r - 52), (9, -r + 26, -14)]:
-        draw.text((cx + dx, cy + dy), str(num), fill=20, font=f_num)
-
-    h_ang = math.radians(((hour % 12) + minute / 60.0) * 30 - 90)
-    m_ang = math.radians(minute * 6 - 90)
-    draw.line(
-        [cx, cy, cx + int(r * 0.50 * math.cos(h_ang)), cy + int(r * 0.50 * math.sin(h_ang))],
-        fill=20,
-        width=10,
-    )
-    draw.line(
-        [cx, cy, cx + int(r * 0.76 * math.cos(m_ang)), cy + int(r * 0.76 * math.sin(m_ang))],
-        fill=20,
-        width=6,
-    )
-    draw.ellipse([cx - 9, cy - 9, cx + 9, cy + 9], fill=20)
+    _draw_analog_clock(draw, w // 2, h // 2 + 8, 128, hour, minute, show_numbers=True)
     return img.convert("RGB")
 
 
@@ -399,10 +424,10 @@ def draw_programmatic_calendar_panel(day_kanji: str, sub: str, size: Tuple[int, 
     f_day = load_font(96, jp=True)
     bbox = draw.textbbox((0, 0), day_kanji, font=f_day)
     tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    draw.text((x0 + (cw - tw) // 2, y0 + 82 + (110 - th) // 2 - bbox[1]), day_kanji, fill=20, font=f_day)
+    draw.text((x0 + (cw - tw) // 2 - bbox[0], y0 + 82 + (110 - th) // 2 - bbox[1]), day_kanji, fill=20, font=f_day)
 
     if sub:
-        f_sub = load_font(24)
+        f_sub = load_font(24, jp=False)
         sb = draw.textbbox((0, 0), sub, font=f_sub)
         sw = sb[2] - sb[0]
         draw.text((x0 + (cw - sw) // 2, y0 + 30), sub, fill=20, font=f_sub)
@@ -417,7 +442,6 @@ def draw_programmatic_day_clock_panel(
     img = Image.new("L", (w, h), 255)
     draw = ImageDraw.Draw(img)
 
-    # Left: Tear-off weekday calendar (placed safely clear of top-left 1..4 badge)
     cw, ch = 172, 204
     x0, y0 = 42, 92
     draw.rounded_rectangle([x0, y0 + 18, x0 + cw, y0 + ch], radius=12, fill=255, outline=20, width=4)
@@ -430,36 +454,11 @@ def draw_programmatic_day_clock_panel(
     tw, th = bb[2] - bb[0], bb[3] - bb[1]
     draw.text((x0 + (cw - tw) // 2 - bb[0], y0 + 66 + (122 - th) // 2 - bb[1]), day_kanji, fill=20, font=f_day)
     if sub:
-        f_sub = load_font(22)
+        f_sub = load_font(22, jp=False)
         sb = draw.textbbox((0, 0), sub, font=f_sub)
         draw.text((x0 + (cw - (sb[2] - sb[0])) // 2, y0 + 25), sub, fill=20, font=f_sub)
 
-    # Right: Mathematically exact analog clock
-    cx, cy, r = 360, 200, 102
-    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255, outline=20, width=4)
-    draw.ellipse([cx - r + 7, cy - r + 7, cx + r - 7, cy + r - 7], fill=255, outline=185, width=2)
-    for tick in range(12):
-        ang = math.radians(tick * 30 - 90)
-        inner = r - (18 if tick % 3 == 0 else 10)
-        draw.line(
-            [
-                cx + int(inner * math.cos(ang)),
-                cy + int(inner * math.sin(ang)),
-                cx + int((r - 4) * math.cos(ang)),
-                cy + int((r - 4) * math.sin(ang)),
-            ],
-            fill=20,
-            width=4 if tick % 3 == 0 else 2,
-        )
-    f_num = load_font(22)
-    for num, dx, dy in [(12, -14, -r + 20), (3, r - 34, -12), (6, -7, r - 42), (9, -r + 20, -12)]:
-        draw.text((cx + dx, cy + dy), str(num), fill=20, font=f_num)
-
-    h_ang = math.radians(((hour % 12) + minute / 60.0) * 30 - 90)
-    m_ang = math.radians(minute * 6 - 90)
-    draw.line([cx, cy, cx + int(r * 0.50 * math.cos(h_ang)), cy + int(r * 0.50 * math.sin(h_ang))], fill=20, width=8)
-    draw.line([cx, cy, cx + int(r * 0.76 * math.cos(m_ang)), cy + int(r * 0.76 * math.sin(m_ang))], fill=20, width=5)
-    draw.ellipse([cx - 7, cy - 7, cx + 7, cy + 7], fill=20)
+    _draw_analog_clock(draw, 360, 200, 102, hour, minute, show_numbers=True)
     return img.convert("RGB")
 
 
@@ -475,11 +474,21 @@ PEOPLE_COUNT_PATTERNS = [
 ]
 
 
+def parse_pure_people(text: str) -> Optional[int]:
+    """Matches pure headcount options like 'ひとり', 'ふたり', 'さんにん', 'よにん', '三人家族'."""
+    clean = re.sub(r"[\s\u3000、。・]", "", text.strip())
+    for pat, cnt in PEOPLE_COUNT_PATTERNS:
+        m = re.search(pat, clean)
+        if m:
+            rem = clean[: m.start()] + clean[m.end() :]
+            rem = re.sub(r"(?:ぐらし|暮らし|かぞく|家族|名様|名|様|で|の|だけ)", "", rem)
+            if not rem:
+                return cnt
+    return None
+
+
 def parse_pure_time_people(text: str) -> Optional[Tuple[int, int, int]]:
-    """
-    Matches pure time + people-count options like '七時に 四人' or '五時半に 五人'.
-    Returns (hour, minute, people_count) or None.
-    """
+    """Matches pure time + people-count options like '七時に 四人' or '五時半に 五人'."""
     clean = re.sub(r"[\s\u3000、。・]", "", text.strip())
     t_val = extract_embedded_time(clean)
     if t_val is None:
@@ -508,10 +517,9 @@ def parse_pure_time_people(text: str) -> Optional[Tuple[int, int, int]]:
 
 def _draw_person_bust(draw: ImageDraw.ImageDraw, cx: int, cy: int, scale: float = 1.0) -> None:
     """Draws one clean monochrome JLPT textbook human silhouette (head + shoulders)."""
-    hr = int(17 * scale)
-    sw = int(26 * scale)
-    sh = int(34 * scale)
-    # Torso / shoulders
+    hr = int(18 * scale)
+    sw = int(28 * scale)
+    sh = int(36 * scale)
     draw.pieslice(
         [cx - sw, cy + hr - 2, cx + sw, cy + hr + sh * 2],
         start=180,
@@ -521,14 +529,44 @@ def _draw_person_bust(draw: ImageDraw.ImageDraw, cx: int, cy: int, scale: float 
         width=3,
     )
     draw.line([(cx - sw, cy + hr + sh), (cx + sw, cy + hr + sh)], fill=20, width=3)
-    # Head
     draw.ellipse([cx - hr, cy - hr, cx + hr, cy + hr], fill=255, outline=20, width=3)
-    # Simple generic hair cap + neutral minimal eyes/smile
     draw.arc([cx - hr, cy - hr, cx + hr, cy + hr], start=195, end=345, fill=20, width=4)
     eo = max(4, int(5 * scale))
     draw.ellipse([cx - eo - 1, cy - 2, cx - eo + 2, cy + 1], fill=20)
     draw.ellipse([cx + eo - 2, cy - 2, cx + eo + 1, cy + 1], fill=20)
     draw.arc([cx - 5, cy + 2, cx + 5, cy + 9], start=15, end=165, fill=20, width=2)
+
+
+def draw_programmatic_people_panel(people_count: int, size: Tuple[int, int] = (500, 370)) -> Image.Image:
+    """Renders exact countable JLPT figures centered cleanly in the panel (fixes Q9)."""
+    w, h = size
+    img = Image.new("L", (w, h), 255)
+    draw = ImageDraw.Draw(img)
+
+    if people_count == 1:
+        _draw_person_bust(draw, w // 2, 175, scale=1.55)
+    elif people_count == 2:
+        for cx in (175, 325):
+            _draw_person_bust(draw, cx, 175, scale=1.35)
+    elif people_count == 3:
+        for cx in (125, 250, 375):
+            _draw_person_bust(draw, cx, 175, scale=1.22)
+    elif people_count == 4:
+        for cx, cy in [(175, 132), (325, 132), (175, 245), (325, 245)]:
+            _draw_person_bust(draw, cx, cy, scale=1.10)
+    elif people_count == 5:
+        for cx, cy in [(135, 132), (250, 132), (365, 132), (190, 245), (310, 245)]:
+            _draw_person_bust(draw, cx, cy, scale=1.05)
+    else:
+        top_n = (people_count + 1) // 2
+        bot_n = people_count - top_n
+        for i in range(top_n):
+            cx = int(95 + (310 / max(1, top_n - 1)) * i) if top_n > 1 else w // 2
+            _draw_person_bust(draw, cx, 132, scale=0.95)
+        for i in range(bot_n):
+            cx = int(125 + (250 / max(1, bot_n - 1)) * i) if bot_n > 1 else w // 2
+            _draw_person_bust(draw, cx, 245, scale=0.95)
+    return img.convert("RGB")
 
 
 def draw_programmatic_time_people_panel(
@@ -539,7 +577,6 @@ def draw_programmatic_time_people_panel(
     img = Image.new("L", (w, h), 255)
     draw = ImageDraw.Draw(img)
 
-    # Left: Exact countable group of people arranged cleanly clear of top-left 1..4 badge
     if people_count <= 3:
         xs = [70 + int((180 / max(1, people_count)) * (i + 0.5)) for i in range(people_count)]
         for x in xs:
@@ -558,33 +595,8 @@ def draw_programmatic_time_people_panel(
         for i in range(bot_n):
             _draw_person_bust(draw, 76 + i * 68, 238, scale=0.82)
 
-    # Subtle vertical divider + Right: Crisp labeled analog clock
     draw.line([(266, 70), (266, 315)], fill=215, width=2)
-    cx, cy, r = 378, 194, 92
-    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255, outline=20, width=4)
-    draw.ellipse([cx - r + 6, cy - r + 6, cx + r - 6, cy + r - 6], fill=255, outline=185, width=2)
-    for tick in range(12):
-        ang = math.radians(tick * 30 - 90)
-        inner = r - (16 if tick % 3 == 0 else 9)
-        draw.line(
-            [
-                cx + int(inner * math.cos(ang)),
-                cy + int(inner * math.sin(ang)),
-                cx + int((r - 3) * math.cos(ang)),
-                cy + int((r - 3) * math.sin(ang)),
-            ],
-            fill=20,
-            width=4 if tick % 3 == 0 else 2,
-        )
-    f_num = load_font(20, jp=False)
-    for num, dx, dy in [(12, -13, -r + 18), (3, r - 30, -11), (6, -6, r - 38), (9, -r + 18, -11)]:
-        draw.text((cx + dx, cy + dy), str(num), fill=20, font=f_num)
-
-    h_ang = math.radians(((hour % 12) + minute / 60.0) * 30 - 90)
-    m_ang = math.radians(minute * 6 - 90)
-    draw.line([cx, cy, cx + int(r * 0.48 * math.cos(h_ang)), cy + int(r * 0.48 * math.sin(h_ang))], fill=20, width=8)
-    draw.line([cx, cy, cx + int(r * 0.76 * math.cos(m_ang)), cy + int(r * 0.76 * math.sin(m_ang))], fill=20, width=5)
-    draw.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=20)
+    _draw_analog_clock(draw, 378, 194, 92, hour, minute, show_numbers=True)
     return img.convert("RGB")
 
 
@@ -603,6 +615,22 @@ def strip_time_words_for_inset(prompt: str) -> str:
         flags=re.I,
     )
     return re.sub(r"\s+", " ", cleaned).strip(" ,.")
+
+
+def sanitize_flux_prompt(prompt: str) -> str:
+    """
+    Removes negative/meta words that FLUX.1-Schnell (no negative prompt support)
+    would otherwise hallucinate into trains, signs, kanji banners, or posters.
+    """
+    s = re.sub(
+        r"\b(?:no|without|zero)\s+(?:text|kanji|writing|letters|numbers|signs?|posters?|banners?|labels?|clocks?|calendars?|people|backgrounds?|speech\s+bubbles?)\b",
+        "",
+        prompt,
+        flags=re.I,
+    )
+    s = re.sub(r"\b(?:JLPT|Japanese|signboard|marquee|billboard|poster|banner)\b", "", s, flags=re.I)
+    s = re.sub(r"\s*,\s*,+", ", ", s)
+    return re.sub(r"\s+", " ", s).strip(" ,.")
 
 
 def extract_embedded_time(text: str) -> Optional[Tuple[int, int]]:
@@ -745,18 +773,14 @@ def plan_visual_brief_with_researcher_llm(
     if layout == "four_panel":
         sys_prompt = (
             "You are a Senior JLPT Item-Writing Researcher (作題担当研究員). "
-            "Translate the 4 Japanese options accurately into literal English first, then write "
-            "4 ultra-clear, self-contained English diagram prompts for a 4-panel JLPT listening sheet.\n"
+            "First translate the 4 Japanese options literally into English, then author 4 ultra-clean, "
+            "self-contained English illustration prompts for a 4-panel monochrome textbook diagram.\n"
             "STRICT RULES:\n"
-            "1. Output ONLY valid JSON: "
-            '{"translations": ["eng 1", "eng 2", "eng 3", "eng 4"], "panels": ["scene 1", "scene 2", "scene 3", "scene 4"]}.\n'
-            "2. Every translation MUST be 100% faithful to the Japanese kana/kanji (e.g., えんぴつ=wooden pencil, "
-            "けしゴム=rubber eraser, さとう=bag/bowl of sugar, のみものをかう=buying bottled drinks, おさらをあらう=washing dishes at a sink).\n"
-            "3. Panel i MUST literally and unambiguously depict Option i — never substitute similar objects.\n"
-            "4. OBJECT/FOOD/ITEM COMPARISON (e.g., buying eggs and bread, bringing pen and dictionary, choosing a bag/umbrella): Show ONLY a clean close-up of a bare empty white desk or tabletop with those exact large unmistakable objects resting side-by-side (optionally one neutral person behind the table). NEVER draw supermarket aisles, crowded shelves, cashiers, or store signs.\n"
-            "5. ACTION/REASON COMPARISON: Depict 1 or at most 2 clearly separated generic Japanese people performing each unmistakable physical action with ONE key prop (e.g., stopped train, sleeping in bed, holding blank map, blank side-view bus). Make all 4 panels visually distinct—NEVER repeat two people just standing and talking across panels.\n"
-            "6. Keep each panel 12-22 concrete English words, flat 2D textbook line art, completely blank white background, maximum 2-3 people.\n"
-            "7. STRICTLY FORBIDDEN: store signs, bus destination signs, posters, wall notices, open text pages, written text, numbers, clocks (unless explicitly required), speech bubbles."
+            '1. Output ONLY valid JSON: {"translations": ["eng 1", "eng 2", "eng 3", "eng 4"], "panels": ["scene 1", "scene 2", "scene 3", "scene 4"]}.\n'
+            "2. Every translation MUST be 100% faithful to the Japanese (えんぴつ=wooden pencil, けしゴム=rectangular eraser, さとう=sugar jar with spoon, ぎゅうにゅう=milk carton, たまご=eggs, パン=loaf of bread, さかな=grilled whole fish on a plate, にく=steak on a plate, カレー=plate of curry rice).\n"
+            "3. STILL-LIFE OBJECT/FOOD/GROCERY/STATIONERY RULE: Whenever options are physical items, school supplies, groceries, clothes, or foods (e.g., Q1 pen+dictionary, Q4 eggs+bread, Q8 fish/bread/meat), describe ONLY a centered close-up of those large unmistakable items resting side by side on a simple bare wooden table against an empty white backdrop. Do NOT put any people, supermarkets, cashiers, trains, or background rooms in those panels!\n"
+            "4. ACTION/REASON RULE: Whenever options are verbs, events, or reasons (e.g., overslept, got lost, train stopped, bus delayed, washing dishes, sweeping), depict ONE clear subject performing that exact moment against an empty white backdrop. NEVER put a bedroom or walking scene inside a train!\n"
+            "5. POSITIVE VISUAL WORDS ONLY: Write 10-20 concrete English words per panel. NEVER write the words 'JLPT', 'Japanese', 'text', 'kanji', 'sign', 'poster', 'banner', 'label', or negative phrases like 'no text' inside the panel strings—just describe the clean objects or actions directly."
         )
         user_prompt = (
             f"Level: {level} | Exam: {exam_code} | Q{q_no}\n"
@@ -876,7 +900,7 @@ def clean_to_jlpt_monochrome(img: Image.Image, target_size: Tuple[int, int]) -> 
 def generate_cf_image(
     client: httpx.Client, prompt: str, seed: int, width: int, height: int
 ) -> Image.Image:
-    clean_scene = re.sub(r"\s+", " ", str(prompt)).strip()[:280]
+    clean_scene = sanitize_flux_prompt(str(prompt))[:240]
     full_prompt = f"{clean_scene}. {STYLE_PREFIX}"
     fallback_img: Optional[Image.Image] = None
 
@@ -887,10 +911,7 @@ def generate_cf_image(
         else:
             payload = {
                 "prompt": full_prompt,
-                "negative_prompt": (
-                    "color, 3d, photo, text, kanji, numbers, speech bubble, "
-                    "cross-hatching, dark background, split screen, border, cropped head, nsfw"
-                ),
+                "negative_prompt": SDXL_NEGATIVE_PROMPT,
                 "width": width,
                 "height": height,
                 "num_steps": 4,
@@ -912,7 +933,7 @@ def generate_cf_image(
             if resp.status_code >= 400:
                 if "8007" in resp.text or "NSFW" in resp.text:
                     payload["prompt"] = (
-                        f"Two polite fully clothed Japanese people in a bright room, everyday task. {STYLE_PREFIX}"
+                        f"Two polite fully clothed people standing in a simple empty room. {STYLE_PREFIX}"
                     )
                     continue
                 break
@@ -930,7 +951,6 @@ def generate_cf_image(
                 img = Image.open(io.BytesIO(img_bytes))
                 if is_valid_monochrome_render(img):
                     return img
-                # Keep best bright non-NSFW render in case top-edge margin had a doorway/ceiling line
                 gray = img.convert("L")
                 hist = gray.histogram()
                 tot = max(1, gray.width * gray.height)
@@ -1314,6 +1334,7 @@ def main() -> None:
                     if layout == "four_panel" and len(opt_texts) == 4:
                         clocks = [parse_pure_clock_time(o) for o in opt_texts]
                         time_people = [parse_pure_time_people(o) for o in opt_texts]
+                        pure_people = [parse_pure_people(o) for o in opt_texts]
                         days = [parse_pure_day(o) for o in opt_texts]
                         if all(tp is not None for tp in time_people):
                             handled_programmatically = True
@@ -1324,6 +1345,12 @@ def main() -> None:
                                     for tp in time_people
                                     if tp
                                 ]
+                                sheet_img = compose_four_panel_sheet(panels)
+                        elif all(pp is not None for pp in pure_people):
+                            handled_programmatically = True
+                            print(f"  [PEOPLE-EXACT] {code} Q{seq_idx:02d}: {opt_texts} -> programmatic Pillow")
+                            if not args.dry_run:
+                                panels = [draw_programmatic_people_panel(pp) for pp in pure_people if pp is not None]
                                 sheet_img = compose_four_panel_sheet(panels)
                         elif all(c is not None for c in clocks):
                             handled_programmatically = True
@@ -1364,6 +1391,7 @@ def main() -> None:
                         else:
                             base_seed = int(h8, 16) % 2_000_000_000
                             if layout == "four_panel":
+                                print(f"    [BRIEF] {brief.get('panels')}")
                                 panels = []
                                 for idx_p, p_desc in enumerate(brief["panels"]):
                                     opt_txt = opt_texts[idx_p] if idx_p < len(opt_texts) else ""
@@ -1372,9 +1400,7 @@ def main() -> None:
                                         or extract_embedded_day(opt_txt) is not None
                                     )
                                     prompt_for_flux = (
-                                        f"{strip_time_words_for_inset(p_desc)}, plain blank wall, no clock, no calendar"
-                                        if has_inset
-                                        else p_desc
+                                        strip_time_words_for_inset(p_desc) if has_inset else p_desc
                                     )
                                     raw_panel = generate_cf_image(http_client, prompt_for_flux, base_seed, 512, 384)
                                     norm_panel = clean_to_jlpt_monochrome(raw_panel, (484, 354))
