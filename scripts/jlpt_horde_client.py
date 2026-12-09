@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 scripts/jlpt_horde_client.py
-Modular, strictly typed AI Horde image client for monochrome JLPT textbook
-diagrams with non-photorealistic model filtering, 512x512 kudos step-down,
-socket-drop recovery, DELETE queue cleanup, and autocontrast luminance checks.
+Strictly typed AI Horde client for monochrome JLPT textbook diagrams (v12.5).
+Enforces free-budget 512x512 first-order k_euler submissions, fast SD 1.5 model
+selection, DELETE queue cleanup, and adaptive p72 paper-whitening QA.
 """
 
 import base64
@@ -14,17 +14,18 @@ import time
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
-from PIL import Image, ImageOps, ImageStat
+from PIL import Image, ImageStat
 
 BANNED_MODEL_TERMS: Tuple[str, ...] = (
-    "anime", "waifu", "hentai", "nsfw", "pony", "furry", "yiff", "nud", "erot",
-    "chibi", "anything", "counterfeit", "meina", "pastel", "illustrious", "noob",
-    "realism", "realistic", "photo", "inkpunk", "cyber", "dark", "epic", "3d",
-    "pixel", "moss", "cinema", "film", "juggernaut", "icbinp", "absolute",
+    "anime", "anima", "waifu", "hentai", "nsfw", "pony", "furry", "yiff", "nud",
+    "erot", "chibi", "anything", "counterfeit", "meina", "pastel", "illustrious",
+    "noob", "realism", "realistic", "photo", "inkpunk", "cyber", "dark", "epic",
+    "3d", "pixel", "moss", "cinema", "film", "juggernaut", "icbinp", "absolute",
+    "xl", "flux", "turbo", "lightning", "z-image",
 )
 
 PREFERRED_MODEL_TERMS: Tuple[str, ...] = (
-    "flux", "dreamshaper", "albedobase", "sdxl", "deliberate", "stable diffusion",
+    "dreamshaper", "deliberate", "stable_diffusion", "stable diffusion",
 )
 
 
@@ -32,7 +33,7 @@ PREFERRED_MODEL_TERMS: Tuple[str, ...] = (
 class HordeConfig:
     api_key: str
     base_url: str = "https://aihorde.net/api/v2"
-    client_agent: str = "NihonSync:v12.4:python"
+    client_agent: str = "NihonSync:v12.5:python"
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,7 @@ class CandidateQuality:
     dark_ratio: float
     bright_ratio: float
     reason: str
+    whitened_img: Optional[Image.Image] = None
 
 
 _CACHED_MODELS: Optional[List[str]] = None
@@ -86,7 +88,7 @@ def discover_lineart_horde_models(client: httpx.Client, cfg: HordeConfig) -> Lis
                 eta = float(item.get("eta") or 9999.0)
                 if not name or count < 2 or eta > 60.0:
                     continue
-                if any(b in low for b in BANNED_MODEL_TERMS):
+                if any(term in low for term in BANNED_MODEL_TERMS):
                     continue
                 prio = 0 if any(p in low for p in PREFERRED_MODEL_TERMS) else 1
                 ranked.append((prio, eta, name))
@@ -94,42 +96,71 @@ def discover_lineart_horde_models(client: httpx.Client, cfg: HordeConfig) -> Lis
         print(f"  [HORDE] Model discovery warning: {exc}")
 
     ranked.sort(key=lambda row: (row[0], row[1]))
-    _CACHED_MODELS = [row[2] for row in ranked[:5]]
-    print(f"  [HORDE] Clean illustration models (count>=2, eta<=60s): {_CACHED_MODELS or ['<open-pool>']}")
+    _CACHED_MODELS = [row[2] for row in ranked[:4]]
+    print(f"  [HORDE] Fast SD1.5 illustration models: {_CACHED_MODELS or ['stable_diffusion']}")
     return _CACHED_MODELS
 
 
+def percentile_from_histogram(hist: List[int], pct: float) -> int:
+    total = sum(hist)
+    if total <= 0:
+        return 255
+    threshold = total * pct
+    running = 0
+    for level, count in enumerate(hist):
+        running += count
+        if running >= threshold:
+            return level
+    return 255
+
+
+def whiten_textbook_paper(gray: Image.Image) -> Image.Image:
+    """Lifts off-white/toned sketch paper (p72) to #FFFFFF while keeping ink crisp."""
+    hist = gray.histogram()
+    black_pt = min(40, percentile_from_histogram(hist, 0.015))
+    paper_pt = max(black_pt + 40, min(245, percentile_from_histogram(hist, 0.72)))
+    span = float(paper_pt - black_pt)
+    lut = [
+        255 if v >= paper_pt else (16 if v <= black_pt else int(16 + (v - black_pt) * 239.0 / span))
+        for v in range(256)
+    ]
+    return gray.point(lut)
+
+
 def evaluate_monochrome_candidate(img: Image.Image) -> CandidateQuality:
-    """Rejects solid-black NSFW/blank renders while normalizing off-white textbook paper."""
+    """Rejects dark/NSFW/blank renders first, then whitens off-white paper before scoring."""
     raw_gray = img.convert("L")
     raw_hist = raw_gray.histogram()
     total = max(1, raw_gray.width * raw_gray.height)
-    raw_mean = ImageStat.Stat(raw_gray).mean[0]
+    stat = ImageStat.Stat(raw_gray)
+    raw_mean, raw_std = stat.mean[0], stat.stddev[0]
     raw_dark = sum(raw_hist[:45]) / total
-    if raw_mean < 28.0 or raw_dark > 0.72:
-        return CandidateQuality(False, False, raw_dark, 0.0, f"dark_or_censored(mean={raw_mean:.0f})")
+    p72 = percentile_from_histogram(raw_hist, 0.72)
 
-    norm = ImageOps.autocontrast(raw_gray, cutoff=2)
-    hist = norm.histogram()
-    dark_ratio = sum(hist[:70]) / total
-    bright_ratio = sum(hist[185:]) / total
-    ink_ratio = sum(hist[:165]) / total
+    if raw_mean < 48.0 or raw_dark > 0.60 or p72 < 115:
+        return CandidateQuality(False, False, raw_dark, 0.0, f"dark_or_censored(mean={raw_mean:.0f},p72={p72})")
+    if raw_std < 8.0:
+        return CandidateQuality(False, False, raw_dark, 0.0, "blank_flat_canvas")
+
+    whitened = whiten_textbook_paper(raw_gray)
+    w_hist = whitened.histogram()
+    dark_ratio = sum(w_hist[:85]) / total
+    bright_ratio = sum(w_hist[200:]) / total
+    ink_ratio = sum(w_hist[:175]) / total
 
     if ink_ratio < 0.012:
-        return CandidateQuality(False, False, dark_ratio, bright_ratio, "blank_canvas")
+        return CandidateQuality(False, False, dark_ratio, bright_ratio, "blank_after_whiten")
 
-    is_clean = dark_ratio < 0.38 and bright_ratio > 0.42
-    is_usable = raw_dark < 0.62 and bright_ratio > 0.28
+    is_clean = dark_ratio < 0.36 and bright_ratio > 0.45
+    is_usable = dark_ratio < 0.48 and bright_ratio > 0.30
     reason = "ok" if is_clean else f"tone(dark={dark_ratio:.2f},bright={bright_ratio:.2f})"
-    return CandidateQuality(is_clean, is_usable, dark_ratio, bright_ratio, reason)
+    return CandidateQuality(is_clean, is_usable, dark_ratio, bright_ratio, reason, whitened.convert("RGB"))
 
 
 def submit_horde_image_job(
     client: httpx.Client,
     cfg: HordeConfig,
     prompt: str,
-    width: int,
-    height: int,
     steps: int,
     seed: int,
     models: Optional[List[str]],
@@ -137,11 +168,11 @@ def submit_horde_image_job(
     payload: Dict[str, Any] = {
         "prompt": prompt,
         "params": {
-            "width": width,
-            "height": height,
+            "width": 512,
+            "height": 512,
             "steps": steps,
             "cfg_scale": 6.5,
-            "sampler_name": "k_euler_a",
+            "sampler_name": "k_euler",
             "seed": str(seed),
             "n": 1,
         },
@@ -183,7 +214,7 @@ def poll_horde_job(
     client: httpx.Client, cfg: HordeConfig, job_id: str, allow_early_abort: bool
 ) -> Tuple[bool, str]:
     started = time.time()
-    while time.time() - started < 130.0:
+    while time.time() - started < 120.0:
         time.sleep(3.5)
         try:
             resp = client.get(
@@ -215,7 +246,7 @@ def poll_horde_job(
             sys.stdout.write("\r" + " " * 46 + "\r")
             sys.stdout.flush()
             return False, "worker_faulted"
-        if allow_early_abort and (time.time() - started > 25.0) and not data.get("processing") and wait_s > 90:
+        if allow_early_abort and (time.time() - started > 20.0) and not data.get("processing") and wait_s > 90:
             cancel_horde_job(client, cfg, job_id)
             sys.stdout.write("\r" + " " * 46 + "\r")
             sys.stdout.flush()
@@ -224,7 +255,7 @@ def poll_horde_job(
     cancel_horde_job(client, cfg, job_id)
     sys.stdout.write("\r" + " " * 46 + "\r")
     sys.stdout.flush()
-    return False, "timeout_130s"
+    return False, "timeout_120s"
 
 
 def fetch_horde_generation(
@@ -268,29 +299,28 @@ def render_monochrome_panel_horde(
     negative_prompt: str,
     seed: int,
 ) -> Image.Image:
-    """Renders one monochrome JLPT panel on AI Horde with 512x512 fallback and full logging."""
+    """Renders one 512x512 monochrome JLPT panel on fast SD 1.5 AI Horde workers."""
     fast_models = discover_lineart_horde_models(client, cfg)
-    width, height, steps = 640, 512, 20
+    schedule: List[Tuple[Optional[List[str]], int]] = [
+        (fast_models or ["stable_diffusion"], 20),
+        (fast_models or ["stable_diffusion"], 18),
+        (["stable_diffusion"], 18),
+        (None, 16),
+    ]
     best_fallback: Optional[Tuple[float, Image.Image]] = None
     last_reason = "no_attempts"
 
-    for try_idx in range(4):
-        use_models = fast_models if (try_idx == 0 and fast_models) else None
-        if try_idx >= 2:
-            width, height, steps = 512, 512, 18
+    for try_idx, (models, steps) in enumerate(schedule):
         full_prompt = f"{scene_prompt}. {positive_style} ### {negative_prompt}"
-
         job_id, code, msg = submit_horde_image_job(
-            client, cfg, full_prompt, width, height, steps, seed + try_idx * 41, use_models
+            client, cfg, full_prompt, steps, seed + try_idx * 41, models
         )
         if not job_id:
             last_reason = f"submit_http_{code}:{msg}"
             print(f"    [HORDE try {try_idx + 1}/4] Submit failed ({last_reason})")
-            if code in (400, 403):
-                width, height, steps = 512, 512, 18
             continue
 
-        done_ok, poll_reason = poll_horde_job(client, cfg, job_id, allow_early_abort=(try_idx < 2))
+        done_ok, poll_reason = poll_horde_job(client, cfg, job_id, allow_early_abort=(try_idx < 3))
         if not done_ok:
             last_reason = poll_reason
             print(f"    [HORDE try {try_idx + 1}/4] Poll stopped ({poll_reason})")
@@ -303,16 +333,17 @@ def render_monochrome_panel_horde(
             continue
 
         qa = evaluate_monochrome_candidate(img)
-        if qa.is_clean:
+        if qa.is_clean and qa.whitened_img is not None:
             print(f"    [HORDE try {try_idx + 1}/4] OK model={model_name} dark={qa.dark_ratio:.2f} bright={qa.bright_ratio:.2f}")
-            return img
+            return qa.whitened_img
 
         last_reason = f"{model_name}:{qa.reason}"
         print(f"    [HORDE try {try_idx + 1}/4] Retry ({last_reason})")
-        if qa.is_usable_fallback and (best_fallback is None or qa.bright_ratio > best_fallback[0]):
-            best_fallback = (qa.bright_ratio, img)
+        if qa.is_usable_fallback and qa.whitened_img is not None:
+            if best_fallback is None or qa.bright_ratio > best_fallback[0]:
+                best_fallback = (qa.bright_ratio, qa.whitened_img)
 
     if best_fallback is not None:
-        print(f"    [HORDE] Using brightest usable candidate (bright={best_fallback[0]:.2f})")
+        print(f"    [HORDE] Using whitened fallback (bright={best_fallback[0]:.2f})")
         return best_fallback[1]
     raise RuntimeError(f"AI Horde failed after 4 attempts ({last_reason}).")
