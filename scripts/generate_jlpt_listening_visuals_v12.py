@@ -835,8 +835,8 @@ def plan_brief_via_horde_text(
                 gens = body.get("generations") or []
                 if not gens:
                     return None
-                raw_txt = "{" + str(gens[0].get("text") or "")
-                parsed = parse_json_payload(raw_txt)
+                gen_txt = str(gens[0].get("text") or "").strip()
+                parsed = parse_json_payload(gen_txt) or parse_json_payload("{" + gen_txt)
                 if layout == "four_panel" and parsed and isinstance(parsed.get("panels"), list) and len(parsed["panels"]) >= 4:
                     arch = "still_life" if "still" in str(parsed.get("archetype", "")).lower() else "action_scene"
                     return {
@@ -1771,8 +1771,11 @@ def main() -> None:
                             http_client, ex["level"], code, seq_idx, layout, prompt_text, transcript_ja, opt_texts
                         )
                         arch = brief.get("archetype", "action_scene")
+                        if brief.get("model") == "fallback":
+                            print(f"  [SKIP-LLM-FAIL] {code} Q{seq_idx:02d} — Director unavailable; refusing to upload generic fallback.")
+                            continue
                         if args.dry_run:
-                            print(f"  [DRY-RUN {arch}] {code} Q{seq_idx:02d} | {prompt_text}")
+                            print(f"  [DRY-RUN {arch}] {code} Q{seq_idx:02d} ({brief.get('model')}) | {prompt_text}")
                             if layout == "four_panel":
                                 print(f"    Trans : {brief.get('translations')}")
                                 for i, pd in enumerate(brief["panels"], 1):
@@ -1781,6 +1784,7 @@ def main() -> None:
                                 print(f"    Role  : {brief.get('active_speaker_role')} ({brief.get('speaker_side')}, {brief.get('speaker_posture')})")
                                 print(f"    Scene : {brief.get('scene_prompt')}")
                         else:
+                            print(f"  [PLAN {arch}] {code} Q{seq_idx:02d} ({brief.get('model')}): {brief.get('panels') if layout == 'four_panel' else brief.get('scene_prompt')}")
                             base_seed = int(h8, 16) % 2_000_000_000
                             if layout == "four_panel":
                                 panels: List[Image.Image] = []
