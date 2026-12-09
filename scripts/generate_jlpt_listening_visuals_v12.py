@@ -66,6 +66,7 @@ CF_IMG_PHOENIX = "@cf/leonardo/phoenix-1.0"
 
 CACHE_ROOT = Path("data/generated_listening_sheets_v12")
 CHECKPOINT_PATH = Path("data/listening_img_v12_checkpoint.json")
+BRIEFS_CACHE_PATH = Path("data/listening_visual_briefs_v12.json")
 BUCKET_NAME = "jlpt-media"
 
 # 100% pure positive visual grammar (ZERO negative words or kanji/sign/bus/Japanese leak triggers)
@@ -816,6 +817,7 @@ def plan_brief_via_horde_text(
     try:
         r = client.post(f"{HORDE_BASE}/generate/text/async", headers=horde_headers(), json=payload, timeout=25.0)
         if r.status_code >= 400:
+            print(f"    [HORDE-TEXT HTTP {r.status_code}] {r.text[:120]}")
             return None
         job_id = r.json().get("id")
         if not job_id:
@@ -1519,6 +1521,20 @@ def save_checkpoint(data: Dict[str, Any]) -> None:
     CHECKPOINT_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def load_briefs_cache() -> Dict[str, Any]:
+    if BRIEFS_CACHE_PATH.exists():
+        try:
+            return json.loads(BRIEFS_CACHE_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+    return {}
+
+
+def save_briefs_cache(data: Dict[str, Any]) -> None:
+    BRIEFS_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    BRIEFS_CACHE_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def fetch_live_listening_targets(
     sb: Client,
     level_filter: str,
@@ -1668,6 +1684,8 @@ def main() -> None:
     parser.add_argument("--programmatic-only", action="store_true", help="Sync ONLY deterministic Pillow diagrams (0 AI cost) across target sets")
     parser.add_argument("--horde-only", action="store_true", help="Use AI Horde directly without touching Cloudflare")
     parser.add_argument("--cf-only", action="store_true", help="Stop cleanly with exit code 2 on Cloudflare 429 instead of failing over to AI Horde")
+    parser.add_argument("--plan-only", action="store_true", help="Plan and cache Researcher briefs to data/listening_visual_briefs_v12.json without rendering images")
+    parser.add_argument("--export-pending", action="store_true", help="Print uncached AI listening questions for target sets and exit")
     parser.add_argument("--selftest", action="store_true", help="Verify fonts, env, sanitizer, and Vision license")
     parser.add_argument("--audit", action="store_true", help="Inspect live Supabase curated v12 coverage")
     parser.add_argument("--dry-run", action="store_true", help="Plan all briefs via 70B Researcher without generating images")
@@ -1701,6 +1719,7 @@ def main() -> None:
 
     q_filter = parse_int_filter(args.questions)
     checkpoint = load_checkpoint()
+    briefs_cache = load_briefs_cache()
     processed_visuals = 0
     cleared_audio_only = 0
     _RUNTIME_STATE["horde_only"] = bool(args.horde_only)
@@ -1710,7 +1729,7 @@ def main() -> None:
     use_vision_qa = (not args.skip_vision_qa) and (not args.horde_only)
 
     with httpx.Client() as http_client:
-        if not args.dry_run and use_vision_qa:
+        if not args.dry_run and not args.plan_only and not args.export_pending and use_vision_qa:
             _ensure_vision_agreement(http_client)
 
         try:
@@ -1742,7 +1761,10 @@ def main() -> None:
                     storage_path = f"{folder}/listening_q{seq_idx}_v12_{h8}.png"
                     local_png = CACHE_ROOT / storage_path
 
-                    if not args.force and not args.dry_run:
+                    if (args.plan_only or args.export_pending) and not args.force:
+                        if q.get("image_url") == storage_path and checkpoint.get(q_id) == storage_path:
+                            continue
+                    if not args.force and not args.dry_run and not args.plan_only and not args.export_pending:
                         if q.get("image_url") == storage_path and checkpoint.get(q_id) == storage_path:
                             continue
                         if local_png.exists() and local_png.stat().st_size > 2048:
@@ -1756,24 +1778,60 @@ def main() -> None:
                     sheet_img: Optional[Image.Image] = None
 
                     # Tier 1: Deterministic Exact Programmatic Diagrams (0 Neurons, 100% accurate)
+                    prog_tag = None
                     if layout == "four_panel":
                         prog_tag, prog_panels = try_render_programmatic_four_panel(opt_texts)
                         if prog_tag and prog_panels:
+                            if args.plan_only or args.export_pending:
+                                continue
                             print(f"  [{prog_tag}] {code} Q{seq_idx:02d}: {opt_texts}")
                             if not args.dry_run:
                                 sheet_img = compose_four_panel_sheet(prog_panels, normalize_ai=False)
 
-                    # Tier 2: Researcher-Directed + Vision-QA-Verified Monochrome Diagrams
+                    # Tier 2: Researcher-Directed (Cached Briefs) + Vision-QA-Verified Monochrome Diagrams
                     if sheet_img is None and args.programmatic_only:
                         continue
-                    if sheet_img is None and not (layout == "four_panel" and try_render_programmatic_four_panel(opt_texts)[0]):
-                        brief = plan_pedagogical_brief(
-                            http_client, ex["level"], code, seq_idx, layout, prompt_text, transcript_ja, opt_texts
-                        )
+                    if sheet_img is None and prog_tag is None:
+                        brief_key = f"{layout}:{h8}"
+                        cached_brief = briefs_cache.get(brief_key)
+
+                        if args.export_pending:
+                            if cached_brief is None or args.force:
+                                rec = {
+                                    "brief_key": brief_key,
+                                    "exam": code,
+                                    "q": seq_idx,
+                                    "layout": layout,
+                                    "prompt": prompt_text,
+                                    "options": opt_texts,
+                                    "transcript": transcript_ja[:450],
+                                }
+                                print("  PENDING_JSON " + json.dumps(rec, ensure_ascii=False))
+                            continue
+
+                        if cached_brief and not (args.plan_only and args.force):
+                            brief = cached_brief
+                        else:
+                            brief = plan_pedagogical_brief(
+                                http_client, ex["level"], code, seq_idx, layout, prompt_text, transcript_ja, opt_texts
+                            )
+                            if brief.get("model") != "fallback":
+                                briefs_cache[brief_key] = brief
+                                save_briefs_cache(briefs_cache)
+
                         arch = brief.get("archetype", "action_scene")
                         if brief.get("model") == "fallback":
                             print(f"  [SKIP-LLM-FAIL] {code} Q{seq_idx:02d} — Director unavailable; refusing to upload generic fallback.")
                             continue
+
+                        if args.plan_only:
+                            print(f"  [PLANNED->CACHED {arch}] {code} Q{seq_idx:02d} ({brief.get('model')}) -> {brief_key}")
+                            processed_visuals += 1
+                            if args.limit > 0 and processed_visuals >= args.limit:
+                                print(f"\nReached --limit {args.limit}. Stopping cleanly.")
+                                return
+                            continue
+
                         if args.dry_run:
                             print(f"  [DRY-RUN {arch}] {code} Q{seq_idx:02d} ({brief.get('model')}) | {prompt_text}")
                             if layout == "four_panel":
