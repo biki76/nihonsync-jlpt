@@ -291,6 +291,104 @@ def draw_programmatic_calendar_panel(day_kanji: str, sub: str, size: Tuple[int, 
     return img.convert("RGB")
 
 
+def extract_embedded_time(text: str) -> Optional[Tuple[int, int]]:
+    m_dig = re.search(r"(\d{1,2})\s*[:：]\s*(\d{2})", text)
+    if m_dig:
+        return int(m_dig.group(1)), int(m_dig.group(2))
+    m_ja = re.search(
+        r"(十二|十一|十|九|八|七|六|五|四|三|二|一|\d{1,2})\s*(?:時|じ)\s*(半|はん|(?:四十五|三十|十五|二十|四十|五十|十|五|\d{1,2})\s*(?:分|ふん|ぷん))?",
+        text,
+    )
+    if not m_ja:
+        return None
+    h_raw = m_ja.group(1)
+    h = int(h_raw) if h_raw.isdigit() else KANJI_NUMS.get(h_raw, 12)
+    min_raw = (m_ja.group(2) or "").strip()
+    mins = 0
+    if min_raw in ("半", "はん"):
+        mins = 30
+    elif "四十五" in min_raw:
+        mins = 45
+    elif "三十" in min_raw:
+        mins = 30
+    elif "十五" in min_raw:
+        mins = 15
+    elif "二十" in min_raw:
+        mins = 20
+    elif "四十" in min_raw:
+        mins = 40
+    elif "五十" in min_raw:
+        mins = 50
+    elif "十" in min_raw:
+        mins = 10
+    elif "五" in min_raw:
+        mins = 5
+    elif re.search(r"\d+", min_raw):
+        mins = int(re.search(r"\d+", min_raw).group(0))
+    return h, mins
+
+
+def extract_embedded_day(text: str) -> Optional[str]:
+    for pattern, kanji in DAY_MAP:
+        if pattern in text:
+            return kanji
+    return None
+
+
+def stamp_time_day_inset(panel: Image.Image, opt_text: str) -> Image.Image:
+    """Stamps a crisp monochrome textbook clock and/or day tag in the top-right corner."""
+    t_val = extract_embedded_time(opt_text)
+    d_val = extract_embedded_day(opt_text)
+    if t_val is None and d_val is None:
+        return panel
+
+    out = panel.copy()
+    draw = ImageDraw.Draw(out)
+    w, _ = out.size
+    cursor_x = w - 12
+
+    if t_val is not None:
+        hour, minute = t_val
+        r = 44
+        cx = cursor_x - r
+        cy = 12 + r
+        draw.ellipse([cx - r - 4, cy - r - 4, cx + r + 4, cy + r + 4], fill="#FFFFFF")
+        draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill="#FFFFFF", outline="#111111", width=3)
+        for tick in range(12):
+            ang = math.radians(tick * 30 - 90)
+            inner = r - (9 if tick % 3 == 0 else 5)
+            draw.line(
+                [
+                    cx + int(inner * math.cos(ang)),
+                    cy + int(inner * math.sin(ang)),
+                    cx + int((r - 2) * math.cos(ang)),
+                    cy + int((r - 2) * math.sin(ang)),
+                ],
+                fill="#111111",
+                width=2 if tick % 3 == 0 else 1,
+            )
+        h_ang = math.radians(((hour % 12) + minute / 60.0) * 30 - 90)
+        m_ang = math.radians(minute * 6 - 90)
+        draw.line([cx, cy, cx + int(r * 0.50 * math.cos(h_ang)), cy + int(r * 0.50 * math.sin(h_ang))], fill="#111111", width=5)
+        draw.line([cx, cy, cx + int(r * 0.76 * math.cos(m_ang)), cy + int(r * 0.76 * math.sin(m_ang))], fill="#111111", width=3)
+        draw.ellipse([cx - 4, cy - 4, cx + 4, cy + 4], fill="#111111")
+        cursor_x = cx - r - 10
+
+    if d_val is not None:
+        bw, bh = 58, 66
+        x0 = cursor_x - bw
+        y0 = 14
+        draw.rectangle([x0 - 3, y0 - 3, x0 + bw + 3, y0 + bh + 3], fill="#FFFFFF")
+        draw.rectangle([x0, y0, x0 + bw, y0 + bh], fill="#FFFFFF", outline="#111111", width=3)
+        draw.rectangle([x0, y0, x0 + bw, y0 + 16], fill="#D4D4D4", outline="#111111", width=3)
+        f_day = load_font(34, jp=True)
+        bb = draw.textbbox((0, 0), d_val, font=f_day)
+        tw, th = bb[2] - bb[0], bb[3] - bb[1]
+        draw.text((x0 + (bw - tw) // 2 - bb[0], y0 + 18 + (bh - 20 - th) // 2 - bb[1]), d_val, fill="#111111", font=f_day)
+
+    return out
+
+
 def parse_json_from_llm(raw_text: Any) -> Optional[Dict[str, Any]]:
     if isinstance(raw_text, dict):
         return raw_text
@@ -466,6 +564,7 @@ def generate_cf_image(
 ) -> Image.Image:
     clean_scene = re.sub(r"\s+", " ", str(prompt)).strip()[:280]
     full_prompt = f"{clean_scene}. {STYLE_PREFIX}"
+    fallback_img: Optional[Image.Image] = None
 
     for model_name in (CF_IMG_PRIMARY, CF_IMG_FALLBACK):
         url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/{model_name}"
@@ -486,6 +585,10 @@ def generate_cf_image(
         for attempt in range(3):
             resp = client.post(url, headers=cf_headers(), json=payload, timeout=90.0)
             if resp.status_code == 429:
+                if attempt == 0:
+                    print("  [RATE LIMIT] 429 burst — waiting 8s before checking quota...")
+                    time.sleep(8.0)
+                    continue
                 raise CloudflareQuotaError(f"Cloudflare 429 daily Neuron/rate limit: {resp.text[:200]}")
             if resp.status_code == 402 or ("limit" in resp.text.lower() and resp.status_code >= 400):
                 raise CloudflareQuotaError(f"Cloudflare quota limit ({resp.status_code}): {resp.text[:200]}")
@@ -493,7 +596,6 @@ def generate_cf_image(
                 time.sleep(2.5 * (attempt + 1))
                 continue
             if resp.status_code >= 400:
-                # Handle Cloudflare NSFW false-positive (8007) cleanly with G-rated rephrase
                 if "8007" in resp.text or "NSFW" in resp.text:
                     payload["prompt"] = (
                         f"Two polite fully clothed Japanese people in a bright room, everyday task. {STYLE_PREFIX}"
@@ -514,7 +616,15 @@ def generate_cf_image(
                 img = Image.open(io.BytesIO(img_bytes))
                 if is_valid_monochrome_render(img):
                     return img
+                # Keep best bright non-NSFW render in case top-edge margin had a doorway/ceiling line
+                gray = img.convert("L")
+                hist = gray.histogram()
+                tot = max(1, gray.width * gray.height)
+                if sum(hist[:50]) / tot < 0.35 and sum(hist[200:]) / tot > 0.35 and fallback_img is None:
+                    fallback_img = img
 
+    if fallback_img is not None:
+        return fallback_img
     raise RuntimeError("Failed to generate a valid monochrome JLPT illustration from Cloudflare Workers AI.")
 
 
@@ -914,14 +1024,32 @@ def main() -> None:
                             base_seed = int(h8, 16) % 2_000_000_000
                             if layout == "four_panel":
                                 panels = []
-                                for p_desc in brief["panels"]:
-                                    panels.append(generate_cf_image(http_client, p_desc, base_seed, 512, 384))
-                                    time.sleep(0.35)
+                                for idx_p, p_desc in enumerate(brief["panels"]):
+                                    opt_txt = opt_texts[idx_p] if idx_p < len(opt_texts) else ""
+                                    has_inset = (
+                                        extract_embedded_time(opt_txt) is not None
+                                        or extract_embedded_day(opt_txt) is not None
+                                    )
+                                    prompt_for_flux = (
+                                        f"{p_desc}, no wall clock, no calendar" if has_inset else p_desc
+                                    )
+                                    raw_panel = generate_cf_image(http_client, prompt_for_flux, base_seed, 512, 384)
+                                    norm_panel = clean_to_jlpt_monochrome(raw_panel, (484, 354))
+                                    panels.append(stamp_time_day_inset(norm_panel, opt_txt) if has_inset else norm_panel)
+                                    time.sleep(0.5)
                                 sheet_img = compose_four_panel_sheet(panels)
                             else:
-                                scene = generate_cf_image(http_client, brief["scene_prompt"], base_seed, 768, 512)
+                                side = brief["speaker_side"]
+                                other = "right" if side == "left" else "left"
+                                pos_lock = (
+                                    f"The active speaker is positioned clearly on the {side.upper()} side of the frame, "
+                                    f"and the other person is on the {other.upper()} side."
+                                )
+                                scene = generate_cf_image(
+                                    http_client, f"{brief['scene_prompt']}. {pos_lock}", base_seed, 768, 512
+                                )
                                 sheet_img = compose_single_speaker_sheet(
-                                    scene, brief["speaker_side"], brief["speaker_posture"]
+                                    scene, side, brief["speaker_posture"]
                                 )
 
                     if not args.dry_run and sheet_img is not None:
