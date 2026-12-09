@@ -33,7 +33,7 @@ PREFERRED_MODEL_TERMS: Tuple[str, ...] = (
 class HordeConfig:
     api_key: str
     base_url: str = "https://aihorde.net/api/v2"
-    client_agent: str = "NihonSync:v12.5:python"
+    client_agent: str = "NihonSync:v12.6:python"
 
 
 @dataclass(frozen=True)
@@ -151,7 +151,7 @@ def evaluate_monochrome_candidate(img: Image.Image) -> CandidateQuality:
     if ink_ratio < 0.012:
         return CandidateQuality(False, False, dark_ratio, bright_ratio, "blank_after_whiten")
 
-    is_clean = dark_ratio < 0.36 and bright_ratio > 0.45
+    is_clean = dark_ratio < 0.38 and bright_ratio > 0.40
     is_usable = dark_ratio < 0.48 and bright_ratio > 0.30
     reason = "ok" if is_clean else f"tone(dark={dark_ratio:.2f},bright={bright_ratio:.2f})"
     return CandidateQuality(is_clean, is_usable, dark_ratio, bright_ratio, reason, whitened.convert("RGB"))
@@ -214,7 +214,7 @@ def poll_horde_job(
     client: httpx.Client, cfg: HordeConfig, job_id: str, allow_early_abort: bool
 ) -> Tuple[bool, str]:
     started = time.time()
-    while time.time() - started < 120.0:
+    while time.time() - started < 240.0:
         time.sleep(3.5)
         try:
             resp = client.get(
@@ -246,7 +246,7 @@ def poll_horde_job(
             sys.stdout.write("\r" + " " * 46 + "\r")
             sys.stdout.flush()
             return False, "worker_faulted"
-        if allow_early_abort and (time.time() - started > 20.0) and not data.get("processing") and wait_s > 90:
+        if allow_early_abort and (time.time() - started > 60.0) and not data.get("processing") and qpos > 40 and wait_s > 600:
             cancel_horde_job(client, cfg, job_id)
             sys.stdout.write("\r" + " " * 46 + "\r")
             sys.stdout.flush()
@@ -255,7 +255,7 @@ def poll_horde_job(
     cancel_horde_job(client, cfg, job_id)
     sys.stdout.write("\r" + " " * 46 + "\r")
     sys.stdout.flush()
-    return False, "timeout_120s"
+    return False, "timeout_240s"
 
 
 def fetch_horde_generation(
@@ -302,9 +302,9 @@ def render_monochrome_panel_horde(
     """Renders one 512x512 monochrome JLPT panel on fast SD 1.5 AI Horde workers."""
     fast_models = discover_lineart_horde_models(client, cfg)
     schedule: List[Tuple[Optional[List[str]], int]] = [
-        (fast_models or ["stable_diffusion"], 20),
-        (fast_models or ["stable_diffusion"], 18),
-        (["stable_diffusion"], 18),
+        (fast_models or ["stable_diffusion"], 16),
+        (None, 16),
+        (None, 14),
         (None, 16),
     ]
     best_fallback: Optional[Tuple[float, Image.Image]] = None
