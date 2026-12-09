@@ -1,26 +1,25 @@
 #!/usr/bin/env python3
 """
-scripts/kaggle_generate_jlpt_zip_v13.py (Engine v13.1 — Strict JLPT Pedagogical Spec)
-100% Free, Open-Source Clean-Slate JLPT Listening Diagram Generator for Kaggle T4 x2.
+scripts/kaggle_generate_jlpt_zip_v13.py (Engine v14 — Z-Image-Turbo JLPT Edition)
+100% Free, Open-Source Clean-Slate JLPT Listening Illustration Generator for Kaggle T4 x2.
 
-Fixes from v13 preview audit:
-  1. Style-First Short Prompting (<50 CLIP tokens): prevents 77-token truncation so
-     minimalist outlines and blank white backgrounds are never overridden.
-  2. Strict 5-10 Word Grounded Briefs + Negative-Phrase & Clutter Sanitizer:
-     eliminates multi-sentence stories, random rooms/windows, and "no umbrella" leaks.
-  3. Expanded Deterministic Vector Engines: adds WEATHER/DAY+WEATHER, PRICE, and FLOOR
-     alongside CLOCK, DAY, DAY+CLOCK, DATE, PEOPLE, and TIME+PEOPLE (0 AI errors).
-  4. Pure Outline Ink Normalization + ColoringBookRedmond-V2 (scale=1.05):
-     eliminates cross-hatching, internal grey noise, and 3D depth shading.
-  5. Targeted --preview-check Mode: renders 10 representative N4+N5 sheets (including
-     Mondai 3 arrows) with Japanese prompt/options metadata for fast visual sign-off.
+Architecture:
+  - Stage 1 (Deterministic Vector Art): Pure Pillow monochrome diagrams for
+    DAY+PERIOD (朝/午前/午後/夜), WEATHER/DAY+WEATHER, TIME+PEOPLE, CLOCK,
+    PEOPLE, DAY/DAY+CLOCK, DATE, and PRICE — zero AI errors.
+  - Stage 2 (Validated Brief Director): Qwen/Qwen2.5-7B-Instruct translates
+    Japanese options literally and writes clear, natural-language, positive-only
+    scene descriptions with strict vocabulary guardrails and Mondai-3 two-person
+    completeness validation (auto-retry on short/empty briefs).
+  - Stage 3 (Z-Image-Turbo 6B S3-DiT Renderer): Tongyi-MAI/Z-Image-Turbo
+    (Apache-2.0, ungated, Qwen3-4B LLM text encoder) running in bfloat16 across
+    both Kaggle T4 GPUs via device_map="balanced" (8 DiT steps, 640x480 / 896x576).
 """
 
 import argparse
 import gc
 import json
 import math
-import multiprocessing as mp
 from pathlib import Path
 import re
 from typing import Any, Dict, List, Optional, Tuple
@@ -29,25 +28,34 @@ import zipfile
 from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageOps, ImageStat
 import torch
 
-LORA_REPO = "artificialguybr/ColoringBookRedmond-V2"
-LORA_WEIGHT = "ColoringBookRedmond-ColoringBook-ColoringBookAF.safetensors"
+ZIMAGE_REPO = "Tongyi-MAI/Z-Image-Turbo"
 
-# Style tokens FIRST so CLIP never truncates minimalist line-art & blank-background rules
-JLPT_STYLE_PREFIX = (
-    "ColoringBookAF, simple minimalist black ink outline drawing on pure blank white background, "
-    "isolated subject centered, empty white background, flat 2D eye-level diagram, "
-    "uniform thin black lines, generic neutral shapes, zero shading, "
+# Positive natural-language style framing tailored specifically for Z-Image-Turbo (CFG=0.0)
+# Deliberately excludes hallucination triggers ("eye-level", "speaker", "listener", "ColoringBookAF")
+STYLE_FOUR_PANEL_STILL = (
+    "Minimalist black-and-white Japanese JLPT textbook illustration drawn in clean uniform thin black ink lines "
+    "on a pure solid plain white background. Simple flat 2D educational diagram showing only the isolated object "
+    "centered cleanly with generous empty white space around it. Plain unadorned surfaces, pure monochrome ink, "
+    "minimal light flat grey accent only if needed, completely blank white backdrop, completely free of any text or labels. "
+    "Subject: "
 )
 
-JLPT_NEGATIVE_PROMPT = (
-    "background, room, wall, walls, window, windows, blinds, curtains, ceiling, floor tiles, "
-    "bookshelf, shelves, hallway, corridor, street scene, city, skyscrapers, buildings, trees, "
-    "furniture clutter, decorative objects, complex interior, deep perspective, vanishing point, "
-    "3d render, photorealistic, realistic depth, foreshortening, dramatic lighting, cast shadows, "
-    "shading, greyscale gradient, cross-hatching, hatching, texture, stippling, screentone, "
-    "dense lines, intricate detail, color, colorful, watercolor, painterly, anime, chibi, "
-    "detailed face, text, letters, kanji, hiragana, katakana, numbers, signs, posters, banners, "
-    "speech bubbles, comic panels, borders, frames, extra limbs, cropped head, watermark, logo, nsfw"
+STYLE_FOUR_PANEL_ACTION = (
+    "Minimalist black-and-white Japanese JLPT textbook illustration drawn in clean uniform thin black ink outlines "
+    "on a pure solid plain white background. Simple flat 2D educational workbook drawing showing one ordinary generic "
+    "Japanese person with a simple neutral facial expression and plain everyday clothes in a sparse composition with "
+    "only the single essential prop and generous empty white space. Pure monochrome ink, minimal light grey tone, "
+    "completely blank white backdrop, completely free of any text, captions, or speech bubbles. "
+    "Scene: "
+)
+
+STYLE_MONDAI3_SCENE = (
+    "Minimalist black-and-white Japanese JLPT textbook illustration drawn in clean uniform thin black ink outlines "
+    "on a pure solid plain white background. Simple flat 2D educational workbook drawing showing exactly two ordinary "
+    "generic Japanese people with simple neutral expressions and everyday clothes clearly separated on the left and right "
+    "sides of the frame, with only one minimal context prop and generous empty white space. Pure monochrome ink, "
+    "completely blank white backdrop, completely free of any text, signs, arrows, or speech bubbles. "
+    "Scene: "
 )
 
 KANJI_DIGIT = {"〇": 0, "零": 0, "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
@@ -57,9 +65,16 @@ DAY_MAP = [
     ("金よう", "金"), ("金曜", "金"), ("土よう", "土"), ("土曜", "土"),
     ("日よう", "日"), ("日曜", "日"),
 ]
+PERIOD_MAP = [
+    (r"(?:朝|あさ)", "morning"),
+    (r"(?:午前|ごぜん)", "am"),
+    (r"(?:午後|ごご)", "pm"),
+    (r"(?:夕方|ゆうがた)", "evening"),
+    (r"(?:夜|よる|晩|ばん)", "night"),
+]
 WEATHER_MAP = [
-    (r"(?:はれ|晴れ|いい天気|いい てんき|天気)", "sun"),
-    (r"(?:くもり|曇り|くも)", "cloud"),
+    (r"(?:はれ|晴れ|いい天気|いい てんき)", "sun"),
+    (r"(?:くもり|曇り)", "cloud"),
     (r"(?:あめ|雨)", "rain"),
     (r"(?:ゆき|雪)", "snow"),
 ]
@@ -156,45 +171,39 @@ def extract_size(text: str) -> Optional[str]:
     return m.group(1).upper() if m else None
 
 
-def sanitize_panel_phrase(raw: str, max_words: int = 14) -> str:
+def clean_zimage_description(raw: str, max_words: int = 38) -> str:
     """
-    Enforces ultra-short, single-clause, positive-only JLPT diagram phrases:
-    strips second sentences, negative-token leaks ('no umbrella'), and room clutter.
+    Removes hallucination triggers ('eye-level', 'speaker', 'listener', 'ColoringBookAF')
+    and keeps clean, natural-language English sentences for Z-Image-Turbo.
     """
     s = re.sub(r"\s+", " ", str(raw or "")).strip()
-    # Keep only the first sentence to prevent cluttered multi-object paragraphs
-    first_sent = re.split(r"[.!?]\s+", s)[0].strip(" .,:;")
-    # Strip negative clauses that trigger positive-token leaks in SDXL (e.g., 'with no umbrella')
-    first_sent = re.sub(
-        r"\b(?:with\s+)?(?:no|without|free\s+of|empty\s+of|not\s+having)\s+(?:any\s+)?[a-z0-9\-]+(?:\s+[a-z0-9\-]+)?",
-        "",
-        first_sent,
-        flags=re.I,
-    )
-    # Strip room/architectural clutter triggers and text triggers
-    clutter_re = (
-        r"\b(?:in\s+the\s+background|on\s+the\s+wall\s+behind\s+\w+|behind\s+a\s+building|"
-        r"scattered\s+around|looking\s+outside\s+a\s+window|window|windows|blinds|curtains|"
-        r"bookshelf|wallpaper|skyscrapers?|JLPT|Japanese|kanji|hiragana|katakana|text|sign|poster|banner|bubble)\b"
-    )
-    first_sent = re.sub(clutter_re, " ", first_sent, flags=re.I)
-    # Normalize awkward umbrella phrasing so SDXL doesn't draw giant patio umbrellas
-    first_sent = re.sub(r"\bfolded\s+umbrella\b", "closed rolled compact umbrella lying flat", first_sent, flags=re.I)
-    first_sent = re.sub(r"\s*,\s*,+", ", ", first_sent)
-    words = [w for w in re.sub(r"\s+", " ", first_sent).strip(" ,.;:").split(" ") if w]
+    replacements = [
+        (r"\beye[- ]level\b", "straight-on flat 2D"),
+        (r"\bactive\s+speaker\b", "person talking"),
+        (r"\bspeaker\b", "person talking"),
+        (r"\blistener\b", "other person"),
+        (r"\bheadphones?\b", ""),
+        (r"\bColoringBookAF\b", ""),
+        (r"\bspeech\s+bubbles?\b", ""),
+        (r"\btext\b|\bkanji\b|\bhiragana\b|\bkatakana\b", ""),
+    ]
+    for pat, repl in replacements:
+        s = re.sub(pat, repl, s, flags=re.I)
+    s = re.sub(r"\s+", " ", s).strip(" ,.;:")
+    words = s.split(" ")
     if len(words) > max_words:
-        words = words[:max_words]
-    return " ".join(words) or "simple everyday object"
+        s = " ".join(words[:max_words])
+    return s
 
 
 # ---------------------------------------------------------------------------
-# Deterministic Minimalist Vector Diagram Drawers (Zero AI Clutter/Hallucination)
+# Stage 1: Deterministic Minimalist Vector Diagram Drawers (Zero AI Error)
 # ---------------------------------------------------------------------------
 
 def _draw_clock(
     draw: ImageDraw.ImageDraw, cx: int, cy: int, r: int, hour: int, minute: int, nums: bool = True
 ) -> None:
-    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255, outline=18, width=4 if r >= 80 else 3)
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255, outline=20, width=4 if r >= 80 else 3)
     for tick in range(12):
         ang = math.radians(tick * 30 - 90)
         inn = r - (14 if tick % 3 == 0 else 8) if r >= 80 else r - (8 if tick % 3 == 0 else 4)
@@ -203,7 +212,7 @@ def _draw_clock(
                 cx + int(inn * math.cos(ang)), cy + int(inn * math.sin(ang)),
                 cx + int((r - 3) * math.cos(ang)), cy + int((r - 3) * math.sin(ang)),
             ],
-            fill=18,
+            fill=20,
             width=3 if tick % 3 == 0 else 2,
         )
     if nums and r >= 80:
@@ -213,59 +222,118 @@ def _draw_clock(
             bb = draw.textbbox((0, 0), txt, font=fn)
             nx = cx + int((r - 25) * math.cos(math.radians(deg))) - (bb[2] - bb[0]) // 2 - bb[0]
             ny = cy + int((r - 25) * math.sin(math.radians(deg))) - (bb[3] - bb[1]) // 2 - bb[1]
-            draw.text((nx, ny), txt, fill=18, font=fn)
+            draw.text((nx, ny), txt, fill=20, font=fn)
     hl, ml = r * (0.37 if nums and r >= 80 else 0.48), r * (0.55 if nums and r >= 80 else 0.74)
     ha, ma = math.radians(((hour % 12) + minute / 60.0) * 30 - 90), math.radians(minute * 6 - 90)
-    draw.line([cx, cy, cx + int(hl * math.cos(ha)), cy + int(hl * math.sin(ha))], fill=18, width=7 if r >= 80 else 5)
-    draw.line([cx, cy, cx + int(ml * math.cos(ma)), cy + int(ml * math.sin(ma))], fill=18, width=4 if r >= 80 else 3)
+    draw.line([cx, cy, cx + int(hl * math.cos(ha)), cy + int(hl * math.sin(ha))], fill=20, width=7 if r >= 80 else 5)
+    draw.line([cx, cy, cx + int(ml * math.cos(ma)), cy + int(ml * math.sin(ma))], fill=20, width=4 if r >= 80 else 3)
     hub = 6 if r >= 80 else 4
-    draw.ellipse([cx - hub, cy - hub, cx + hub, cy + hub], fill=18)
+    draw.ellipse([cx - hub, cy - hub, cx + hub, cy + hub], fill=20)
 
 
 def _draw_person_outline(draw: ImageDraw.ImageDraw, cx: int, cy: int, sc: float = 1.0) -> None:
     hr, sw, sh = int(18 * sc), int(28 * sc), int(36 * sc)
-    draw.pieslice([cx - sw, cy + hr - 2, cx + sw, cy + hr + sh * 2], start=180, end=360, fill=255, outline=18, width=3)
-    draw.line([(cx - sw, cy + hr + sh), (cx + sw, cy + hr + sh)], fill=18, width=3)
-    draw.ellipse([cx - hr, cy - hr, cx + hr, cy + hr], fill=255, outline=18, width=3)
-    draw.arc([cx - hr, cy - hr, cx + hr, cy + hr], start=195, end=345, fill=18, width=4)
+    draw.pieslice([cx - sw, cy + hr - 2, cx + sw, cy + hr + sh * 2], start=180, end=360, fill=255, outline=20, width=3)
+    draw.line([(cx - sw, cy + hr + sh), (cx + sw, cy + hr + sh)], fill=20, width=3)
+    draw.ellipse([cx - hr, cy - hr, cx + hr, cy + hr], fill=255, outline=20, width=3)
+    draw.arc([cx - hr, cy - hr, cx + hr, cy + hr], start=195, end=345, fill=20, width=4)
     eo = max(4, int(5 * sc))
-    draw.ellipse([cx - eo - 1, cy - 2, cx - eo + 2, cy + 1], fill=18)
-    draw.ellipse([cx + eo - 2, cy - 2, cx + eo + 1, cy + 1], fill=18)
-    draw.arc([cx - 5, cy + 2, cx + 5, cy + 9], start=15, end=165, fill=18, width=2)
+    draw.ellipse([cx - eo - 1, cy - 2, cx - eo + 2, cy + 1], fill=20)
+    draw.ellipse([cx + eo - 2, cy - 2, cx + eo + 1, cy + 1], fill=20)
+    draw.arc([cx - 5, cy + 2, cx + 5, cy + 9], start=15, end=165, fill=20, width=2)
 
 
 def _draw_calendar(
     draw: ImageDraw.ImageDraw, x0: int, y0: int, cw: int, ch: int, hdr: str, body: str, jp: bool = True
 ) -> None:
-    draw.rounded_rectangle([x0, y0 + 18, x0 + cw, y0 + ch], radius=12, fill=255, outline=18, width=4)
+    draw.rounded_rectangle([x0, y0 + 18, x0 + cw, y0 + ch], radius=12, fill=255, outline=20, width=4)
     hh = max(40, int(ch * 0.22))
-    draw.rectangle([x0, y0 + 18, x0 + cw, y0 + 18 + hh], fill=244, outline=18, width=4)
+    draw.rectangle([x0, y0 + 18, x0 + cw, y0 + 18 + hh], fill=242, outline=20, width=4)
     for rx in (x0 + int(cw * 0.2), x0 + cw - int(cw * 0.2) - 16):
-        draw.rounded_rectangle([rx, y0, rx + 16, y0 + 30], radius=5, fill=255, outline=18, width=4)
+        draw.rounded_rectangle([rx, y0, rx + 16, y0 + 30], radius=5, fill=255, outline=20, width=4)
     if hdr:
-        fh = load_font(max(20, int(hh * 0.58)), jp=any(ord(c) > 127 for c in hdr))
+        fh = load_font(max(20, int(hh * 0.56)), jp=any(ord(c) > 127 for c in hdr))
         hb = draw.textbbox((0, 0), hdr, font=fh)
         draw.text(
-            (x0 + (cw - (hb[2] - hb[0])) // 2 - hb[0], y0 + 18 + (hh - (hb[3] - hb[1])) // 2 - hb[1]),
+            (x0 + (cw - (hb[2] - hb[0])) // 2 - hb[0], y0 + 18 + (hh - (hb[3] - hb[1])) // 2 - bb_top(hb)),
             hdr,
-            fill=18,
+            fill=20,
             font=fh,
         )
-    fb = load_font(int(cw * (0.46 if len(body) <= 1 else 0.40)), jp=jp)
+    fb = load_font(int(cw * (0.46 if len(body) <= 1 else 0.38)), jp=jp)
     bb = draw.textbbox((0, 0), body, font=fb)
     draw.text(
         (x0 + (cw - (bb[2] - bb[0])) // 2 - bb[0], y0 + 18 + hh + (ch - 18 - hh - (bb[3] - bb[1])) // 2 - bb[1]),
         body,
-        fill=18,
+        fill=20,
         font=fb,
     )
 
 
+def bb_top(bbox: Tuple[int, int, int, int]) -> int:
+    return bbox[1]
+
+
+def _draw_period_icon(draw: ImageDraw.ImageDraw, cx: int, cy: int, period: str) -> None:
+    """Draws clean JLPT minimalist time-of-day diagram icons (朝 / 午前 / 午後 / 夕方 / 夜)."""
+    label_map = {"morning": "朝", "am": "午前", "pm": "午後", "evening": "夕方", "night": "夜"}
+    lbl = label_map.get(period, "")
+    if period == "night":
+        # Crescent moon + 3 small stars
+        draw.ellipse([cx - 42, cy - 58, cx + 38, cy + 22], fill=255, outline=20, width=4)
+        draw.ellipse([cx - 18, cy - 64, cx + 52, cy + 12], fill=255, outline=255, width=2)
+        draw.arc([cx - 18, cy - 62, cx + 50, cy + 10], start=115, end=255, fill=20, width=4)
+        for sx, sy in [(cx + 42, cy - 42), (cx + 58, cy - 10), (cx + 22, cy - 54)]:
+            draw.line([(sx - 7, sy), (sx + 7, sy)], fill=20, width=3)
+            draw.line([(sx, sy - 7), (sx, sy + 7)], fill=20, width=3)
+    elif period in ("morning", "evening"):
+        # Horizon line + half sun + clean rays
+        hy = cy + 14
+        draw.line([(cx - 72, hy), (cx + 72, hy)], fill=20, width=4)
+        draw.pieslice([cx - 40, hy - 40, cx + 40, hy + 40], start=180, end=360, fill=255, outline=20, width=4)
+        for deg in (-150, -120, -90, -60, -30):
+            ang = math.radians(deg)
+            draw.line(
+                [
+                    cx + int(50 * math.cos(ang)), hy + int(50 * math.sin(ang)),
+                    cx + int(68 * math.cos(ang)), hy + int(68 * math.sin(ang)),
+                ],
+                fill=20,
+                width=4,
+            )
+        if period == "morning":
+            # Up arrow beside rising sun
+            draw.line([(cx + 62, hy - 12), (cx + 62, hy - 48)], fill=20, width=3)
+            draw.polygon([(cx + 62, hy - 58), (cx + 54, hy - 42), (cx + 70, hy - 42)], fill=20)
+        else:
+            # Down arrow beside setting sun
+            draw.line([(cx + 62, hy - 54), (cx + 62, hy - 18)], fill=20, width=3)
+            draw.polygon([(cx + 62, hy - 8), (cx + 54, hy - 24), (cx + 70, hy - 24)], fill=20)
+    else:
+        # Full sun + AM / PM badge
+        sr = 30
+        sy = cy - 22
+        draw.ellipse([cx - sr, sy - sr, cx + sr, sy + sr], fill=255, outline=20, width=4)
+        for deg in range(0, 360, 45):
+            ang = math.radians(deg)
+            draw.line(
+                [
+                    cx + int((sr + 8) * math.cos(ang)), sy + int((sr + 8) * math.sin(ang)),
+                    cx + int((sr + 22) * math.cos(ang)), sy + int((sr + 22) * math.sin(ang)),
+                ],
+                fill=20,
+                width=4,
+            )
+    if lbl:
+        fl = load_font(34, jp=True)
+        bb = draw.textbbox((0, 0), lbl, font=fl)
+        draw.text((cx - (bb[2] - bb[0]) // 2 - bb[0], cy + 46 - bb[1]), lbl, fill=20, font=fl)
+
+
 def _draw_weather_icon(draw: ImageDraw.ImageDraw, cx: int, cy: int, kind: str, r: int = 58) -> None:
-    """Draws pure minimalist black-ink JLPT weather icons (sun, cloud, rain, snow)."""
     if kind == "sun":
         sr = int(r * 0.58)
-        draw.ellipse([cx - sr, cy - sr, cx + sr, cy + sr], fill=255, outline=18, width=4)
+        draw.ellipse([cx - sr, cy - sr, cx + sr, cy + sr], fill=255, outline=20, width=4)
         for deg in range(0, 360, 45):
             ang = math.radians(deg)
             draw.line(
@@ -273,31 +341,49 @@ def _draw_weather_icon(draw: ImageDraw.ImageDraw, cx: int, cy: int, kind: str, r
                     cx + int((sr + 10) * math.cos(ang)), cy + int((sr + 10) * math.sin(ang)),
                     cx + int((r + 12) * math.cos(ang)), cy + int((r + 12) * math.sin(ang)),
                 ],
-                fill=18,
+                fill=20,
                 width=4,
             )
         return
-    # Cloud base for cloud / rain / snow
     top_y = cy - (18 if kind in ("rain", "snow") else 0)
-    draw.ellipse([cx - 56, top_y - 26, cx - 2, top_y + 28], fill=255, outline=18, width=4)
-    draw.ellipse([cx - 24, top_y - 46, cx + 38, top_y + 18], fill=255, outline=18, width=4)
-    draw.ellipse([cx + 10, top_y - 24, cx + 62, top_y + 28], fill=255, outline=18, width=4)
+    draw.ellipse([cx - 56, top_y - 26, cx - 2, top_y + 28], fill=255, outline=20, width=4)
+    draw.ellipse([cx - 24, top_y - 46, cx + 38, top_y + 18], fill=255, outline=20, width=4)
+    draw.ellipse([cx + 10, top_y - 24, cx + 62, top_y + 28], fill=255, outline=20, width=4)
     draw.rectangle([cx - 32, top_y - 12, cx + 36, top_y + 26], fill=255)
-    draw.line([(cx - 34, top_y + 28), (cx + 38, top_y + 28)], fill=18, width=4)
+    draw.line([(cx - 34, top_y + 28), (cx + 38, top_y + 28)], fill=20, width=4)
     if kind == "rain":
         for dx in (-30, -10, 10, 30):
-            draw.line([(cx + dx, top_y + 40), (cx + dx - 10, top_y + 68)], fill=18, width=4)
+            draw.line([(cx + dx, top_y + 40), (cx + dx - 10, top_y + 68)], fill=20, width=4)
     elif kind == "snow":
         for dx in (-26, 0, 26):
             sy = top_y + 54
-            draw.line([(cx + dx - 8, sy), (cx + dx + 8, sy)], fill=18, width=3)
-            draw.line([(cx + dx, sy - 8), (cx + dx, sy + 8)], fill=18, width=3)
+            draw.line([(cx + dx - 8, sy), (cx + dx + 8, sy)], fill=20, width=3)
+            draw.line([(cx + dx, sy - 8), (cx + dx, sy + 8)], fill=20, width=3)
+
+
+def _parse_day_period_opt(text: str) -> Optional[Tuple[Optional[str], str]]:
+    clean = re.sub(r"[\s\u3000、。・]", "", text.strip())
+    dk, rem = None, clean
+    for pat, k in DAY_MAP:
+        m = re.search(pat + r"(?:日|び)?", rem)
+        if m:
+            dk, rem = k, rem[: m.start()] + rem[m.end() :]
+            break
+    period = None
+    for pat, pk in PERIOD_MAP:
+        m = re.search(pat, rem)
+        if m:
+            period, rem = pk, rem[: m.start()] + rem[m.end() :]
+            break
+    if not period:
+        return None
+    rem = re.sub(r"[のにでのはがからまで]", "", rem)
+    return (dk, period) if not rem else None
 
 
 def _parse_weather_opt(text: str) -> Optional[Tuple[Optional[str], str, str]]:
     clean = re.sub(r"[\s\u3000、。・]", "", text.strip())
-    dk = None
-    rem = clean
+    dk, rem = None, clean
     for pat, k in DAY_MAP:
         m = re.search(pat + r"(?:日|び)?", rem)
         if m:
@@ -344,10 +430,25 @@ def try_programmatic_panels(opts: List[str]) -> Tuple[Optional[str], Optional[Li
     if len(opts) != 4:
         return None, None
 
-    # 1. Weather or Day + Weather
+    # 1. Day + Time-of-Day (e.g., 日曜日の夜 / 土曜日の午後 / 土曜日の午前 / 日曜日の朝)
+    dp_list = [_parse_day_period_opt(o) for o in opts]
+    if all(dp_list):
+        panels: List[Image.Image] = []
+        for dk, period in dp_list:  # type: ignore[misc]
+            im = Image.new("L", (500, 370), 255)
+            d = ImageDraw.Draw(im)
+            if dk:
+                _draw_calendar(d, 46, 90, 174, 206, "", dk, jp=True)
+                _draw_period_icon(d, 358, 190, period)
+            else:
+                _draw_period_icon(d, 250, 185, period)
+            panels.append(im.convert("RGB"))
+        return "PROG:DAY_PERIOD", panels
+
+    # 2. Weather or Day + Weather
     w_list = [_parse_weather_opt(o) for o in opts]
     if all(w_list):
-        panels: List[Image.Image] = []
+        panels = []
         for dk, sub, wkind in w_list:  # type: ignore[misc]
             im = Image.new("L", (500, 370), 255)
             d = ImageDraw.Draw(im)
@@ -359,7 +460,7 @@ def try_programmatic_panels(opts: List[str]) -> Tuple[Optional[str], Optional[Li
             panels.append(im.convert("RGB"))
         return "PROG:WEATHER", panels
 
-    # 2. Time + People
+    # 3. Time + People
     tp_list = [_parse_time_people_opt(o) for o in opts]
     if all(tp_list):
         panels = []
@@ -383,7 +484,7 @@ def try_programmatic_panels(opts: List[str]) -> Tuple[Optional[str], Optional[Li
             panels.append(im.convert("RGB"))
         return "PROG:TIME+PEOPLE", panels
 
-    # 3. Pure Clock Times
+    # 4. Pure Clock Times
     clocks = []
     for o in opts:
         c = re.sub(r"[\s\u3000、。・]", "", o)
@@ -404,7 +505,7 @@ def try_programmatic_panels(opts: List[str]) -> Tuple[Optional[str], Optional[Li
             panels.append(im.convert("RGB"))
         return "PROG:CLOCK", panels
 
-    # 4. Pure People Counts
+    # 5. Pure People Counts
     ppl = []
     for o in opts:
         c = re.sub(r"[\s\u3000、。・]", "", o)
@@ -438,7 +539,7 @@ def try_programmatic_panels(opts: List[str]) -> Tuple[Optional[str], Optional[Li
             panels.append(im.convert("RGB"))
         return "PROG:PEOPLE", panels
 
-    # 5. Pure Weekday or Weekday + Clock
+    # 6. Pure Weekday or Weekday + Clock
     days = []
     for o in opts:
         c = re.sub(r"[\s\u3000、。・]", "", o)
@@ -475,7 +576,7 @@ def try_programmatic_panels(opts: List[str]) -> Tuple[Optional[str], Optional[Li
             panels.append(im.convert("RGB"))
         return "PROG:DAY", panels
 
-    # 6. Pure Month/Day Dates
+    # 7. Pure Month/Day Dates
     dates = []
     for o in opts:
         m = re.fullmatch(
@@ -491,7 +592,7 @@ def try_programmatic_panels(opts: List[str]) -> Tuple[Optional[str], Optional[Li
             panels.append(im.convert("RGB"))
         return "PROG:DATE", panels
 
-    # 7. Pure Prices (e.g., 500円 / 1000円)
+    # 8. Pure Prices
     prices = []
     for o in opts:
         m = re.fullmatch(r"([0-9,]+)円", re.sub(r"[\s\u3000]", "", o))
@@ -501,29 +602,29 @@ def try_programmatic_panels(opts: List[str]) -> Tuple[Optional[str], Optional[Li
         for val in prices:  # type: ignore[misc]
             im = Image.new("L", (500, 370), 255)
             d = ImageDraw.Draw(im)
-            d.rounded_rectangle([85, 115, 415, 255], radius=18, fill=255, outline=18, width=4)
-            d.ellipse([105, 173, 129, 197], fill=255, outline=18, width=3)
+            d.rounded_rectangle([85, 115, 415, 255], radius=18, fill=255, outline=20, width=4)
+            d.ellipse([105, 173, 129, 197], fill=255, outline=20, width=3)
             txt = f"¥{val}"
             f = load_font(54)
             bb = d.textbbox((0, 0), txt, font=f)
-            d.text((265 - (bb[2] - bb[0]) // 2 - bb[0], 185 - (bb[3] - bb[1]) // 2 - bb[1]), txt, fill=18, font=f)
+            d.text((265 - (bb[2] - bb[0]) // 2 - bb[0], 185 - (bb[3] - bb[1]) // 2 - bb[1]), txt, fill=20, font=f)
             panels.append(im.convert("RGB"))
         return "PROG:PRICE", panels
 
     return None, None
 
 
-def normalize_jlpt_minimalist_lineart(img: Image.Image, target: Tuple[int, int]) -> Image.Image:
+def normalize_jlpt_textbook_paper(img: Image.Image, target: Tuple[int, int]) -> Image.Image:
     """
-    Produces pure monochrome JLPT line art: eliminates background grey haze and
-    subtle internal hatching while preserving clean uniform black ink edges.
+    Smooth monochrome textbook paper normalization: removes color tint and lifts
+    paper whites (>=226) cleanly to #FFFFFF without destroying thin antialiased ink lines.
     """
     fitted = ImageOps.fit(img.convert("RGB"), target, method=Image.Resampling.LANCZOS)
     gray = ImageOps.grayscale(fitted)
-    gray = ImageOps.autocontrast(gray, cutoff=(0, 3))
-    gray = ImageEnhance.Contrast(gray).enhance(1.38)
+    gray = ImageOps.autocontrast(gray, cutoff=(0, 2))
+    gray = ImageEnhance.Contrast(gray).enhance(1.16)
     lut = [
-        255 if v >= 192 else (16 if v <= 112 else min(252, int(205 + (v - 112) * 0.58)))
+        255 if v >= 226 else (16 if v <= 55 else int(16 + (v - 55) * (239.0 / 171.0)))
         for v in range(256)
     ]
     return gray.point(lut).convert("RGB")
@@ -544,27 +645,27 @@ def stamp_insets(panel: Image.Image, opt_text: str) -> Image.Image:
     if dv:
         x0, y0, bw, bh = cx - 54, 14, 54, 62
         d.rectangle([x0 - 3, y0 - 3, x0 + bw + 3, y0 + bh + 3], fill="#FFFFFF")
-        d.rectangle([x0, y0, x0 + bw, y0 + bh], fill="#FFFFFF", outline="#121212", width=3)
-        d.rectangle([x0, y0, x0 + bw, y0 + 14], fill="#EFEFEF", outline="#121212", width=3)
+        d.rectangle([x0, y0, x0 + bw, y0 + bh], fill="#FFFFFF", outline="#141414", width=3)
+        d.rectangle([x0, y0, x0 + bw, y0 + 14], fill="#EFEFEF", outline="#141414", width=3)
         fd = load_font(30, jp=True)
         bb = d.textbbox((0, 0), dv, font=fd)
         d.text(
             (x0 + (bw - (bb[2] - bb[0])) // 2 - bb[0], y0 + 16 + (bh - 18 - (bb[3] - bb[1])) // 2 - bb[1]),
             dv,
-            fill="#121212",
+            fill="#141414",
             font=fd,
         )
         cx = x0 - 10
     if sz:
         x0, y0, bw, bh = cx - 56, 14, 56, 44
         d.rectangle([x0 - 3, y0 - 3, x0 + bw + 3, y0 + bh + 3], fill="#FFFFFF")
-        d.rectangle([x0, y0, x0 + bw, y0 + bh], fill="#FFFFFF", outline="#121212", width=3)
+        d.rectangle([x0, y0, x0 + bw, y0 + bh], fill="#FFFFFF", outline="#141414", width=3)
         fs = load_font(24)
         bb = d.textbbox((0, 0), sz, font=fs)
         d.text(
             (x0 + (bw - (bb[2] - bb[0])) // 2 - bb[0], y0 + (bh - (bb[3] - bb[1])) // 2 - bb[1]),
             sz,
-            fill="#121212",
+            fill="#141414",
             font=fs,
         )
     return out
@@ -578,19 +679,19 @@ def compose_four_panel(panels: List[Image.Image], normalize_ai: bool = True) -> 
     for i in range(4):
         x0, y0 = pad + (i % 2) * (pw + gap), pad + (i // 2) * (ph + gap)
         p = (
-            normalize_jlpt_minimalist_lineart(panels[i], (pw - 6, ph - 6))
+            normalize_jlpt_textbook_paper(panels[i], (pw - 6, ph - 6))
             if normalize_ai
             else ImageOps.fit(panels[i].convert("RGB"), (pw - 6, ph - 6), method=Image.Resampling.LANCZOS)
         )
         sheet.paste(p, (x0 + 3, y0 + 3))
-        d.rectangle([x0, y0, x0 + pw, y0 + ph], outline="#121212", width=3)
-        d.rectangle([x0, y0, x0 + 56, y0 + 56], fill="#FFFFFF", outline="#121212", width=3)
+        d.rectangle([x0, y0, x0 + pw, y0 + ph], outline="#141414", width=3)
+        d.rectangle([x0, y0, x0 + 56, y0 + 56], fill="#FFFFFF", outline="#141414", width=3)
         s = str(i + 1)
         bb = d.textbbox((0, 0), s, font=fn)
         d.text(
             (x0 + (56 - (bb[2] - bb[0])) // 2 - bb[0], y0 + (56 - (bb[3] - bb[1])) // 2 - bb[1]),
             s,
-            fill="#121212",
+            fill="#141414",
             font=fn,
         )
     return sheet
@@ -599,24 +700,24 @@ def compose_four_panel(panels: List[Image.Image], normalize_ai: bool = True) -> 
 def compose_single_arrow(scene: Image.Image, side: str, posture: str) -> Image.Image:
     cw, ch, pad = 960, 640, 24
     sheet = Image.new("RGB", (cw, ch), "#FFFFFF")
-    sheet.paste(normalize_jlpt_minimalist_lineart(scene, (cw - pad * 2 - 6, ch - pad * 2 - 6)), (pad + 3, pad + 3))
+    sheet.paste(normalize_jlpt_textbook_paper(scene, (cw - pad * 2 - 6, ch - pad * 2 - 6)), (pad + 3, pad + 3))
     d = ImageDraw.Draw(sheet)
-    d.rectangle([pad, pad, cw - pad, ch - pad], outline="#121212", width=3)
-    tip_y = 250 if posture == "seated" else 185
-    start, tip = ((cw - 110, 95), (cw - 255, tip_y)) if side == "right" else ((110, 95), (255, tip_y))
+    d.rectangle([pad, pad, cw - pad, ch - pad], outline="#141414", width=3)
+    tip_y = 240 if posture == "seated" else 175
+    start, tip = ((cw - 100, 82), (cw - 245, tip_y)) if side == "right" else ((100, 82), (245, tip_y))
     dx, dy = tip[0] - start[0], tip[1] - start[1]
     ln = math.hypot(dx, dy)
     ux, uy = dx / ln, dy / ln
     px, py = -uy, ux
-    bx, by = tip[0] - ux * 58, tip[1] - uy * 58
+    bx, by = tip[0] - ux * 54, tip[1] - uy * 54
     poly = [
-        (start[0] + px * 17, start[1] + py * 17), (bx + px * 17, by + py * 17),
-        (bx + px * 44, by + py * 44), tip,
-        (bx - px * 44, by - py * 44), (bx - px * 17, by - py * 17), (start[0] - px * 17, start[1] - py * 17),
+        (start[0] + px * 15, start[1] + py * 15), (bx + px * 15, by + py * 15),
+        (bx + px * 40, by + py * 40), tip,
+        (bx - px * 40, by - py * 40), (bx - px * 15, by - py * 15), (start[0] - px * 15, start[1] - py * 15),
     ]
     for ox, oy in [(-4, 0), (4, 0), (0, -4), (0, 4), (-3, -3), (3, 3), (-3, 3), (3, -3)]:
         d.polygon([(x + ox, y + oy) for x, y in poly], fill="#FFFFFF")
-    d.polygon(poly, fill="#121212")
+    d.polygon(poly, fill="#141414")
     return sheet
 
 
@@ -631,8 +732,18 @@ def parse_json_obj(text: str) -> Optional[Dict[str, Any]]:
         return None
 
 
+def _run_qwen_json(tokenizer: Any, model: Any, sys_p: str, usr_p: str, max_tokens: int = 480) -> Optional[Dict[str, Any]]:
+    msgs = [{"role": "system", "content": sys_p}, {"role": "user", "content": usr_p}]
+    prompt_str = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+    inputs = tokenizer([prompt_str], return_tensors="pt").to(model.device)
+    with torch.no_grad():
+        out_ids = model.generate(**inputs, max_new_tokens=max_tokens, do_sample=False)
+    gen_txt = tokenizer.decode(out_ids[0][inputs["input_ids"].shape[1] :], skip_special_tokens=True)
+    return parse_json_obj(gen_txt)
+
+
 def plan_briefs_with_local_qwen(tasks: List[Dict[str, Any]], cache_path: Path) -> Dict[str, Dict[str, Any]]:
-    """Stage 2: Strict 5-10 word literal-option-grounded JLPT briefs via Qwen2.5."""
+    """Stage 2: Generates accurate, validated, positive-only natural-language briefs via Qwen2.5."""
     briefs: Dict[str, Dict[str, Any]] = {}
     if cache_path.exists():
         try:
@@ -642,84 +753,103 @@ def plan_briefs_with_local_qwen(tasks: List[Dict[str, Any]], cache_path: Path) -
 
     pending = [t for t in tasks if f"{t['layout']}:{t['content_hash']}" not in briefs]
     if not pending:
-        print(f"[STAGE 2] All {len(tasks)} v13.1 briefs already cached.")
+        print(f"[STAGE 2] All {len(tasks)} v14 briefs already cached.")
         return briefs
 
     total_vram_gb = sum(torch.cuda.get_device_properties(i).total_memory for i in range(torch.cuda.device_count())) / 1e9
     model_id = "Qwen/Qwen2.5-7B-Instruct" if total_vram_gb >= 24.0 else "Qwen/Qwen2.5-3B-Instruct"
-    print(f"[STAGE 2] Loading {model_id} across {torch.cuda.device_count()} GPU(s) for {len(pending)} grounded briefs...")
+    print(f"[STAGE 2] Loading {model_id} across {torch.cuda.device_count()} GPU(s) for {len(pending)} validated briefs...")
 
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     tokenizer = AutoTokenizer.from_pretrained(model_id)
     model = AutoModelForCausalLM.from_pretrained(model_id, torch_dtype=torch.float16, device_map="auto")
 
+    four_panel_sys = (
+        "You are a Senior Japanese JLPT Listening Exam Illustrator Director.\n"
+        "Convert the 4 Japanese answer options into 4 crystal-clear, literal, unambiguous visual descriptions "
+        "for a minimalist black-and-white Japanese textbook line drawing.\n"
+        'Output ONLY valid JSON: {"archetype":"still_life"|"action_scene","literal_en":["...","...","...","..."],"panels":["...","...","...","..."]}\n'
+        "STRICT ACCURACY RULES:\n"
+        "1. LITERAL 1-TO-1 TRANSLATION FIRST: Translate every single Japanese option accurately into literal_en "
+        "(note common JLPT words: さとう=sugar bag, ぎゅうにゅう=milk carton, たまご=eggs, パン=sliced bread loaf, "
+        "じしょ=thick closed dictionary book, けしゴム=rectangular rubber eraser, ボールペン=click ballpoint pen, "
+        "えんぴつ=wooden pencil, のみもの=drink bottle/beverage, 折りたたみのかさ=small compact folded umbrella).\n"
+        "2. EXACT MATCH: Each panels[i] MUST show ONLY what option[i] describes — never invent unrelated activities or scenes.\n"
+        "3. 'still_life': Use when options are objects, foods, groceries, stationery, clothes, bags, or spatial positions. "
+        "Describe ONLY the isolated everyday objects resting cleanly side-by-side on a plain flat surface with blank white background (zero people).\n"
+        "4. 'action_scene': Use when options are actions, chores, reasons, or people holding different items. Keep the EXACT SAME "
+        "ordinary Japanese character across all 4 panels, changing ONLY the tested object or action, with at most 1 simple prop on a blank white background.\n"
+        "5. NEGATIVE OPTIONS (〜ない / 持って行かない / 買わない): NEVER mention the absent object name! Instead describe what IS visible "
+        "(for example, if a person does not bring an item, describe that person walking calmly with both hands empty at their sides).\n"
+        "6. Each panel description must be ONE clear natural-language sentence of 10-24 English words. Never write words like 'eye-level', 'speaker', 'listener', 'text', 'kanji', or 'speech bubble'."
+    )
+
+    mondai3_sys = (
+        "You are a Senior Japanese JLPT Mondai 3 (Verbal Expressions / 発話表現) Illustrator Director.\n"
+        'Output ONLY valid JSON: {"situation_en":"...","talker_side":"left"|"right","talker_posture":"standing"|"seated","scene_prompt":"..."}\n'
+        "STRICT RULES:\n"
+        "1. Depict the EXACT moment the person is about to say the tested Japanese phrase.\n"
+        "2. ALWAYS include EXACTLY TWO ordinary Japanese people clearly placed on opposite sides: "
+        "explicitly write 'On the left side, <person A doing action>; on the right side, <person B doing action>.'\n"
+        "3. Match the exact setting and relationship from the Japanese prompt (e.g., home entrance doorway for leaving a friend's house, "
+        "casual living room for visiting a friend's home, office desk + exit doorway for leaving work early, shop counter for asking a clerk).\n"
+        "4. Keep the setting sparse with at most ONE minimal prop (one doorway, one table, or one counter) against a blank white background.\n"
+        "5. scene_prompt MUST be 18-36 English words describing BOTH people clearly. NEVER use the words 'speaker', 'listener', 'eye-level', 'arrow', 'text', 'sign', or 'speech bubble'."
+    )
+
     for idx, t in enumerate(pending, start=1):
         bk = f"{t['layout']}:{t['content_hash']}"
         if t["layout"] == "four_panel":
-            sys_p = (
-                "You are a Senior JLPT Listening Exam Illustrator Director.\n"
-                "Your job is to convert 4 Japanese answer options into 4 ULTRA-SPARSE, LITERAL, "
-                "UNAMBIGUOUS line-art icon/diagram phrases.\n"
-                'Output ONLY JSON: {"archetype":"still_life"|"action_scene","literal_en":["...","...","...","..."],"panels":["...","...","...","..."]}\n'
-                "NON-NEGOTIABLE RULES:\n"
-                "1. EXACT OPTION FIDELITY: Each panel MUST depict ONLY its corresponding Japanese option (1->1, 2->2, 3->3, 4->4). Never invent extra stories, rooms, or unrelated characters.\n"
-                "2. ULTRA-SHORT (5 TO 10 WORDS MAX PER PANEL): ONE short phrase only. ZERO second sentences. ZERO background rooms, walls, windows, buildings, sky, or clutter.\n"
-                "3. 'still_life': Use for objects, food, stationery, umbrellas, clothes, bags, or spatial positions. Depict ONLY the isolated object(s) (e.g., 'closed rolled compact umbrella lying flat', 'bare empty table', 'open handheld rain umbrella', 'wooden pencil next to small eraser').\n"
-                "4. 'action_scene': Use ONLY when options are verbs/actions. Keep the EXACT SAME generic neutral person across all 4 panels (e.g., 'young man' in all 4) performing that single clear verb with 1 minimal prop (e.g., 'young man buying train ticket at machine', 'young man washing a plate at sink', 'young man sweeping floor with broom', 'young man closing travel suitcase on floor').\n"
-                "5. POSITIVE WORDS ONLY: NEVER write 'no', 'without', 'not', 'empty of', 'text', 'sign', 'kanji', or 'bubble'. To show an empty table, write 'bare empty wooden table'."
-            )
             opts_lines = "\n".join(f"{i + 1}: {o}" for i, o in enumerate(t["options"][:4]))
             usr_p = (
-                f"Level:{t['level']} Q{t['seq_idx']}\n"
+                f"Level: {t['level']} Q{t['seq_idx']}\n"
                 f"Question: {t['prompt_text']}\n"
-                f"Options (MUST match 1-to-1):\n{opts_lines}\n"
-                f"Script Context: {t['transcript_ja'][:480]}"
+                f"Options (translate literally & match 1-to-1):\n{opts_lines}\n"
+                f"Dialogue Context: {t['transcript_ja'][:520]}"
             )
+            parsed = _run_qwen_json(tokenizer, model, four_panel_sys, usr_p)
+            if parsed and isinstance(parsed.get("panels"), list) and len(parsed["panels"]) >= 4:
+                cleaned_panels = [clean_zimage_description(str(x), max_words=28) for x in parsed["panels"][:4]]
+                briefs[bk] = {
+                    "model": model_id,
+                    "archetype": "still_life" if "still" in str(parsed.get("archetype", "")).lower() else "action_scene",
+                    "literal_en": [str(x).strip() for x in (parsed.get("literal_en") or t["options"])[:4]],
+                    "panels": cleaned_panels,
+                }
         else:
-            sys_p = (
-                "You are a Senior JLPT Mondai 3 (Verbal Expressions / 発話表現) Diagram Director.\n"
-                'Output ONLY JSON: {"situation_en":"...","speaker_side":"left"|"right","speaker_posture":"standing"|"seated","scene_prompt":"..."}\n'
-                "NON-NEGOTIABLE RULES:\n"
-                "1. Depict the EXACT moment the active speaker is about to speak the tested phrase.\n"
-                "2. ULTRA-SPARSE (10 TO 16 WORDS MAX): Exactly 2 simplified generic neutral figures facing each other + AT MOST 1 minimal prop (one doorway, one desk, or one counter). ZERO background walls, windows, or clutter.\n"
-                "3. Place active speaker clearly on LEFT or RIGHT, listener on the opposite side.\n"
-                "4. NEVER mention arrows, text, kanji, signs, or speech bubbles."
-            )
             usr_p = (
-                f"Level:{t['level']} Q{t['seq_idx']}\n"
-                f"Situation: {t['prompt_text']}\n"
-                f"Script: {t['transcript_ja'][:480]}\n"
-                f"Spoken Choices: {', '.join(t['options'])}"
+                f"Level: {t['level']} Q{t['seq_idx']}\n"
+                f"Situation Prompt: {t['prompt_text']}\n"
+                f"Dialogue/Narration: {t['transcript_ja'][:520]}\n"
+                f"Spoken Answer Choices: {', '.join(t['options'])}"
             )
+            parsed = None
+            for attempt in range(2):
+                extra = "" if attempt == 0 else "\nIMPORTANT: Your previous draft was too short or omitted one of the two people. Describe BOTH people explicitly on the left and right sides in 20-35 words."
+                cand = _run_qwen_json(tokenizer, model, mondai3_sys, usr_p + extra)
+                if cand and cand.get("scene_prompt"):
+                    sp = clean_zimage_description(str(cand["scene_prompt"]), max_words=40)
+                    has_both_sides = ("left" in sp.lower() and "right" in sp.lower()) and len(sp.split()) >= 14
+                    if has_both_sides or attempt == 1:
+                        parsed = cand
+                        parsed["scene_prompt"] = sp
+                        break
+            if parsed and parsed.get("scene_prompt"):
+                side_raw = str(parsed.get("talker_side") or parsed.get("speaker_side") or "left").lower()
+                posture_raw = str(parsed.get("talker_posture") or parsed.get("speaker_posture") or "standing").lower()
+                briefs[bk] = {
+                    "model": model_id,
+                    "archetype": "verbal_expression",
+                    "situation_en": str(parsed.get("situation_en", "")).strip(),
+                    "speaker_side": "right" if "right" in side_raw else "left",
+                    "speaker_posture": "seated" if "seat" in posture_raw else "standing",
+                    "scene_prompt": parsed["scene_prompt"],
+                }
 
-        msgs = [{"role": "system", "content": sys_p}, {"role": "user", "content": usr_p}]
-        prompt_str = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
-        inputs = tokenizer([prompt_str], return_tensors="pt").to(model.device)
-        with torch.no_grad():
-            out_ids = model.generate(**inputs, max_new_tokens=340, do_sample=False)
-        gen_txt = tokenizer.decode(out_ids[0][inputs["input_ids"].shape[1] :], skip_special_tokens=True)
-        parsed = parse_json_obj(gen_txt)
-
-        if t["layout"] == "four_panel" and parsed and isinstance(parsed.get("panels"), list) and len(parsed["panels"]) >= 4:
-            briefs[bk] = {
-                "model": model_id,
-                "archetype": "still_life" if "still" in str(parsed.get("archetype", "")).lower() else "action_scene",
-                "literal_en": [str(x).strip() for x in (parsed.get("literal_en") or t["options"])[:4]],
-                "panels": [sanitize_panel_phrase(str(x), max_words=12) for x in parsed["panels"][:4]],
-            }
-        elif t["layout"] == "single_speaker_arrow" and parsed and parsed.get("scene_prompt"):
-            briefs[bk] = {
-                "model": model_id,
-                "archetype": "verbal_expression",
-                "situation_en": str(parsed.get("situation_en", "")).strip(),
-                "speaker_side": "right" if "right" in str(parsed.get("speaker_side", "left")).lower() else "left",
-                "speaker_posture": "seated" if "seat" in str(parsed.get("speaker_posture", "standing")).lower() else "standing",
-                "scene_prompt": sanitize_panel_phrase(str(parsed["scene_prompt"]), max_words=18),
-            }
         if idx % 10 == 0 or idx == len(pending):
             cache_path.write_text(json.dumps(briefs, ensure_ascii=False, indent=2), encoding="utf-8")
-            print(f"  [QWEN] Planned {idx}/{len(pending)} strict minimalist briefs")
+            print(f"  [QWEN] Planned {idx}/{len(pending)} validated briefs")
 
     del model, tokenizer
     gc.collect()
@@ -727,96 +857,94 @@ def plan_briefs_with_local_qwen(tasks: List[Dict[str, Any]], cache_path: Path) -
     return briefs
 
 
-def sdxl_worker_loop(
-    gpu_idx: int,
-    shard_tasks: List[Dict[str, Any]],
+def render_all_with_z_image_turbo(
+    ai_tasks: List[Dict[str, Any]],
     briefs: Dict[str, Dict[str, Any]],
-    out_dir_str: str,
+    out_dir: Path,
     steps: int,
 ) -> None:
-    """Stage 3 GPU worker: SDXL 1.0 + FP16-Fix VAE + ColoringBookRedmond-V2 (scale=1.05)."""
-    from diffusers import AutoencoderKL, DPMSolverMultistepScheduler, StableDiffusionXLPipeline
+    """Stage 3: Renders all AI sheets via Tongyi-MAI/Z-Image-Turbo across Kaggle T4 x2 (bfloat16)."""
+    if not ai_tasks:
+        return
+    from diffusers import ZImagePipeline
 
-    device = f"cuda:{gpu_idx}"
-    out_root = Path(out_dir_str)
-    print(f"[GPU {gpu_idx}] Loading SDXL 1.0 + FP16 VAE + {LORA_REPO} (scale=1.05) for {len(shard_tasks)} sheets...")
+    num_gpus = torch.cuda.device_count()
+    print(f"[STAGE 3] Loading {ZIMAGE_REPO} (bfloat16) across {num_gpus} GPU(s) for {len(ai_tasks)} sheets...")
 
-    vae = AutoencoderKL.from_pretrained("madebyollin/sdxl-vae-fp16-fix", torch_dtype=torch.float16)
-    pipe = StableDiffusionXLPipeline.from_pretrained(
-        "stabilityai/stable-diffusion-xl-base-1.0",
-        vae=vae,
-        torch_dtype=torch.float16,
-        variant="fp16",
-        use_safetensors=True,
-    )
-    pipe.scheduler = DPMSolverMultistepScheduler.from_config(pipe.scheduler.config, use_karras_sigmas=True)
-    pipe.load_lora_weights(LORA_REPO, weight_name=LORA_WEIGHT)
-    pipe.fuse_lora(lora_scale=1.05)
-    pipe.to(device)
+    if num_gpus >= 2:
+        pipe = ZImagePipeline.from_pretrained(
+            ZIMAGE_REPO,
+            torch_dtype=torch.bfloat16,
+            low_cpu_mem_usage=True,
+            device_map="balanced",
+        )
+    else:
+        pipe = ZImagePipeline.from_pretrained(
+            ZIMAGE_REPO,
+            torch_dtype=torch.bfloat16,
+            low_cpu_mem_usage=True,
+        )
+        pipe.enable_model_cpu_offload()
+
+    if hasattr(pipe, "enable_vae_slicing"):
+        pipe.enable_vae_slicing()
     pipe.set_progress_bar_config(disable=True)
 
-    def render_one(subject_phrase: str, seed: int, w: int, h: int) -> Image.Image:
-        # Style-first short prompt keeps total tokens well under CLIP's 77-token limit
-        prompt = f"{JLPT_STYLE_PREFIX}{subject_phrase}"
-        gen = torch.Generator(device=device).manual_seed(seed)
-        img = pipe(
-            prompt=prompt,
-            negative_prompt=JLPT_NEGATIVE_PROMPT,
-            width=w,
-            height=h,
-            num_inference_steps=steps,
-            guidance_scale=6.5,
-            generator=gen,
-        ).images[0]
-        if ImageStat.Stat(img.convert("L")).mean[0] < 65.0:
-            gen2 = torch.Generator(device=device).manual_seed(seed + 77)
+    def render_one(full_prompt: str, seed: int, w: int, h: int) -> Image.Image:
+        for retry in range(2):
+            gen = torch.Generator("cpu").manual_seed(seed + retry * 77)
             img = pipe(
-                prompt=f"{JLPT_STYLE_PREFIX}very simple outline icon of {subject_phrase}",
-                negative_prompt=JLPT_NEGATIVE_PROMPT,
+                prompt=full_prompt,
                 width=w,
                 height=h,
                 num_inference_steps=steps,
-                guidance_scale=6.0,
-                generator=gen2,
+                guidance_scale=0.0,
+                generator=gen,
             ).images[0]
+            mean_val = ImageStat.Stat(img.convert("L")).mean[0]
+            if mean_val >= 40.0:
+                return img
+            print(f"    [RETRY] Dark/NaN output (mean={mean_val:.1f}), retrying seed...")
         return img
 
-    for idx, t in enumerate(shard_tasks, start=1):
-        out_png = out_root / t["storage_path"]
+    for idx, t in enumerate(ai_tasks, start=1):
+        out_png = out_dir / t["storage_path"]
         if out_png.exists() and out_png.stat().st_size > 2048:
             continue
         bk = f"{t['layout']}:{t['content_hash']}"
         brief = briefs.get(bk)
         if not brief:
-            print(f"[GPU {gpu_idx}] SKIP {t['exam_code']} Q{t['seq_idx']:02d} (no brief)")
+            print(f"[Z-IMAGE] SKIP {t['exam_code']} Q{t['seq_idx']:02d} (no brief)")
             continue
 
         seed_base = int(t["content_hash"], 16) % 2_000_000_000
         if t["layout"] == "four_panel":
+            prefix = STYLE_FOUR_PANEL_STILL if brief.get("archetype") == "still_life" else STYLE_FOUR_PANEL_ACTION
             panels: List[Image.Image] = []
             for p_i, p_desc in enumerate(brief["panels"][:4]):
                 opt_txt = t["options"][p_i] if p_i < len(t["options"]) else ""
                 has_inset = bool(extract_time(opt_txt) or extract_day(opt_txt) or extract_size(opt_txt))
                 core = re.sub(r"\b(?:clock|calendar|watch|\d{1,2}:\d{2})\b", "", p_desc, flags=re.I).strip() if has_inset else p_desc
-                raw_p = render_one(core, seed_base + p_i * 13, 768, 576)
-                norm_p = normalize_jlpt_minimalist_lineart(raw_p, (484, 354))
+                raw_p = render_one(f"{prefix}{core}", seed_base + p_i * 19, 640, 480)
+                norm_p = normalize_jlpt_textbook_paper(raw_p, (484, 354))
                 panels.append(stamp_insets(norm_p, opt_txt) if has_inset else norm_p)
             sheet = compose_four_panel(panels, normalize_ai=False)
         else:
             side = brief.get("speaker_side", "left")
             posture = brief.get("speaker_posture", "standing")
-            other = "right" if side == "left" else "left"
-            scene_p = f"{brief['scene_prompt']}, speaker on {side}, listener on {other}"
-            raw_s = render_one(scene_p, seed_base, 896, 576)
+            raw_s = render_one(f"{STYLE_MONDAI3_SCENE}{brief['scene_prompt']}", seed_base, 896, 576)
             sheet = compose_single_arrow(raw_s, side, posture)
 
         out_png.parent.mkdir(parents=True, exist_ok=True)
         sheet.save(out_png, format="PNG", optimize=True)
-        print(f"[GPU {gpu_idx}] ({idx}/{len(shard_tasks)}) Saved {t['exam_code']} Q{t['seq_idx']:02d} -> {t['storage_path']}")
+        print(f"[Z-IMAGE] ({idx}/{len(ai_tasks)}) Saved {t['exam_code']} Q{t['seq_idx']:02d} -> {t['storage_path']}")
+
+    del pipe
+    gc.collect()
+    torch.cuda.empty_cache()
 
 
 def select_preview_tasks(all_tasks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Picks 10 representative sheets (N4 Mock 01 Q1/Q5/Q10/Q16/Q17 + N5 Mock 01 Q1/Q3/Q4/Q13/Q14)."""
     wanted = {
         ("JLPT-N4-MOCK-01", 1), ("JLPT-N4-MOCK-01", 5), ("JLPT-N4-MOCK-01", 10),
         ("JLPT-N4-MOCK-01", 16), ("JLPT-N4-MOCK-01", 17),
@@ -845,6 +973,7 @@ def build_zip_bundle(manifest: Dict[str, Any], out_dir: Path, zip_path: Path) ->
                 )
         upload_meta = {
             "schema_version": manifest.get("schema_version", "v13-jlpt-minimalist-clean-slate"),
+            "engine_version": "v14-z-image-turbo",
             "total_ready": len(ready_entries),
             "expected_per_folder": manifest.get("expected_per_folder", {}),
             "audio_only_clear_ids": manifest.get("audio_only_clear_ids", []),
@@ -856,13 +985,13 @@ def build_zip_bundle(manifest: Dict[str, Any], out_dir: Path, zip_path: Path) ->
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Free Open-Source Kaggle Clean-Slate JLPT v13.1 ZIP Generator")
+    parser = argparse.ArgumentParser(description="Free Open-Source Kaggle JLPT Z-Image-Turbo ZIP Generator (v14)")
     parser.add_argument("--manifest", required=True, help="Path to jlpt_kaggle_manifest_v13.json")
-    parser.add_argument("--out-dir", default="/tmp/jlpt_bundle_v13", help="Working PNG folder")
+    parser.add_argument("--out-dir", default="/tmp/jlpt_bundle_v14", help="Working PNG folder")
     parser.add_argument("--zip-out", default="/kaggle/working/jlpt_listening_v13_bundle.zip", help="Output ZIP path")
-    parser.add_argument("--steps", type=int, default=18, help="SDXL inference steps (16-20)")
+    parser.add_argument("--steps", type=int, default=9, help="Z-Image-Turbo steps (9 = 8 DiT forwards)")
     parser.add_argument("--max-sheets", type=int, default=0, help="Optional cap (0 = all 540)")
-    parser.add_argument("--preview-check", action="store_true", help="Render 10 targeted N4+N5 QA sheets with Japanese labels")
+    parser.add_argument("--preview-check", action="store_true", help="Render 10 targeted N4+N5 QA sheets")
     args = parser.parse_args()
 
     manifest = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
@@ -876,7 +1005,7 @@ def main() -> None:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Stage 1: Deterministic Exact Vector Diagrams (0 GPU time, 0 AI error)
+    # Stage 1: Deterministic Exact Vector Diagrams
     ai_tasks: List[Dict[str, Any]] = []
     prog_done = 0
     for t in tasks:
@@ -894,10 +1023,9 @@ def main() -> None:
         ai_tasks.append(t)
     print(f"[STAGE 1] Programmatic sheets: {prog_done} | Remaining AI sheets: {len(ai_tasks)}")
 
-    # Stage 2: Local Qwen2.5 Grounded Minimalist Briefs
-    briefs = plan_briefs_with_local_qwen(ai_tasks, out_dir / "briefs_v13_1_cache.json")
+    # Stage 2: Validated Local Qwen2.5 Briefs
+    briefs = plan_briefs_with_local_qwen(ai_tasks, out_dir / "briefs_v14_cache.json")
 
-    # Save task + brief lookup for side-by-side Japanese accuracy inspection
     qa_records = []
     for t in tasks:
         bk = f"{t['layout']}:{t['content_hash']}"
@@ -912,22 +1040,8 @@ def main() -> None:
         })
     (out_dir / "qa_inspection.json").write_text(json.dumps(qa_records, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # Stage 3: Dual-GPU (T4 x2) or Single-GPU SDXL + ColoringBookRedmond-V2 Rendering
-    num_gpus = max(1, torch.cuda.device_count())
-    if num_gpus >= 2 and len(ai_tasks) >= 2:
-        ctx = mp.get_context("spawn")
-        shards = [ai_tasks[i::num_gpus] for i in range(num_gpus)]
-        procs = [
-            ctx.Process(target=sdxl_worker_loop, args=(g, shards[g], briefs, str(out_dir), args.steps))
-            for g in range(num_gpus)
-        ]
-        for proc in procs:
-            proc.start()
-        for proc in procs:
-            proc.join()
-    elif ai_tasks:
-        sdxl_worker_loop(0, ai_tasks, briefs, str(out_dir), args.steps)
-
+    # Stage 3: Tongyi-MAI/Z-Image-Turbo Rendering
+    render_all_with_z_image_turbo(ai_tasks, briefs, out_dir, args.steps)
     build_zip_bundle(manifest, out_dir, Path(args.zip_out))
 
 
