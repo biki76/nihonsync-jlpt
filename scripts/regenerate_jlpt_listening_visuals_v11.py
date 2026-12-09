@@ -1,0 +1,926 @@
+#!/usr/bin/env python3
+"""
+NihonSync JLPT Listening Visual Regenerator (v11 — 作題担当研究員 Edition)
+---------------------------------------------------------------------------
+1. Reads LIVE listening questions directly from Supabase PostgreSQL
+   (exams -> exam_sections[LISTENING] -> mondai_groups -> questions).
+2. Uses Cloudflare Workers AI:
+   - @cf/meta/llama-3.1-8b-instruct as Senior Item-Writing Researcher (作題担当研究員)
+     to convert each question's prompt_html, transcript_ja, and options into
+     unambiguous, culturally appropriate JLPT pedagogical diagram briefs.
+   - @cf/black-forest-labs/flux-1-schnell (with SDXL fallback) to render strict
+     monochrome minimalist line-art illustrations using a locked per-question seed.
+3. Renders mathematically exact monochrome textbook analog clocks & calendars
+   programmatically when all 4 options test pure time or day-of-week values.
+4. Composites official 2x2 numbered grids (Mondai 1-2) and single-scene bold
+   speaker-arrow frames (Mondai 3), while enforcing image_url=NULL on Mondai 4.
+5. Uploads content-hashed PNGs (_v11_{hash8}.png) to Supabase Storage ('jlpt-media')
+   and updates public.questions.image_url strictly by question UUID.
+"""
+
+import argparse
+import base64
+import hashlib
+import html
+import io
+import json
+import math
+import os
+import re
+import sys
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+import httpx
+from dotenv import load_dotenv
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageOps
+from supabase import Client, create_client
+
+load_dotenv(".env.local")
+load_dotenv()
+
+SUPABASE_URL = os.environ.get("NEXT_PUBLIC_SUPABASE_URL", "").strip()
+SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+CF_ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+CF_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
+
+CF_LLM_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+CF_IMG_PRIMARY = "@cf/black-forest-labs/flux-1-schnell"
+CF_IMG_FALLBACK = "@cf/bytedance/stable-diffusion-xl-lightning"
+
+CACHE_ROOT = Path("data/generated_listening_sheets_v11")
+CHECKPOINT_PATH = Path("data/listening_img_v11_checkpoint.json")
+BUCKET_NAME = "jlpt-media"
+
+STYLE_PREFIX = (
+    "Japanese JLPT listening exam textbook diagram, minimalist monochrome black ink line art "
+    "on pure white background, uniform black outlines, simplified generic Japanese figures "
+    "with neutral expressions, flat 2D eye-level view, minimal light-grey shading, "
+    "sparse blank background, G-rated everyday setting, no text, no numbers, no speech bubbles, no borders."
+)
+
+FONT_BOLD_CANDIDATES = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+    "/system/fonts/Roboto-Bold.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+]
+
+FONT_JP_CANDIDATES = [
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/noto/NotoSansJP-Regular.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+    "/system/fonts/NotoSansCJK-Regular.ttc",
+    "/system/fonts/DroidSansFallback.ttf",
+]
+
+KANJI_NUMS = {
+    "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6,
+    "七": 7, "八": 8, "九": 9, "十": 10, "十一": 11, "十二": 12,
+}
+
+DAY_MAP = [
+    ("月よう", "月"), ("月曜", "月"),
+    ("火よう", "火"), ("火曜", "火"),
+    ("水よう", "水"), ("水曜", "水"),
+    ("木よう", "木"), ("木曜", "木"),
+    ("金よう", "金"), ("金曜", "金"),
+    ("土よう", "土"), ("土曜", "土"),
+    ("日よう", "日"), ("日曜", "日"),
+]
+
+
+class CloudflareQuotaError(RuntimeError):
+    """Raised when Cloudflare Workers AI daily free Neurons or rate limits are hit."""
+
+
+def strip_html(raw: str) -> str:
+    text = re.sub(r"<rt>.*?</rt>", "", raw or "", flags=re.S)
+    text = re.sub(r"<[^>]+>", "", text)
+    return re.sub(r"\s+", " ", html.unescape(text)).strip()
+
+
+def extract_option_texts(options: Any) -> List[str]:
+    if not isinstance(options, list):
+        return []
+    out: List[str] = []
+    for item in options:
+        if isinstance(item, dict):
+            out.append(strip_html(str(item.get("text") or item.get("label") or "")))
+        else:
+            out.append(strip_html(str(item)))
+    return out
+
+
+def compute_content_hash(prompt_html: str, options: Any, transcript_ja: str) -> str:
+    payload = json.dumps(
+        {
+            "p": strip_html(prompt_html),
+            "o": extract_option_texts(options),
+            "t": (transcript_ja or "").strip(),
+        },
+        ensure_ascii=False,
+        sort_keys=True,
+    )
+    return hashlib.sha1(payload.encode("utf-8")).hexdigest()[:8]
+
+
+def load_font(size: int, jp: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    candidates = FONT_JP_CANDIDATES if jp else FONT_BOLD_CANDIDATES
+    for path in candidates:
+        if Path(path).exists():
+            try:
+                return ImageFont.truetype(path, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def classify_mondai_layout(
+    mondai_number: int, question_type: str, instruction_ja: str, opt_count: int
+) -> str:
+    qt = (question_type or "").lower()
+    ins = (instruction_ja or "")
+
+    # Mondai 4 / Quick Response is strictly audio-only
+    if (
+        "quick" in qt
+        or "response" in qt
+        or "即時" in ins
+        or "応答" in ins
+        or mondai_number >= 4
+    ):
+        return "none"
+
+    # Mondai 3 / Verbal Expressions uses a single scene + bold speaker arrow
+    if (
+        "verbal" in qt
+        or "expression" in qt
+        or "utterance" in qt
+        or "発話" in ins
+        or "なんといいますか" in ins
+        or "何と言いますか" in ins
+        or mondai_number == 3
+    ):
+        return "single_speaker_arrow"
+
+    # Mondai 1 & 2 (Task-based / Key Points): 4-panel visual sheet when 4 options exist
+    if opt_count == 4:
+        return "four_panel"
+    return "single_speaker_arrow" if opt_count == 3 else "none"
+
+
+def parse_pure_clock_time(text: str) -> Optional[Tuple[int, int]]:
+    clean = text.strip()
+    if len(clean) > 18:
+        return None
+    m_dig = re.fullmatch(r"(?:午前|午後|ごぜん|ごご)?\s*(\d{1,2})\s*[:：]\s*(\d{2})\s*", clean)
+    if m_dig:
+        return int(m_dig.group(1)), int(m_dig.group(2))
+    m_ja = re.fullmatch(
+        r"(?:午前|午後|ごぜん|ごご)?\s*(十二|十一|十|九|八|七|六|五|四|三|二|一|\d{1,2})\s*(?:時|じ)\s*(半|はん|(?:三十|十五|四十五|十|二十|四十|五十|\d{1,2})\s*(?:分|ふん|ぷん))?\s*",
+        clean,
+    )
+    if not m_ja:
+        return None
+    h_raw = m_ja.group(1)
+    h = int(h_raw) if h_raw.isdigit() else KANJI_NUMS.get(h_raw, 12)
+    min_raw = (m_ja.group(2) or "").strip()
+    mins = 0
+    if min_raw in ("半", "はん"):
+        mins = 30
+    elif "四十五" in min_raw:
+        mins = 45
+    elif "三十" in min_raw:
+        mins = 30
+    elif "十五" in min_raw:
+        mins = 15
+    elif "二十" in min_raw:
+        mins = 20
+    elif "四十" in min_raw:
+        mins = 40
+    elif "五十" in min_raw:
+        mins = 50
+    elif "十" in min_raw:
+        mins = 10
+    elif re.search(r"\d+", min_raw):
+        mins = int(re.search(r"\d+", min_raw).group(0))
+    return h, mins
+
+
+def parse_pure_day(text: str) -> Optional[Tuple[str, str]]:
+    clean = text.strip()
+    if len(clean) > 14:
+        return None
+    for pattern, kanji in DAY_MAP:
+        if pattern in clean:
+            sub = "AM" if ("午前" in clean or "ごぜん" in clean) else (
+                "PM" if ("午後" in clean or "ごご" in clean) else ""
+            )
+            return kanji, sub
+    return None
+
+
+def draw_programmatic_clock_panel(hour: int, minute: int, size: Tuple[int, int] = (500, 370)) -> Image.Image:
+    w, h = size
+    img = Image.new("L", (w, h), 255)
+    draw = ImageDraw.Draw(img)
+    cx, cy = w // 2, h // 2 + 8
+    r = 132
+
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255, outline=20, width=5)
+    draw.ellipse([cx - r + 8, cy - r + 8, cx + r - 8, cy + r - 8], fill=255, outline=180, width=2)
+
+    for tick in range(12):
+        ang = math.radians(tick * 30 - 90)
+        inner = r - (22 if tick % 3 == 0 else 13)
+        x0 = cx + int(inner * math.cos(ang))
+        y0 = cy + int(inner * math.sin(ang))
+        x1 = cx + int((r - 5) * math.cos(ang))
+        y1 = cy + int((r - 5) * math.sin(ang))
+        draw.line([x0, y0, x1, y1], fill=20, width=5 if tick % 3 == 0 else 3)
+
+    f_num = load_font(26)
+    for num, dx, dy in [(12, -16, -r + 26), (3, r - 42, -14), (6, -8, r - 52), (9, -r + 26, -14)]:
+        draw.text((cx + dx, cy + dy), str(num), fill=20, font=f_num)
+
+    h_ang = math.radians(((hour % 12) + minute / 60.0) * 30 - 90)
+    m_ang = math.radians(minute * 6 - 90)
+    draw.line(
+        [cx, cy, cx + int(r * 0.50 * math.cos(h_ang)), cy + int(r * 0.50 * math.sin(h_ang))],
+        fill=20,
+        width=10,
+    )
+    draw.line(
+        [cx, cy, cx + int(r * 0.76 * math.cos(m_ang)), cy + int(r * 0.76 * math.sin(m_ang))],
+        fill=20,
+        width=6,
+    )
+    draw.ellipse([cx - 9, cy - 9, cx + 9, cy + 9], fill=20)
+    return img.convert("RGB")
+
+
+def draw_programmatic_calendar_panel(day_kanji: str, sub: str, size: Tuple[int, int] = (500, 370)) -> Image.Image:
+    w, h = size
+    img = Image.new("L", (w, h), 255)
+    draw = ImageDraw.Draw(img)
+    cw, ch = 220, 224
+    x0 = (w - cw) // 2
+    y0 = (h - ch) // 2 + 8
+
+    draw.rounded_rectangle([x0, y0 + 20, x0 + cw, y0 + ch], radius=14, fill=255, outline=20, width=5)
+    draw.rectangle([x0, y0 + 20, x0 + cw, y0 + 68], fill=215, outline=20, width=5)
+    for rx in (x0 + 44, x0 + cw - 62):
+        draw.rounded_rectangle([rx, y0, rx + 18, y0 + 36], radius=6, fill=255, outline=20, width=4)
+
+    f_day = load_font(96, jp=True)
+    bbox = draw.textbbox((0, 0), day_kanji, font=f_day)
+    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    draw.text((x0 + (cw - tw) // 2, y0 + 82 + (110 - th) // 2 - bbox[1]), day_kanji, fill=20, font=f_day)
+
+    if sub:
+        f_sub = load_font(24)
+        sb = draw.textbbox((0, 0), sub, font=f_sub)
+        sw = sb[2] - sb[0]
+        draw.text((x0 + (cw - sw) // 2, y0 + 30), sub, fill=20, font=f_sub)
+    return img.convert("RGB")
+
+
+def parse_json_from_llm(raw_text: Any) -> Optional[Dict[str, Any]]:
+    if isinstance(raw_text, dict):
+        return raw_text
+    if not isinstance(raw_text, str):
+        return None
+    text = raw_text.strip()
+    text = re.sub(r"^```(?:json)?\s*", "", text)
+    text = re.sub(r"\s*```$", "", text)
+    m = re.search(r"\{[\s\S]*\}", text)
+    if not m:
+        return None
+    try:
+        return json.loads(m.group(0))
+    except json.JSONDecodeError:
+        return None
+
+
+def cf_headers() -> Dict[str, str]:
+    return {
+        "Authorization": f"Bearer {CF_API_TOKEN}",
+        "Content-Type": "application/json",
+    }
+
+
+def plan_visual_brief_with_researcher_llm(
+    client: httpx.Client,
+    level: str,
+    exam_code: str,
+    q_no: int,
+    layout: str,
+    prompt_text: str,
+    transcript_ja: str,
+    options: List[str],
+) -> Dict[str, Any]:
+    """
+    Uses Llama 3.1 on Cloudflare Workers AI acting as a Senior JLPT
+    作題担当研究員 (Item-Writing Researcher) to author strictly accurate,
+    unambiguous, text-free English visual specs matched to the exact question.
+    """
+    url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/{CF_LLM_MODEL}"
+
+    if layout == "four_panel":
+        sys_prompt = (
+            "You are a Senior JLPT Item-Writing Researcher (作題担当研究員). "
+            "Your job is to design 4 ultra-clear, unambiguous, minimalist textbook line-art panels "
+            "for a JLPT listening question (Mondai 1 or 2). "
+            "RULES:\n"
+            "1. Output ONLY valid JSON with keys: {\"shared_anchor\": \"...\", \"panels\": [\"...\", \"...\", \"...\", \"...\"]}.\n"
+            "2. Keep 'shared_anchor' constant across all 4 panels (e.g., same generic person behind a desk, or same bare tabletop) so the examinee compares ONLY the differences tested in options 1-4.\n"
+            "3. Panel 1 MUST depict Option 1 accurately; Panel 2 -> Option 2; Panel 3 -> Option 3; Panel 4 -> Option 4.\n"
+            "4. Use concrete, visible physical objects, simple actions, or spatial positions (on top of, next to, left/right, size, quantity). Never use abstract words.\n"
+            "5. NEVER include written text, labels, kanji, numbers, price tags with digits, or speech bubbles inside any panel description.\n"
+            "6. Each panel description must be 12-28 English words describing a single flat 2D monochrome textbook diagram."
+        )
+        user_prompt = (
+            f"Level: {level} | Exam: {exam_code} | Q{q_no}\n"
+            f"Question Prompt: {prompt_text}\n"
+            f"Transcript Context: {transcript_ja[:600]}\n"
+            f"Option 1: {options[0] if len(options) > 0 else ''}\n"
+            f"Option 2: {options[1] if len(options) > 1 else ''}\n"
+            f"Option 3: {options[2] if len(options) > 2 else ''}\n"
+            f"Option 4: {options[3] if len(options) > 3 else ''}\n"
+            "Return ONLY the JSON object."
+        )
+    else:
+        sys_prompt = (
+            "You are a Senior JLPT Item-Writing Researcher (作題担当研究員). "
+            "Design ONE clear, minimalist textbook line-art scene for a JLPT Mondai 3 (Verbal Expressions / 発話表現) listening question. "
+            "RULES:\n"
+            "1. Output ONLY valid JSON with keys: {\"scene_prompt\": \"...\", \"speaker_side\": \"left\"|\"right\", \"speaker_posture\": \"standing\"|\"seated\"}.\n"
+            "2. Position the character who is ABOUT TO SPEAK clearly on either the LEFT side or RIGHT side of the frame, and set speaker_side accordingly.\n"
+            "3. Depict only 2 generic simplified Japanese figures (e.g., clerk and customer, teacher and student, two friends) and bare minimal context props (e.g., counter, desk, door, umbrella, bag).\n"
+            "4. Flat 2D eye-level framing showing full upper bodies and clear gesture/situation so the test-taker understands what must be said.\n"
+            "5. NEVER mention arrows, speech bubbles, text, signs, or borders in scene_prompt (the arrow will be composited separately)."
+        )
+        user_prompt = (
+            f"Level: {level} | Exam: {exam_code} | Q{q_no}\n"
+            f"Situation Prompt: {prompt_text}\n"
+            f"Transcript Context: {transcript_ja[:600]}\n"
+            f"Spoken Options (for context only, do NOT draw text): {', '.join(options)}\n"
+            "Return ONLY the JSON object."
+        )
+
+    for attempt in range(4):
+        resp = client.post(
+            url,
+            headers=cf_headers(),
+            json={
+                "messages": [
+                    {"role": "system", "content": sys_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                "max_tokens": 650,
+                "temperature": 0.15,
+            },
+            timeout=45.0,
+        )
+        if resp.status_code == 429:
+            raise CloudflareQuotaError(f"Cloudflare 429 rate/quota limit on LLM: {resp.text[:200]}")
+        if resp.status_code >= 500:
+            time.sleep(2.0 * (attempt + 1))
+            continue
+        resp.raise_for_status()
+        body = resp.json()
+        raw = body.get("result", {}).get("response", "")
+        parsed = parse_json_from_llm(raw)
+        if layout == "four_panel" and parsed and isinstance(parsed.get("panels"), list) and len(parsed["panels"]) >= 4:
+            return {
+                "shared_anchor": str(parsed.get("shared_anchor", "")).strip(),
+                "panels": [str(p).strip() for p in parsed["panels"][:4]],
+            }
+        if layout == "single_speaker_arrow" and parsed and parsed.get("scene_prompt"):
+            side = str(parsed.get("speaker_side", "left")).lower()
+            posture = str(parsed.get("speaker_posture", "standing")).lower()
+            return {
+                "scene_prompt": str(parsed["scene_prompt"]).strip(),
+                "speaker_side": "right" if "right" in side else "left",
+                "speaker_posture": "seated" if "seat" in posture else "standing",
+            }
+        time.sleep(1.0)
+
+    # Safe deterministic fallback if LLM JSON parsing fails
+    if layout == "four_panel":
+        return {
+            "shared_anchor": "plain desk surface in clean textbook view",
+            "panels": [f"simple everyday object or action representing choice {i+1}" for i in range(4)],
+        }
+    return {
+        "scene_prompt": "two generic Japanese people facing each other in a simple everyday setting, person on left gesturing politely",
+        "speaker_side": "left",
+        "speaker_posture": "standing",
+    }
+
+
+def is_valid_monochrome_render(img: Image.Image) -> bool:
+    gray = img.convert("L")
+    w, h = gray.size
+    hist = gray.histogram()
+    total = max(1, w * h)
+    dark_ratio = sum(hist[:50]) / total
+    bright_ratio = sum(hist[200:]) / total
+    if dark_ratio >= 0.35 or bright_ratio <= 0.45:
+        return False
+    # Reject top-cropped heads (heavy ink right along top edge)
+    top_strip = gray.crop((0, 0, w, max(1, int(h * 0.06))))
+    th = top_strip.histogram()
+    if sum(th[:120]) / max(1, sum(th)) > 0.18:
+        return False
+    return True
+
+
+def clean_to_jlpt_monochrome(img: Image.Image, target_size: Tuple[int, int]) -> Image.Image:
+    fitted = ImageOps.fit(img.convert("RGB"), target_size, method=Image.Resampling.LANCZOS)
+    gray = ImageOps.grayscale(fitted)
+    gray = ImageOps.autocontrast(gray, cutoff=(0, 3))
+    gray = ImageEnhance.Contrast(gray).enhance(1.18)
+    lut = [255 if v >= 230 else v for v in range(256)]
+    return gray.point(lut).convert("RGB")
+
+
+def generate_cf_image(
+    client: httpx.Client, prompt: str, seed: int, width: int, height: int
+) -> Image.Image:
+    clean_scene = re.sub(r"\s+", " ", str(prompt)).strip()[:280]
+    full_prompt = f"{clean_scene}. {STYLE_PREFIX}"
+
+    for model_name in (CF_IMG_PRIMARY, CF_IMG_FALLBACK):
+        url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/{model_name}"
+        if "flux" in model_name:
+            payload: Dict[str, Any] = {"prompt": full_prompt, "steps": 4}
+        else:
+            payload = {
+                "prompt": full_prompt,
+                "negative_prompt": (
+                    "color, 3d, photo, text, kanji, numbers, speech bubble, "
+                    "cross-hatching, dark background, split screen, border, cropped head, nsfw"
+                ),
+                "width": width,
+                "height": height,
+                "num_steps": 4,
+            }
+
+        for attempt in range(3):
+            resp = client.post(url, headers=cf_headers(), json=payload, timeout=90.0)
+            if resp.status_code == 429:
+                raise CloudflareQuotaError(f"Cloudflare 429 daily Neuron/rate limit: {resp.text[:200]}")
+            if resp.status_code == 402 or ("limit" in resp.text.lower() and resp.status_code >= 400):
+                raise CloudflareQuotaError(f"Cloudflare quota limit ({resp.status_code}): {resp.text[:200]}")
+            if resp.status_code >= 500:
+                time.sleep(2.5 * (attempt + 1))
+                continue
+            if resp.status_code >= 400:
+                # Handle Cloudflare NSFW false-positive (8007) cleanly with G-rated rephrase
+                if "8007" in resp.text or "NSFW" in resp.text:
+                    payload["prompt"] = (
+                        f"Two polite fully clothed Japanese people in a bright room, everyday task. {STYLE_PREFIX}"
+                    )
+                    continue
+                break
+
+            ctype = resp.headers.get("content-type", "")
+            img_bytes: Optional[bytes] = None
+            if "application/json" in ctype:
+                b64_str = resp.json().get("result", {}).get("image")
+                if b64_str:
+                    img_bytes = base64.b64decode(b64_str)
+            else:
+                img_bytes = resp.content
+
+            if img_bytes and len(img_bytes) > 1024:
+                img = Image.open(io.BytesIO(img_bytes))
+                if is_valid_monochrome_render(img):
+                    return img
+
+    raise RuntimeError("Failed to generate a valid monochrome JLPT illustration from Cloudflare Workers AI.")
+
+
+def compose_four_panel_sheet(panels: List[Image.Image]) -> Image.Image:
+    """
+    Composes 4 monochrome panels into an authentic 1040x780 JLPT 2x2 grid
+    with clean thin black panel borders and crisp top-left 1, 2, 3, 4 number boxes.
+    """
+    pw, ph = 490, 360
+    pad = 20
+    gap = 20
+    canvas_w = pad * 2 + pw * 2 + gap
+    canvas_h = pad * 2 + ph * 2 + gap
+
+    sheet = Image.new("RGB", (canvas_w, canvas_h), "#FFFFFF")
+    draw = ImageDraw.Draw(sheet)
+    f_num = load_font(36)
+
+    for idx in range(4):
+        col = idx % 2
+        row = idx // 2
+        x0 = pad + col * (pw + gap)
+        y0 = pad + row * (ph + gap)
+        x1 = x0 + pw
+        y1 = y0 + ph
+
+        panel_img = clean_to_jlpt_monochrome(panels[idx], (pw - 6, ph - 6))
+        sheet.paste(panel_img, (x0 + 3, y0 + 3))
+
+        # Uniform black panel border
+        draw.rectangle([x0, y0, x1, y1], outline="#111111", width=3)
+
+        # Official JLPT top-left white square badge with crisp bold numeral (1..4)
+        box_sz = 54
+        draw.rectangle([x0, y0, x0 + box_sz, y0 + box_sz], fill="#FFFFFF", outline="#111111", width=3)
+        num_str = str(idx + 1)
+        nb = draw.textbbox((0, 0), num_str, font=f_num)
+        nw, nh = nb[2] - nb[0], nb[3] - nb[1]
+        draw.text(
+            (x0 + (box_sz - nw) // 2 - nb[0], y0 + (box_sz - nh) // 2 - nb[1]),
+            num_str,
+            fill="#111111",
+            font=f_num,
+        )
+
+    return sheet
+
+
+def draw_bold_jlpt_arrow(
+    draw: ImageDraw.ImageDraw,
+    start: Tuple[int, int],
+    tip: Tuple[int, int],
+    shaft_width: int = 34,
+    head_len: int = 58,
+    head_half_w: int = 44,
+) -> None:
+    dx = tip[0] - start[0]
+    dy = tip[1] - start[1]
+    length = math.hypot(dx, dy)
+    if length < 10:
+        return
+    ux, uy = dx / length, dy / length
+    px, py = -uy, ux
+
+    base_x = tip[0] - ux * head_len
+    base_y = tip[1] - uy * head_len
+    hw = shaft_width / 2.0
+
+    poly = [
+        (start[0] + px * hw, start[1] + py * hw),
+        (base_x + px * hw, base_y + py * hw),
+        (base_x + px * head_half_w, base_y + py * head_half_w),
+        (tip[0], tip[1]),
+        (base_x - px * head_half_w, base_y - py * head_half_w),
+        (base_x - px * hw, base_y - py * hw),
+        (start[0] - px * hw, start[1] - py * hw),
+    ]
+
+    # Subtle white outer halo so the black arrow stands out cleanly over background lines
+    for ox, oy in [(-4, 0), (4, 0), (0, -4), (0, 4), (-3, -3), (3, 3), (-3, 3), (3, -3)]:
+        shifted = [(x + ox, y + oy) for x, y in poly]
+        draw.polygon(shifted, fill="#FFFFFF")
+    draw.polygon(poly, fill="#111111")
+
+
+def compose_single_speaker_sheet(
+    scene_img: Image.Image, speaker_side: str, speaker_posture: str
+) -> Image.Image:
+    """
+    Composes an official 960x640 Mondai 3 (Verbal Expressions) scene with a crisp
+    black outer frame and a bold solid-black JLPT arrow pointing at the active speaker.
+    """
+    canvas_w, canvas_h = 960, 640
+    pad = 24
+    inner_w = canvas_w - pad * 2 - 6
+    inner_h = canvas_h - pad * 2 - 6
+
+    sheet = Image.new("RGB", (canvas_w, canvas_h), "#FFFFFF")
+    cleaned = clean_to_jlpt_monochrome(scene_img, (inner_w, inner_h))
+    sheet.paste(cleaned, (pad + 3, pad + 3))
+
+    draw = ImageDraw.Draw(sheet)
+    draw.rectangle([pad, pad, canvas_w - pad, canvas_h - pad], outline="#111111", width=3)
+
+    tip_y = 250 if speaker_posture == "seated" else 185
+    if speaker_side == "right":
+        start = (canvas_w - 110, 95)
+        tip = (canvas_w - 250, tip_y)
+    else:
+        start = (110, 95)
+        tip = (250, tip_y)
+
+    draw_bold_jlpt_arrow(draw, start, tip)
+    return sheet
+
+
+def parse_set_filter(raw: Optional[str]) -> Optional[Set[int]]:
+    if not raw or raw.strip().lower() == "all":
+        return None
+    nums: Set[int] = set()
+    for part in raw.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if "-" in part:
+            a, b = part.split("-", 1)
+            nums.update(range(int(a), int(b) + 1))
+        else:
+            nums.add(int(part))
+    return nums
+
+
+def load_checkpoint() -> Dict[str, Any]:
+    if CHECKPOINT_PATH.exists():
+        try:
+            return json.loads(CHECKPOINT_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+    return {}
+
+
+def save_checkpoint(data: Dict[str, Any]) -> None:
+    CHECKPOINT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    CHECKPOINT_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def fetch_live_listening_targets(
+    sb: Client,
+    level_filter: str,
+    set_filter: Optional[Set[int]],
+    include_placeholders: bool,
+) -> List[Dict[str, Any]]:
+    q = sb.table("exams").select("id, exam_code, level, test_number, is_published").order("level").order("test_number")
+    if level_filter.upper() != "ALL":
+        q = q.eq("level", level_filter.upper())
+    exams = q.limit(200).execute().data or []
+
+    targets: List[Dict[str, Any]] = []
+    for ex in exams:
+        tnum = int(ex["test_number"])
+        if set_filter is not None and tnum not in set_filter:
+            continue
+
+        secs = (
+            sb.table("exam_sections")
+            .select("id")
+            .eq("exam_id", ex["id"])
+            .eq("section_code", "LISTENING")
+            .limit(5)
+            .execute()
+            .data
+            or []
+        )
+        if not secs:
+            continue
+
+        mgs = (
+            sb.table("mondai_groups")
+            .select("id, mondai_number, question_type, instruction_ja")
+            .eq("section_id", secs[0]["id"])
+            .order("mondai_number")
+            .limit(20)
+            .execute()
+            .data
+            or []
+        )
+
+        exam_questions: List[Dict[str, Any]] = []
+        has_curated_audio = False
+        for mg in mgs:
+            qs = (
+                sb.table("questions")
+                .select("id, question_number, prompt_html, options, image_url, audio_url, transcript_ja")
+                .eq("mondai_group_id", mg["id"])
+                .order("question_number")
+                .limit(100)
+                .execute()
+                .data
+                or []
+            )
+            for row in qs:
+                a_url = row.get("audio_url") or ""
+                if any(tag in a_url for tag in ("_v7.mp3", "_v8.mp3", "_studio", "listening_q")):
+                    has_curated_audio = True
+                row["_mondai_number"] = int(mg["mondai_number"])
+                row["_question_type"] = mg.get("question_type") or ""
+                row["_instruction_ja"] = mg.get("instruction_ja") or ""
+                exam_questions.append(row)
+
+        if not exam_questions:
+            continue
+        is_curated_set = has_curated_audio or len(exam_questions) >= 24
+        if not include_placeholders and not is_curated_set and set_filter is None:
+            continue
+
+        targets.append(
+            {
+                "exam": ex,
+                "has_curated_audio": is_curated_set,
+                "questions": exam_questions,
+            }
+        )
+    return targets
+
+
+def run_audit(sb: Client, level_filter: str) -> None:
+    targets = fetch_live_listening_targets(sb, level_filter, None, include_placeholders=True)
+    print("\n=== LIVE SUPABASE LISTENING IMAGE AUDIT ===")
+    for item in targets:
+        ex = item["exam"]
+        qs = item["questions"]
+        visual_needed = 0
+        audio_only = 0
+        v11_synced = 0
+        legacy_img = 0
+        for q in qs:
+            opts = extract_option_texts(q.get("options"))
+            layout = classify_mondai_layout(
+                q["_mondai_number"], q["_question_type"], q["_instruction_ja"], len(opts)
+            )
+            cur = q.get("image_url") or ""
+            if layout == "none":
+                audio_only += 1
+            else:
+                visual_needed += 1
+                if "_v11_" in cur:
+                    v11_synced += 1
+                elif cur:
+                    legacy_img += 1
+        tag = "CURATED" if item["has_curated_audio"] else "PLACEHOLDER"
+        print(
+            f"  {ex['exam_code']:<16} [{tag:<11}] | Total:{len(qs):2d} | "
+            f"Visual:{visual_needed:2d} (v11:{v11_synced:2d}, legacy:{legacy_img:2d}) | Audio-only:{audio_only:2d}"
+        )
+
+
+def upload_png(sb: Client, data: bytes, storage_path: str) -> None:
+    clean = storage_path.lstrip("/")
+    for attempt in range(5):
+        try:
+            sb.storage.from_(BUCKET_NAME).upload(
+                path=clean,
+                file=data,
+                file_options={"content-type": "image/png", "upsert": "true"},
+            )
+            return
+        except Exception:
+            if attempt == 4:
+                raise
+            time.sleep(2.0 * (attempt + 1))
+
+
+def update_question_image_url(sb: Client, q_id: str, image_url: Optional[str]) -> None:
+    for attempt in range(5):
+        try:
+            sb.table("questions").update({"image_url": image_url}).eq("id", q_id).execute()
+            return
+        except Exception:
+            if attempt == 4:
+                raise
+            time.sleep(1.5 * (attempt + 1))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Regenerate JLPT Listening visuals (v11) directly from Supabase.")
+    parser.add_argument("--level", default="ALL", help="Target level: N5, N4, N3, N2, N1, or ALL")
+    parser.add_argument("--sets", default=None, help="Set numbers, e.g. '1-2', '1-20', or '1,3,5'")
+    parser.add_argument("--audit", action="store_true", help="Inspect live Supabase listening image status only")
+    parser.add_argument("--dry-run", action="store_true", help="Plan visual briefs via Researcher LLM without generating/uploading images")
+    parser.add_argument("--force", action="store_true", help="Regenerate even if already synced as v11")
+    parser.add_argument("--include-placeholders", action="store_true", help="Include legacy placeholder exams without _v7.mp3 audio")
+    parser.add_argument("--limit", type=int, default=0, help="Stop after processing N visual questions (useful for testing)")
+    args = parser.parse_args()
+
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        sys.exit("ERROR: Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local")
+
+    sb = create_client(SUPABASE_URL, SUPABASE_KEY)
+
+    if args.audit:
+        run_audit(sb, args.level)
+        return
+
+    if not CF_ACCOUNT_ID or not CF_API_TOKEN:
+        sys.exit("ERROR: Missing CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN in .env.local")
+
+    set_filter = parse_set_filter(args.sets)
+    targets = fetch_live_listening_targets(sb, args.level, set_filter, args.include_placeholders)
+    if not targets:
+        print("No matching listening exams found in Supabase.")
+        return
+
+    checkpoint = load_checkpoint()
+    processed_visuals = 0
+    cleared_audio_only = 0
+
+    with httpx.Client() as http_client:
+        try:
+            for item in targets:
+                ex = item["exam"]
+                code = ex["exam_code"]
+                lvl = ex["level"].lower()
+                tnum = int(ex["test_number"])
+                folder = f"jlpt/{lvl}/mock{tnum:02d}"
+                print(f"\n=== {code} ({len(item['questions'])} listening items) ===")
+
+                for seq_idx, q in enumerate(item["questions"], start=1):
+                    q_id = q["id"]
+                    prompt_text = strip_html(q.get("prompt_html") or "")
+                    transcript_ja = (q.get("transcript_ja") or "").strip()
+                    opt_texts = extract_option_texts(q.get("options"))
+                    layout = classify_mondai_layout(
+                        q["_mondai_number"], q["_question_type"], q["_instruction_ja"], len(opt_texts)
+                    )
+
+                    if layout == "none":
+                        if not args.dry_run and q.get("image_url") is not None:
+                            update_question_image_url(sb, q_id, None)
+                            cleared_audio_only += 1
+                        continue
+
+                    h8 = compute_content_hash(q.get("prompt_html") or "", q.get("options"), transcript_ja)
+                    storage_path = f"{folder}/listening_q{seq_idx}_v11_{h8}.png"
+                    local_png = CACHE_ROOT / storage_path
+
+                    if not args.force and not args.dry_run:
+                        if q.get("image_url") == storage_path and checkpoint.get(q_id) == storage_path:
+                            continue
+                        if local_png.exists() and local_png.stat().st_size > 2048:
+                            upload_png(sb, local_png.read_bytes(), storage_path)
+                            update_question_image_url(sb, q_id, storage_path)
+                            checkpoint[q_id] = storage_path
+                            save_checkpoint(checkpoint)
+                            print(f"  [CACHED->SYNCED] {code} Q{seq_idx:02d} -> {storage_path}")
+                            continue
+
+                    # Check programmatic exact clock/calendar shortcuts for Mondai 1 & 2
+                    sheet_img: Optional[Image.Image] = None
+                    if layout == "four_panel" and len(opt_texts) == 4:
+                        clocks = [parse_pure_clock_time(o) for o in opt_texts]
+                        days = [parse_pure_day(o) for o in opt_texts]
+                        if all(c is not None for c in clocks):
+                            print(f"  [CLOCK-EXACT] {code} Q{seq_idx:02d}: {opt_texts}")
+                            if not args.dry_run:
+                                panels = [draw_programmatic_clock_panel(c[0], c[1]) for c in clocks if c]
+                                sheet_img = compose_four_panel_sheet(panels)
+                        elif all(d is not None for d in days):
+                            print(f"  [CALENDAR-EXACT] {code} Q{seq_idx:02d}: {opt_texts}")
+                            if not args.dry_run:
+                                panels = [draw_programmatic_calendar_panel(d[0], d[1]) for d in days if d]
+                                sheet_img = compose_four_panel_sheet(panels)
+
+                    if sheet_img is None:
+                        brief = plan_visual_brief_with_researcher_llm(
+                            http_client, ex["level"], code, seq_idx, layout, prompt_text, transcript_ja, opt_texts
+                        )
+                        if args.dry_run:
+                            print(f"  [DRY-RUN {layout}] {code} Q{seq_idx:02d} | Prompt: {prompt_text}")
+                            print(f"    Options: {opt_texts}")
+                            print(f"    Brief  : {json.dumps(brief, ensure_ascii=False)}")
+                        else:
+                            base_seed = int(h8, 16) % 2_000_000_000
+                            if layout == "four_panel":
+                                anchor = brief.get("shared_anchor", "")
+                                panels: List[Image.Image] = []
+                                for p_i, p_desc in enumerate(brief["panels"]):
+                                    combined = f"{anchor}. {p_desc}" if anchor else p_desc
+                                    panels.append(generate_cf_image(http_client, combined, base_seed, 512, 384))
+                                    time.sleep(0.35)
+                                sheet_img = compose_four_panel_sheet(panels)
+                            else:
+                                scene = generate_cf_image(http_client, brief["scene_prompt"], base_seed, 768, 512)
+                                sheet_img = compose_single_speaker_sheet(
+                                    scene, brief["speaker_side"], brief["speaker_posture"]
+                                )
+
+                    if not args.dry_run and sheet_img is not None:
+                        local_png.parent.mkdir(parents=True, exist_ok=True)
+                        sheet_img.save(local_png, format="PNG", optimize=True)
+                        upload_png(sb, local_png.read_bytes(), storage_path)
+                        update_question_image_url(sb, q_id, storage_path)
+                        checkpoint[q_id] = storage_path
+                        save_checkpoint(checkpoint)
+                        print(f"  [SYNCED {layout}] {code} Q{seq_idx:02d} -> {storage_path}")
+
+                    processed_visuals += 1
+                    if args.limit > 0 and processed_visuals >= args.limit:
+                        print(f"\nReached --limit {args.limit}. Stopping cleanly.")
+                        return
+
+        except CloudflareQuotaError as exc:
+            save_checkpoint(checkpoint)
+            print(f"\n[PAUSED - QUOTA] {exc}")
+            print("Progress saved to data/listening_img_v11_checkpoint.json. Re-run the exact same command tomorrow to resume automatically.")
+            return
+
+    print(
+        f"\nDONE: Processed {processed_visuals} visual sheet(s) | Cleared {cleared_audio_only} audio-only Mondai 4 row(s)."
+    )
+
+
+if __name__ == "__main__":
+    main()
