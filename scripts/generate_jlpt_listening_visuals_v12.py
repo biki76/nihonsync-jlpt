@@ -1862,7 +1862,7 @@ def main() -> None:
                                     core = strip_time_and_size_words(p_desc) if has_inset else p_desc
                                     if arch == "still_life":
                                         ai_prompt = (
-                                            f"Isolated close-up still-life diagram of {core} resting side by side "
+                                            f"Isolated close-up still-life diagram of {core} centered clearly "
                                             f"on a bare empty tabletop"
                                         )
                                     else:
