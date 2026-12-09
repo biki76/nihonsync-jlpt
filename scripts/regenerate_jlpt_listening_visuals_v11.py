@@ -45,7 +45,11 @@ SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
 CF_ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
 CF_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
 
-CF_LLM_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+CF_LLM_MODELS = [
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "@cf/google/gemma-3-12b-it",
+    "@cf/meta/llama-3.1-8b-instruct",
+]
 CF_IMG_PRIMARY = "@cf/black-forest-labs/flux-1-schnell"
 CF_IMG_FALLBACK = "@cf/bytedance/stable-diffusion-xl-lightning"
 
@@ -322,29 +326,30 @@ def plan_visual_brief_with_researcher_llm(
     options: List[str],
 ) -> Dict[str, Any]:
     """
-    Uses Llama 3.1 on Cloudflare Workers AI acting as a Senior JLPT
-    作題担当研究員 (Item-Writing Researcher) to author strictly accurate,
-    unambiguous, text-free English visual specs matched to the exact question.
+    Uses Cloudflare Workers AI Llama 3.3 70B (with Gemma 3 12B fallback) acting as
+    a Senior JLPT 作題担当研究員 (Item-Writing Researcher). Translates every Japanese
+    option literally before authoring self-contained, unambiguous textbook diagram prompts.
     """
-    url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/{CF_LLM_MODEL}"
-
     if layout == "four_panel":
         sys_prompt = (
             "You are a Senior JLPT Item-Writing Researcher (作題担当研究員). "
-            "Your job is to design 4 ultra-clear, unambiguous, minimalist textbook line-art panels "
-            "for a JLPT listening question (Mondai 1 or 2). "
-            "RULES:\n"
-            "1. Output ONLY valid JSON with keys: {\"shared_anchor\": \"...\", \"panels\": [\"...\", \"...\", \"...\", \"...\"]}.\n"
-            "2. Keep 'shared_anchor' constant across all 4 panels (e.g., same generic person behind a desk, or same bare tabletop) so the examinee compares ONLY the differences tested in options 1-4.\n"
-            "3. Panel 1 MUST depict Option 1 accurately; Panel 2 -> Option 2; Panel 3 -> Option 3; Panel 4 -> Option 4.\n"
-            "4. Use concrete, visible physical objects, simple actions, or spatial positions (on top of, next to, left/right, size, quantity). Never use abstract words.\n"
-            "5. NEVER include written text, labels, kanji, numbers, price tags with digits, or speech bubbles inside any panel description.\n"
-            "6. Each panel description must be 12-28 English words describing a single flat 2D monochrome textbook diagram."
+            "Translate the 4 Japanese options accurately into literal English first, then write "
+            "4 ultra-clear, self-contained English diagram prompts for a 4-panel JLPT listening sheet.\n"
+            "STRICT RULES:\n"
+            "1. Output ONLY valid JSON: "
+            '{"translations": ["eng 1", "eng 2", "eng 3", "eng 4"], "panels": ["scene 1", "scene 2", "scene 3", "scene 4"]}.\n'
+            "2. Every translation MUST be 100% faithful to the Japanese kana/kanji (e.g., えんぴつ=wooden pencil, "
+            "けしゴム=rubber eraser, さとう=bag/bowl of sugar, のみものをかう=buying bottled drinks, おさらをあらう=washing dishes at a sink).\n"
+            "3. Panel i MUST literally and unambiguously depict Option i — never substitute similar objects.\n"
+            "4. OBJECT COMPARISON (items/food/clothes): Use the same clean bare tabletop or simple desk across all 4 panels, changing ONLY the exact items.\n"
+            "5. ACTION/PLACE COMPARISON (verbs/chores/locations): Depict the same generic Japanese person performing each exact action with only its bare essential prop (e.g., kitchen sink for washing dishes, broom for sweeping, chairs for lining up, store counter/vending machine for buying drinks).\n"
+            "6. Keep each panel description 12-22 concrete English words, flat 2D eye-level textbook line art, sparse white background.\n"
+            "7. NEVER include written text, kanji, numbers, price tags, or speech bubbles."
         )
         user_prompt = (
             f"Level: {level} | Exam: {exam_code} | Q{q_no}\n"
-            f"Question Prompt: {prompt_text}\n"
-            f"Transcript Context: {transcript_ja[:600]}\n"
+            f"Question: {prompt_text}\n"
+            f"Dialogue Context: {transcript_ja[:650]}\n"
             f"Option 1: {options[0] if len(options) > 0 else ''}\n"
             f"Option 2: {options[1] if len(options) > 1 else ''}\n"
             f"Option 3: {options[2] if len(options) > 2 else ''}\n"
@@ -354,67 +359,76 @@ def plan_visual_brief_with_researcher_llm(
     else:
         sys_prompt = (
             "You are a Senior JLPT Item-Writing Researcher (作題担当研究員). "
-            "Design ONE clear, minimalist textbook line-art scene for a JLPT Mondai 3 (Verbal Expressions / 発話表現) listening question. "
-            "RULES:\n"
-            "1. Output ONLY valid JSON with keys: {\"scene_prompt\": \"...\", \"speaker_side\": \"left\"|\"right\", \"speaker_posture\": \"standing\"|\"seated\"}.\n"
-            "2. Position the character who is ABOUT TO SPEAK clearly on either the LEFT side or RIGHT side of the frame, and set speaker_side accordingly.\n"
-            "3. Depict only 2 generic simplified Japanese figures (e.g., clerk and customer, teacher and student, two friends) and bare minimal context props (e.g., counter, desk, door, umbrella, bag).\n"
-            "4. Flat 2D eye-level framing showing full upper bodies and clear gesture/situation so the test-taker understands what must be said.\n"
-            "5. NEVER mention arrows, speech bubbles, text, signs, or borders in scene_prompt (the arrow will be composited separately)."
+            "Design ONE clear, minimalist textbook line-art scene for a JLPT Mondai 3 (Verbal Expressions / 発話表現) listening question.\n"
+            "STRICT RULES:\n"
+            "1. Output ONLY valid JSON: "
+            '{"situation_en": "...", "scene_prompt": "...", "speaker_side": "left"|"right", "speaker_posture": "standing"|"seated"}.\n'
+            "2. Depict the EXACT moment the speaker is about to speak (e.g., bowing goodbye at a home doorway, leaving an office while a colleague sits at a desk, raising a hand in class, asking a shop clerk).\n"
+            "3. Place the active speaker clearly on either the LEFT or RIGHT side and match speaker_side + speaker_posture accurately.\n"
+            "4. Include only 2 generic simplified Japanese figures (full heads and upper bodies visible) and bare minimal context props.\n"
+            "5. NEVER mention arrows, speech bubbles, text, labels, whiteboards (unless classroom), or borders in scene_prompt."
         )
         user_prompt = (
             f"Level: {level} | Exam: {exam_code} | Q{q_no}\n"
-            f"Situation Prompt: {prompt_text}\n"
-            f"Transcript Context: {transcript_ja[:600]}\n"
-            f"Spoken Options (for context only, do NOT draw text): {', '.join(options)}\n"
+            f"Situation: {prompt_text}\n"
+            f"Dialogue Context: {transcript_ja[:650]}\n"
+            f"Spoken Choices (context only, do NOT draw text): {', '.join(options)}\n"
             "Return ONLY the JSON object."
         )
 
-    for attempt in range(4):
-        resp = client.post(
-            url,
-            headers=cf_headers(),
-            json={
-                "messages": [
-                    {"role": "system", "content": sys_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                "max_tokens": 650,
-                "temperature": 0.15,
-            },
-            timeout=45.0,
-        )
-        if resp.status_code == 429:
-            raise CloudflareQuotaError(f"Cloudflare 429 rate/quota limit on LLM: {resp.text[:200]}")
-        if resp.status_code >= 500:
-            time.sleep(2.0 * (attempt + 1))
-            continue
-        resp.raise_for_status()
-        body = resp.json()
-        raw = body.get("result", {}).get("response", "")
-        parsed = parse_json_from_llm(raw)
-        if layout == "four_panel" and parsed and isinstance(parsed.get("panels"), list) and len(parsed["panels"]) >= 4:
-            return {
-                "shared_anchor": str(parsed.get("shared_anchor", "")).strip(),
-                "panels": [str(p).strip() for p in parsed["panels"][:4]],
-            }
-        if layout == "single_speaker_arrow" and parsed and parsed.get("scene_prompt"):
-            side = str(parsed.get("speaker_side", "left")).lower()
-            posture = str(parsed.get("speaker_posture", "standing")).lower()
-            return {
-                "scene_prompt": str(parsed["scene_prompt"]).strip(),
-                "speaker_side": "right" if "right" in side else "left",
-                "speaker_posture": "seated" if "seat" in posture else "standing",
-            }
-        time.sleep(1.0)
+    for model_id in CF_LLM_MODELS:
+        url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/{model_id}"
+        for attempt in range(2):
+            resp = client.post(
+                url,
+                headers=cf_headers(),
+                json={
+                    "messages": [
+                        {"role": "system", "content": sys_prompt},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                    "max_tokens": 700,
+                    "temperature": 0.1,
+                },
+                timeout=60.0,
+            )
+            if resp.status_code == 429:
+                raise CloudflareQuotaError(f"Cloudflare 429 rate/quota limit on LLM ({model_id}): {resp.text[:200]}")
+            if resp.status_code >= 500:
+                time.sleep(2.0 * (attempt + 1))
+                continue
+            if resp.status_code >= 400:
+                break
+            body = resp.json()
+            raw = body.get("result", {}).get("response", "")
+            parsed = parse_json_from_llm(raw)
+            if layout == "four_panel" and parsed and isinstance(parsed.get("panels"), list) and len(parsed["panels"]) >= 4:
+                return {
+                    "model": model_id,
+                    "translations": [str(t).strip() for t in (parsed.get("translations") or [])[:4]],
+                    "panels": [str(p).strip() for p in parsed["panels"][:4]],
+                }
+            if layout == "single_speaker_arrow" and parsed and parsed.get("scene_prompt"):
+                side = str(parsed.get("speaker_side", "left")).lower()
+                posture = str(parsed.get("speaker_posture", "standing")).lower()
+                return {
+                    "model": model_id,
+                    "situation_en": str(parsed.get("situation_en", "")).strip(),
+                    "scene_prompt": str(parsed["scene_prompt"]).strip(),
+                    "speaker_side": "right" if "right" in side else "left",
+                    "speaker_posture": "seated" if "seat" in posture else "standing",
+                }
+            time.sleep(1.0)
 
-    # Safe deterministic fallback if LLM JSON parsing fails
     if layout == "four_panel":
         return {
-            "shared_anchor": "plain desk surface in clean textbook view",
+            "model": "fallback",
+            "translations": options[:4],
             "panels": [f"simple everyday object or action representing choice {i+1}" for i in range(4)],
         }
     return {
+        "model": "fallback",
+        "situation_en": prompt_text,
         "scene_prompt": "two generic Japanese people facing each other in a simple everyday setting, person on left gesturing politely",
         "speaker_side": "left",
         "speaker_posture": "standing",
@@ -788,10 +802,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Regenerate JLPT Listening visuals (v11) directly from Supabase.")
     parser.add_argument("--level", default="ALL", help="Target level: N5, N4, N3, N2, N1, or ALL")
     parser.add_argument("--sets", default=None, help="Set numbers, e.g. '1-2', '1-20', or '1,3,5'")
+    parser.add_argument("--questions", default=None, help="Listening question sequence numbers, e.g. '1,2,3,4,13,14'")
     parser.add_argument("--audit", action="store_true", help="Inspect live Supabase listening image status only")
     parser.add_argument("--dry-run", action="store_true", help="Plan visual briefs via Researcher LLM without generating/uploading images")
     parser.add_argument("--force", action="store_true", help="Regenerate even if already synced as v11")
-    parser.add_argument("--include-placeholders", action="store_true", help="Include legacy placeholder exams without _v7.mp3 audio")
+    parser.add_argument("--include-placeholders", action="store_true", help="Include legacy placeholder exams without curated audio")
     parser.add_argument("--limit", type=int, default=0, help="Stop after processing N visual questions (useful for testing)")
     args = parser.parse_args()
 
@@ -808,6 +823,7 @@ def main() -> None:
         sys.exit("ERROR: Missing CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN in .env.local")
 
     set_filter = parse_set_filter(args.sets)
+    q_filter = parse_set_filter(args.questions)
     targets = fetch_live_listening_targets(sb, args.level, set_filter, args.include_placeholders)
     if not targets:
         print("No matching listening exams found in Supabase.")
@@ -828,6 +844,9 @@ def main() -> None:
                 print(f"\n=== {code} ({len(item['questions'])} listening items) ===")
 
                 for seq_idx, q in enumerate(item["questions"], start=1):
+                    if q_filter is not None and seq_idx not in q_filter:
+                        continue
+
                     q_id = q["id"]
                     prompt_text = strip_html(q.get("prompt_html") or "")
                     transcript_ja = (q.get("transcript_ja") or "").strip()
@@ -857,38 +876,46 @@ def main() -> None:
                             print(f"  [CACHED->SYNCED] {code} Q{seq_idx:02d} -> {storage_path}")
                             continue
 
-                    # Check programmatic exact clock/calendar shortcuts for Mondai 1 & 2
                     sheet_img: Optional[Image.Image] = None
+                    handled_programmatically = False
+
                     if layout == "four_panel" and len(opt_texts) == 4:
                         clocks = [parse_pure_clock_time(o) for o in opt_texts]
                         days = [parse_pure_day(o) for o in opt_texts]
                         if all(c is not None for c in clocks):
-                            print(f"  [CLOCK-EXACT] {code} Q{seq_idx:02d}: {opt_texts}")
+                            handled_programmatically = True
+                            print(f"  [CLOCK-EXACT] {code} Q{seq_idx:02d}: {opt_texts} -> programmatic Pillow clocks")
                             if not args.dry_run:
                                 panels = [draw_programmatic_clock_panel(c[0], c[1]) for c in clocks if c]
                                 sheet_img = compose_four_panel_sheet(panels)
                         elif all(d is not None for d in days):
-                            print(f"  [CALENDAR-EXACT] {code} Q{seq_idx:02d}: {opt_texts}")
+                            handled_programmatically = True
+                            print(f"  [CALENDAR-EXACT] {code} Q{seq_idx:02d}: {opt_texts} -> programmatic Pillow calendars")
                             if not args.dry_run:
                                 panels = [draw_programmatic_calendar_panel(d[0], d[1]) for d in days if d]
                                 sheet_img = compose_four_panel_sheet(panels)
 
-                    if sheet_img is None:
+                    if not handled_programmatically:
                         brief = plan_visual_brief_with_researcher_llm(
                             http_client, ex["level"], code, seq_idx, layout, prompt_text, transcript_ja, opt_texts
                         )
                         if args.dry_run:
-                            print(f"  [DRY-RUN {layout}] {code} Q{seq_idx:02d} | Prompt: {prompt_text}")
+                            print(f"  [DRY-RUN {layout}] {code} Q{seq_idx:02d} ({brief.get('model')}) | {prompt_text}")
                             print(f"    Options: {opt_texts}")
-                            print(f"    Brief  : {json.dumps(brief, ensure_ascii=False)}")
+                            if layout == "four_panel":
+                                print(f"    Trans  : {brief.get('translations')}")
+                                for i, pd in enumerate(brief["panels"], 1):
+                                    print(f"      P{i}: {pd}")
+                            else:
+                                print(f"    Sit_EN : {brief.get('situation_en')}")
+                                print(f"    Scene  : {brief.get('scene_prompt')}")
+                                print(f"    Arrow  : side={brief.get('speaker_side')}, posture={brief.get('speaker_posture')}")
                         else:
                             base_seed = int(h8, 16) % 2_000_000_000
                             if layout == "four_panel":
-                                anchor = brief.get("shared_anchor", "")
-                                panels: List[Image.Image] = []
-                                for p_i, p_desc in enumerate(brief["panels"]):
-                                    combined = f"{anchor}. {p_desc}" if anchor else p_desc
-                                    panels.append(generate_cf_image(http_client, combined, base_seed, 512, 384))
+                                panels = []
+                                for p_desc in brief["panels"]:
+                                    panels.append(generate_cf_image(http_client, p_desc, base_seed, 512, 384))
                                     time.sleep(0.35)
                                 sheet_img = compose_four_panel_sheet(panels)
                             else:
