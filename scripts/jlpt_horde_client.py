@@ -17,7 +17,7 @@ import httpx
 from PIL import Image, ImageStat
 
 BANNED_MODEL_TERMS: Tuple[str, ...] = (
-    "anime", "anima", "waifu", "hentai", "nsfw", "pony", "furry", "yiff", "nud",
+    "anime", "anima", "abyss", "orangemix", "waifu", "hentai", "nsfw", "pony", "furry", "yiff", "nud",
     "erot", "chibi", "anything", "counterfeit", "meina", "pastel", "illustrious",
     "noob", "realism", "realistic", "photo", "inkpunk", "cyber", "dark", "epic",
     "3d", "pixel", "moss", "cinema", "film", "juggernaut", "icbinp", "absolute",
@@ -33,7 +33,7 @@ PREFERRED_MODEL_TERMS: Tuple[str, ...] = (
 class HordeConfig:
     api_key: str
     base_url: str = "https://aihorde.net/api/v2"
-    client_agent: str = "NihonSync:v12.6:python"
+    client_agent: str = "NihonSync:v12.7:python"
 
 
 @dataclass(frozen=True)
@@ -179,6 +179,8 @@ def submit_horde_image_job(
         "nsfw": False,
         "censor_nsfw": True,
         "trusted_workers": False,
+        "slow_workers": True,
+        "extra_slow_workers": True,
         "r2": True,
         "shared": False,
     }
@@ -246,7 +248,7 @@ def poll_horde_job(
             sys.stdout.write("\r" + " " * 46 + "\r")
             sys.stdout.flush()
             return False, "worker_faulted"
-        if allow_early_abort and (time.time() - started > 60.0) and not data.get("processing") and qpos > 40 and wait_s > 600:
+        if allow_early_abort and (time.time() - started > 25.0) and not data.get("processing") and wait_s > 900:
             cancel_horde_job(client, cfg, job_id)
             sys.stdout.write("\r" + " " * 46 + "\r")
             sys.stdout.flush()

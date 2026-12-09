@@ -1216,7 +1216,7 @@ def render_ai_panel(
             "seed": seed,
         }
     else:
-        payload = {"prompt": full_prompt, "steps": 6}
+        payload = {"prompt": full_prompt, "steps": 4}
 
     fallback_img: Optional[Image.Image] = None
     for attempt in range(3):
@@ -1599,6 +1599,7 @@ def main() -> None:
     parser.add_argument("--questions", default=None, help="Listening question sequence numbers, e.g. '1,4,7,13'")
     parser.add_argument("--engine", choices=["flux", "phoenix"], default="flux", help="Image engine (default: flux free-tier)")
     parser.add_argument("--skip-vision-qa", action="store_true", help="Skip Llama 3.2 Vision QA gate")
+    parser.add_argument("--vision-qa-all", action="store_true", help="Run Vision QA on 4-panel grids too (default: Mondai 3 arrows only)")
     parser.add_argument("--programmatic-only", action="store_true", help="Sync ONLY deterministic Pillow diagrams (0 AI cost) across target sets")
     parser.add_argument("--horde-only", action="store_true", help="Use AI Horde directly without touching Cloudflare")
     parser.add_argument("--cf-only", action="store_true", help="Stop cleanly with exit code 2 on Cloudflare 429 instead of failing over to AI Horde")
@@ -1793,7 +1794,7 @@ def main() -> None:
                                         seed=base_seed,
                                         width=768,
                                         height=576,
-                                        use_vision_qa=use_vision_qa,
+                                        use_vision_qa=(use_vision_qa and args.vision_qa_all),
                                     )
                                     norm_p = normalize_to_jlpt_diagram(raw_p, (484, 354))
                                     panels.append(stamp_optional_corner_insets(norm_p, opt_txt) if has_inset else norm_p)
