@@ -1,15 +1,15 @@
 import React from 'react';
-import { useColorScheme } from 'react-native';
 import { Tabs } from 'expo-router';
 import { FloatingTabBar } from '@/components/FloatingTabBar';
+import { usePreferences } from '@/context/PreferencesContext';
 
 export default function TabsLayout() {
-  const mode = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const { themeMode } = usePreferences();
 
   return (
     <Tabs
       screenOptions={{ headerShown: false }}
-      tabBar={(props) => <FloatingTabBar {...props} mode={mode} />}
+      tabBar={(props) => <FloatingTabBar {...props} mode={themeMode} />}
     >
       <Tabs.Screen name="index" options={{ title: 'Exams' }} />
       <Tabs.Screen name="history" options={{ title: 'History' }} />
