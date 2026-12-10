@@ -23,6 +23,59 @@ export interface ExamRecord {
   is_published: boolean;
 }
 
+export interface ExamSection {
+  id: string;
+  exam_id: string;
+  section_number: number;
+  section_code: string;
+  scoring_category: string;
+  section_title_ja: string;
+  section_title_en: string;
+  time_limit_minutes: number;
+}
+
+export interface MondaiGroup {
+  id: string;
+  section_id: string;
+  mondai_number: number;
+  question_type: string;
+  instruction_ja: string;
+  passage_html: string | null;
+}
+
+export interface QuestionOption {
+  index: number;
+  text: string;
+}
+
+export interface PublicQuestion {
+  id: string;
+  mondai_group_id: string;
+  question_number: number;
+  prompt_html: string;
+  options: QuestionOption[];
+  points: number;
+  audio_url: string | null;
+  image_url: string | null;
+}
+
+export interface ReviewQuestionRow {
+  question_id: string;
+  mondai_group_id: string;
+  question_number: number;
+  prompt_html: string;
+  options: QuestionOption[];
+  correct_option: number;
+  correct_sequence: number[] | null;
+  audio_url: string | null;
+  image_url: string | null;
+  transcript_ja: string | null;
+  explanation: Record<string, string> | null;
+  selected_option: number | null;
+  is_flagged: boolean;
+  is_correct: boolean | null;
+}
+
 export interface ExamAdUnlock {
   exam_id: string;
   ads_watched: number;
@@ -55,4 +108,9 @@ export interface UserAttempt {
   section_scores: Record<string, number> | null;
   total_score: number | null;
   passed: boolean | null;
+}
+
+export interface LocalAnswerState {
+  selected_option: number | null;
+  is_flagged: boolean;
 }

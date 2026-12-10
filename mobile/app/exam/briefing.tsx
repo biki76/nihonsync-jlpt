@@ -82,10 +82,10 @@ export default function ExamBriefingScreen() {
     try {
       const attempt = await startExamAttempt(examId);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-      Alert.alert(
-        'Exam Ready',
-        `Server-synced attempt started (Section ${attempt.current_section}). Phase 3 will open the live Exam Room screen.`
-      );
+      router.replace({
+        pathname: '/exam/room',
+        params: { attemptId: attempt.id, examId },
+      });
     } catch (err) {
       Alert.alert('Unable to Start Exam', err instanceof Error ? err.message : 'Please try again.');
     } finally {
@@ -201,7 +201,6 @@ export default function ExamBriefingScreen() {
             </Pressable>
           </ScrollView>
 
-          {/* Thumb-Zone Sticky Primary CTA */}
           <View
             style={[
               styles.stickyFooter,
