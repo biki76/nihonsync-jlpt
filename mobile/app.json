@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "NihonSync JLPT",
+    "slug": "nihonsync-jlpt",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "nihonsync",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.nihonsync.jlpt"
+    },
+    "android": {
+      "package": "com.nihonsync.jlpt",
+      "adaptiveIcon": {
+        "backgroundColor": "#2563EB"
+      }
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
