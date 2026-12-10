@@ -22,6 +22,8 @@ import json
 import math
 from pathlib import Path
 import re
+import shutil
+import time
 from typing import Any, Dict, List, Optional, Tuple
 import zipfile
 
@@ -854,6 +856,11 @@ def plan_briefs_with_local_qwen(tasks: List[Dict[str, Any]], cache_path: Path) -
     del model, tokenizer
     gc.collect()
     torch.cuda.empty_cache()
+    hf_hub = Path.home() / '.cache' / 'huggingface' / 'hub'
+    if hf_hub.exists():
+        for d in hf_hub.glob('models--Qwen--Qwen2.5*'):
+            shutil.rmtree(d, ignore_errors=True)
+            print(f'[STAGE 2] Cleared cache {d.name} to free Kaggle disk space.', flush=True)
     return briefs
 
 
@@ -863,34 +870,44 @@ def render_all_with_z_image_turbo(
     out_dir: Path,
     steps: int,
 ) -> None:
-    """Stage 3: Renders all AI sheets via Tongyi-MAI/Z-Image-Turbo across Kaggle T4 x2 (bfloat16)."""
+    """Stage 3: Renders all AI sheets via Tongyi-MAI/Z-Image-Turbo with safe T4 offload & live logs."""
     if not ai_tasks:
         return
     from diffusers import ZImagePipeline
 
     num_gpus = torch.cuda.device_count()
-    print(f"[STAGE 3] Loading {ZIMAGE_REPO} (bfloat16) across {num_gpus} GPU(s) for {len(ai_tasks)} sheets...")
+    free_gb = shutil.disk_usage("/tmp").free / (1024 ** 3)
+    print(f"[STAGE 3] Free disk: {free_gb:.1f} GB | Loading {ZIMAGE_REPO} across {num_gpus} GPU(s) for {len(ai_tasks)} sheets...", flush=True)
 
+    pipe = None
     if num_gpus >= 2:
-        pipe = ZImagePipeline.from_pretrained(
-            ZIMAGE_REPO,
-            torch_dtype=torch.bfloat16,
-            low_cpu_mem_usage=True,
-            device_map="balanced",
-        )
-    else:
+        try:
+            pipe = ZImagePipeline.from_pretrained(
+                ZIMAGE_REPO,
+                torch_dtype=torch.bfloat16,
+                low_cpu_mem_usage=True,
+                device_map="balanced",
+            )
+            print("[STAGE 3] Loaded with device_map='balanced' across both T4 GPUs.", flush=True)
+        except Exception as exc:
+            print(f"[STAGE 3] device_map='balanced' fallback ({type(exc).__name__}: {exc}) -> using enable_model_cpu_offload()", flush=True)
+
+    if pipe is None:
         pipe = ZImagePipeline.from_pretrained(
             ZIMAGE_REPO,
             torch_dtype=torch.bfloat16,
             low_cpu_mem_usage=True,
         )
         pipe.enable_model_cpu_offload()
+        print("[STAGE 3] Loaded with enable_model_cpu_offload().", flush=True)
 
     if hasattr(pipe, "enable_vae_slicing"):
         pipe.enable_vae_slicing()
     pipe.set_progress_bar_config(disable=True)
 
-    def render_one(full_prompt: str, seed: int, w: int, h: int) -> Image.Image:
+    def render_one(full_prompt: str, seed: int, w: int, h: int, tag: str) -> Image.Image:
+        t0 = time.time()
+        img = None
         for retry in range(2):
             gen = torch.Generator("cpu").manual_seed(seed + retry * 77)
             img = pipe(
@@ -902,10 +919,12 @@ def render_all_with_z_image_turbo(
                 generator=gen,
             ).images[0]
             mean_val = ImageStat.Stat(img.convert("L")).mean[0]
+            dt = time.time() - t0
+            print(f"    [Z-IMAGE] {tag} done in {dt:.1f}s (mean={mean_val:.0f})", flush=True)
             if mean_val >= 40.0:
                 return img
-            print(f"    [RETRY] Dark/NaN output (mean={mean_val:.1f}), retrying seed...")
-        return img
+            print(f"    [RETRY] Dark/NaN output on {tag}, retrying seed...", flush=True)
+        return img  # type: ignore[return-value]
 
     for idx, t in enumerate(ai_tasks, start=1):
         out_png = out_dir / t["storage_path"]
@@ -914,7 +933,7 @@ def render_all_with_z_image_turbo(
         bk = f"{t['layout']}:{t['content_hash']}"
         brief = briefs.get(bk)
         if not brief:
-            print(f"[Z-IMAGE] SKIP {t['exam_code']} Q{t['seq_idx']:02d} (no brief)")
+            print(f"[Z-IMAGE] SKIP {t['exam_code']} Q{t['seq_idx']:02d} (no brief)", flush=True)
             continue
 
         seed_base = int(t["content_hash"], 16) % 2_000_000_000
@@ -925,24 +944,25 @@ def render_all_with_z_image_turbo(
                 opt_txt = t["options"][p_i] if p_i < len(t["options"]) else ""
                 has_inset = bool(extract_time(opt_txt) or extract_day(opt_txt) or extract_size(opt_txt))
                 core = re.sub(r"\b(?:clock|calendar|watch|\d{1,2}:\d{2})\b", "", p_desc, flags=re.I).strip() if has_inset else p_desc
-                raw_p = render_one(f"{prefix}{core}", seed_base + p_i * 19, 640, 480)
+                tag = f"{t['exam_code']} Q{t['seq_idx']:02d} p{p_i + 1}/4"
+                raw_p = render_one(f"{prefix}{core}", seed_base + p_i * 19, 640, 480, tag)
                 norm_p = normalize_jlpt_textbook_paper(raw_p, (484, 354))
                 panels.append(stamp_insets(norm_p, opt_txt) if has_inset else norm_p)
             sheet = compose_four_panel(panels, normalize_ai=False)
         else:
             side = brief.get("speaker_side", "left")
             posture = brief.get("speaker_posture", "standing")
-            raw_s = render_one(f"{STYLE_MONDAI3_SCENE}{brief['scene_prompt']}", seed_base, 896, 576)
+            tag = f"{t['exam_code']} Q{t['seq_idx']:02d} M3"
+            raw_s = render_one(f"{STYLE_MONDAI3_SCENE}{brief['scene_prompt']}", seed_base, 896, 576, tag)
             sheet = compose_single_arrow(raw_s, side, posture)
 
         out_png.parent.mkdir(parents=True, exist_ok=True)
         sheet.save(out_png, format="PNG", optimize=True)
-        print(f"[Z-IMAGE] ({idx}/{len(ai_tasks)}) Saved {t['exam_code']} Q{t['seq_idx']:02d} -> {t['storage_path']}")
+        print(f"[Z-IMAGE] ({idx}/{len(ai_tasks)}) Saved {t['exam_code']} Q{t['seq_idx']:02d} -> {t['storage_path']}", flush=True)
 
     del pipe
     gc.collect()
     torch.cuda.empty_cache()
-
 
 def select_preview_tasks(all_tasks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     wanted = {
