@@ -40,7 +40,7 @@ AS $$
       AND e.is_published = true
       AND (
         e.is_premium = false
-        OR public.has_active_pro()
+        OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.is_pro = true AND (p.pro_expires_at IS NULL OR p.pro_expires_at > now()))
         OR EXISTS (
           SELECT 1
           FROM public.exam_ad_unlocks eau
