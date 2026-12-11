@@ -7,12 +7,22 @@
     "scheme": "nihonsync",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#2563EB"
+    },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.nihonsync.jlpt"
+      "bundleIdentifier": "com.nihonsync.jlpt",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.nihonsync.jlpt",
+      "permissions": [
+        "INTERNET",
+        "ACCESS_NETWORK_STATE"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#2563EB"
       }

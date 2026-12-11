@@ -43,7 +43,10 @@ function AuthGate() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="auth" />
+        <Stack.Screen name="pro" options={{ presentation: 'modal' }} />
         <Stack.Screen name="exam/briefing" />
+        <Stack.Screen name="exam/room" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="exam/review" />
       </Stack>
     </>
   );

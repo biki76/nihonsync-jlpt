@@ -129,10 +129,7 @@ export default function ExamsDashboardScreen() {
 
   const handleGoPro = () => {
     setLockedModalExam(null);
-    Alert.alert(
-      'NihonSync Pro',
-      'Google Play & Apple IAP billing will be wired in Phase 4. Pro accounts active on the web sync automatically.'
-    );
+    router.push('/pro');
   };
 
   const openBriefing = (examId: string) => {
