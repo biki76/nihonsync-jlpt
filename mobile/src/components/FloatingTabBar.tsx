@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { BookOpenCheck, History, SlidersHorizontal } from 'lucide-react-native';
@@ -16,8 +17,15 @@ const ICONS = {
   settings: SlidersHorizontal,
 } as const;
 
+const ROUTE_PATHS: Record<string, '/(tabs)' | '/(tabs)/history' | '/(tabs)/settings'> = {
+  index: '/(tabs)',
+  history: '/(tabs)/history',
+  settings: '/(tabs)/settings',
+};
+
 export function FloatingTabBar({ state, descriptors, navigation, mode }: FloatingTabBarProps) {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const colors = PALETTES[mode];
 
   return (
@@ -34,13 +42,20 @@ export function FloatingTabBar({ state, descriptors, navigation, mode }: Floatin
 
           const onPress = () => {
             Haptics.selectionAsync().catch(() => {});
-            const event = navigation.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
-            if (!isFocused && !event.defaultPrevented) {
+            if (isFocused) return;
+            if (typeof navigation?.emit === 'function') {
+              const event = navigation.emit({
+                type: 'tabPress',
+                target: route.key,
+                canPreventDefault: true,
+              });
+              if (event.defaultPrevented) return;
+            }
+            if (typeof navigation?.navigate === 'function') {
               navigation.navigate(route.name);
+            } else {
+              const target = ROUTE_PATHS[route.name] ?? '/(tabs)';
+              router.navigate(target);
             }
           };
 

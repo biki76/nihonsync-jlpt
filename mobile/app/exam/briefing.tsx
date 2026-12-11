@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Audio } from 'expo-av';
+import { setAudioModeAsync } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { ArrowLeft, Clock, Headphones, Play, ShieldAlert, Volume2 } from 'lucide-react-native';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -65,10 +65,7 @@ export default function ExamBriefingScreen() {
 
   const handleAudioCheck = async () => {
     try {
-      await Audio.setAudioModeAsync({
-        playsInSilentModeIOS: true,
-        staysActiveInBackground: false,
-      });
+      await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setAudioChecked(true);
     } catch {

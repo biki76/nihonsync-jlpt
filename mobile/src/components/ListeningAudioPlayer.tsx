@@ -1,13 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Audio, type AVPlaybackStatus } from 'expo-av';
+import React, { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { ChevronDown, ChevronUp, Headphones, Pause, Play, RotateCcw } from 'lucide-react-native';
 import { usePreferences } from '@/context/PreferencesContext';
 import { RADII } from '@/theme/tokens';
 
 // Single-track coordinator: starting one track pauses any other playing track.
-let activePauseCallback: (() => Promise<void>) | null = null;
+let activePauseCallback: (() => void) | null = null;
 
 interface ListeningAudioPlayerProps {
   audioUrl: string;
@@ -17,8 +17,8 @@ interface ListeningAudioPlayerProps {
 
 const SPEEDS = [0.75, 1.0, 1.25] as const;
 
-function formatMs(ms: number): string {
-  const totalSec = Math.max(0, Math.floor(ms / 1000));
+function formatSec(sec: number): string {
+  const totalSec = Math.max(0, Math.floor(sec));
   const m = Math.floor(totalSec / 60);
   const s = totalSec % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
@@ -30,84 +30,62 @@ export function ListeningAudioPlayer({
   transcriptJa,
 }: ListeningAudioPlayerProps) {
   const { colors } = usePreferences();
-  const soundRef = useRef<Audio.Sound | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const player = useAudioPlayer({ uri: audioUrl });
+  const status = useAudioPlayerStatus(player);
+
   const [hasStartedCurrentPlay, setHasStartedCurrentPlay] = useState(false);
   const [playsUsed, setPlaysUsed] = useState(0);
-  const [positionMs, setPositionMs] = useState(0);
-  const [durationMs, setDurationMs] = useState(0);
   const [rate, setRate] = useState<number>(1.0);
   const [showTranscript, setShowTranscript] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const maxPlays = 2;
+  const isPlaying = Boolean(status.playing);
+  const positionSec = status.currentTime ?? 0;
+  const durationSec = status.duration ?? 0;
   const isLocked = mode === 'exam' && playsUsed >= maxPlays && !hasStartedCurrentPlay;
 
   useEffect(() => {
-    setIsPlaying(false);
     setHasStartedCurrentPlay(false);
     setPlaysUsed(0);
-    setPositionMs(0);
-    setDurationMs(0);
     setErrorMsg(null);
-    return () => {
-      if (soundRef.current) {
-        soundRef.current.unloadAsync().catch(() => {});
-        soundRef.current = null;
-      }
-    };
   }, [audioUrl]);
 
-  const onStatusUpdate = (status: AVPlaybackStatus) => {
-    if (!status.isLoaded) return;
-    setPositionMs(status.positionMillis);
-    setDurationMs(status.durationMillis ?? 0);
-    setIsPlaying(status.isPlaying);
+  useEffect(() => {
     if (status.didJustFinish) {
-      setIsPlaying(false);
       setHasStartedCurrentPlay(false);
-      soundRef.current?.setPositionAsync(0).catch(() => {});
+      player.seekTo(0);
     }
-  };
+  }, [status.didJustFinish, player]);
 
-  const pauseThisTrack = async () => {
-    if (soundRef.current) {
-      await soundRef.current.pauseAsync().catch(() => {});
+  const pauseThisTrack = () => {
+    try {
+      player.pause();
+    } catch {
+      // ignore if already released
     }
-    setIsPlaying(false);
   };
 
   const handleTogglePlay = async () => {
-    if (loading || isLocked) return;
+    if (isLocked) return;
     setErrorMsg(null);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 
     try {
-      if (isPlaying && soundRef.current) {
-        await soundRef.current.pauseAsync();
+      if (isPlaying) {
+        player.pause();
         return;
       }
 
       if (activePauseCallback && activePauseCallback !== pauseThisTrack) {
-        await activePauseCallback();
+        activePauseCallback();
       }
       activePauseCallback = pauseThisTrack;
 
-      if (!soundRef.current) {
-        setLoading(true);
-        await Audio.setAudioModeAsync({
-          playsInSilentModeIOS: true,
-          staysActiveInBackground: false,
-        });
-        const { sound } = await Audio.Sound.createAsync(
-          { uri: audioUrl },
-          { shouldPlay: false, rate, shouldCorrectPitch: true },
-          onStatusUpdate
-        );
-        soundRef.current = sound;
-        setLoading(false);
-      }
+      await setAudioModeAsync({
+        playsInSilentMode: true,
+        shouldPlayInBackground: false,
+      });
 
       if (!hasStartedCurrentPlay) {
         if (mode === 'exam') {
@@ -116,39 +94,38 @@ export function ListeningAudioPlayer({
         setHasStartedCurrentPlay(true);
       }
 
-      await soundRef.current.playAsync();
+      player.play();
     } catch {
-      setLoading(false);
-      setErrorMsg('Audio could not load. Check your connection and retry.');
+      setErrorMsg('Audio could not play. Check your connection and retry.');
     }
   };
 
-  const handleCycleSpeed = async () => {
+  const handleCycleSpeed = () => {
     if (mode !== 'review') return;
     const idx = SPEEDS.indexOf(rate as (typeof SPEEDS)[number]);
     const nextRate = SPEEDS[(idx + 1) % SPEEDS.length] ?? 1.0;
     setRate(nextRate);
-    if (soundRef.current) {
-      await soundRef.current.setRateAsync(nextRate, true).catch(() => {});
+    try {
+      player.setPlaybackRate(nextRate);
+    } catch {
+      // ignore unsupported rate
     }
   };
 
-  const handleReplayReview = async () => {
-    if (mode !== 'review' || !soundRef.current) return;
-    await soundRef.current.setPositionAsync(0).catch(() => {});
-    await soundRef.current.playAsync().catch(() => {});
+  const handleReplayReview = () => {
+    if (mode !== 'review') return;
+    player.seekTo(0);
+    player.play();
   };
 
-  const progressPct = durationMs > 0 ? Math.min(100, (positionMs / durationMs) * 100) : 0;
+  const progressPct = durationSec > 0 ? Math.min(100, (positionSec / durationSec) * 100) : 0;
 
   return (
     <View style={[styles.card, { backgroundColor: colors.surfaceSubtle, borderColor: colors.border }]}>
       <View style={styles.topRow}>
         <View style={styles.titleRow}>
           <Headphones size={16} color={colors.pro} />
-          <Text style={[styles.label, { color: colors.inkPrimary }]}>
-            Listening Track
-          </Text>
+          <Text style={[styles.label, { color: colors.inkPrimary }]}>Listening Track</Text>
         </View>
         {mode === 'exam' ? (
           <View
@@ -189,20 +166,16 @@ export function ListeningAudioPlayer({
 
       <View style={styles.controlsRow}>
         <Pressable
-          disabled={loading || isLocked}
+          disabled={isLocked}
           onPress={handleTogglePlay}
           accessibilityRole="button"
           accessibilityLabel={isPlaying ? 'Pause audio' : 'Play audio'}
           style={[
             styles.playBtn,
-            {
-              backgroundColor: isLocked ? colors.border : colors.brand,
-            },
+            { backgroundColor: isLocked ? colors.border : colors.brand },
           ]}
         >
-          {loading ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
-          ) : isPlaying ? (
+          {isPlaying ? (
             <Pause size={18} color="#FFFFFF" />
           ) : (
             <Play size={18} color="#FFFFFF" />
@@ -210,7 +183,6 @@ export function ListeningAudioPlayer({
         </Pressable>
 
         <View style={styles.meterWrap}>
-          {/* Non-scrubbable meter in exam mode */}
           <View style={[styles.trackBg, { backgroundColor: colors.surface }]}>
             <View
               style={[
@@ -221,10 +193,10 @@ export function ListeningAudioPlayer({
           </View>
           <View style={styles.timeRow}>
             <Text style={[styles.timeText, { color: colors.inkMuted }]}>
-              {formatMs(positionMs)}
+              {formatSec(positionSec)}
             </Text>
             <Text style={[styles.timeText, { color: colors.inkMuted }]}>
-              {durationMs > 0 ? formatMs(durationMs) : '--:--'}
+              {durationSec > 0 ? formatSec(durationSec) : '--:--'}
             </Text>
           </View>
         </View>
