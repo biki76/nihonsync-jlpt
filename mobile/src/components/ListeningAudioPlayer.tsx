@@ -1,12 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { ChevronDown, ChevronUp, Headphones, Pause, Play, RotateCcw } from 'lucide-react-native';
 import { usePreferences } from '@/context/PreferencesContext';
+import { resolveMediaUrl } from '@/lib/media';
 import { RADII } from '@/theme/tokens';
 
-// Single-track coordinator: starting one track pauses any other playing track.
 let activePauseCallback: (() => void) | null = null;
 
 interface ListeningAudioPlayerProps {
@@ -30,7 +30,8 @@ export function ListeningAudioPlayer({
   transcriptJa,
 }: ListeningAudioPlayerProps) {
   const { colors } = usePreferences();
-  const player = useAudioPlayer({ uri: audioUrl });
+  const resolvedUrl = resolveMediaUrl(audioUrl) ?? audioUrl;
+  const player = useAudioPlayer({ uri: resolvedUrl });
   const status = useAudioPlayerStatus(player);
 
   const [hasStartedCurrentPlay, setHasStartedCurrentPlay] = useState(false);
@@ -38,18 +39,43 @@ export function ListeningAudioPlayer({
   const [rate, setRate] = useState<number>(1.0);
   const [showTranscript, setShowTranscript] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [waitingToPlay, setWaitingToPlay] = useState(false);
+  const prevUrlRef = useRef<string>(resolvedUrl);
 
   const maxPlays = 2;
   const isPlaying = Boolean(status.playing);
+  const isLoaded = Boolean(status.isLoaded);
   const positionSec = status.currentTime ?? 0;
   const durationSec = status.duration ?? 0;
   const isLocked = mode === 'exam' && playsUsed >= maxPlays && !hasStartedCurrentPlay;
 
+  // Replace native source cleanly when switching between Listening questions
   useEffect(() => {
-    setHasStartedCurrentPlay(false);
-    setPlaysUsed(0);
-    setErrorMsg(null);
-  }, [audioUrl]);
+    if (prevUrlRef.current !== resolvedUrl) {
+      prevUrlRef.current = resolvedUrl;
+      setHasStartedCurrentPlay(false);
+      setPlaysUsed(0);
+      setErrorMsg(null);
+      setWaitingToPlay(false);
+      try {
+        player.replace({ uri: resolvedUrl });
+      } catch {
+        setErrorMsg('Could not load listening track.');
+      }
+    }
+  }, [resolvedUrl, player]);
+
+  // If user tapped Play while track was still buffering, start automatically once loaded
+  useEffect(() => {
+    if (waitingToPlay && isLoaded) {
+      setWaitingToPlay(false);
+      try {
+        player.play();
+      } catch {
+        setErrorMsg('Playback failed. Tap Play to retry.');
+      }
+    }
+  }, [waitingToPlay, isLoaded, player]);
 
   useEffect(() => {
     if (status.didJustFinish) {
@@ -62,7 +88,7 @@ export function ListeningAudioPlayer({
     try {
       player.pause();
     } catch {
-      // ignore if already released
+      // ignore if released
     }
   };
 
@@ -85,7 +111,7 @@ export function ListeningAudioPlayer({
       await setAudioModeAsync({
         playsInSilentMode: true,
         shouldPlayInBackground: false,
-      });
+      }).catch(() => {});
 
       if (!hasStartedCurrentPlay) {
         if (mode === 'exam') {
@@ -94,8 +120,14 @@ export function ListeningAudioPlayer({
         setHasStartedCurrentPlay(true);
       }
 
-      player.play();
+      if (!isLoaded) {
+        setWaitingToPlay(true);
+        player.replace({ uri: resolvedUrl });
+      } else {
+        player.play();
+      }
     } catch {
+      setWaitingToPlay(false);
       setErrorMsg('Audio could not play. Check your connection and retry.');
     }
   };
@@ -124,20 +156,20 @@ export function ListeningAudioPlayer({
     <View style={[styles.card, { backgroundColor: colors.surfaceSubtle, borderColor: colors.border }]}>
       <View style={styles.topRow}>
         <View style={styles.titleRow}>
-          <Headphones size={16} color={colors.pro} />
+          <Headphones size={16} color={colors.brand} />
           <Text style={[styles.label, { color: colors.inkPrimary }]}>Listening Track</Text>
         </View>
         {mode === 'exam' ? (
           <View
             style={[
               styles.playCountPill,
-              { backgroundColor: isLocked ? colors.dangerSoft : colors.proSoft },
+              { backgroundColor: isLocked ? colors.dangerSoft : colors.brandSoft },
             ]}
           >
             <Text
               style={[
                 styles.playCountText,
-                { color: isLocked ? colors.danger : colors.pro },
+                { color: isLocked ? colors.danger : colors.brand },
               ]}
             >
               {isLocked ? '2/2 Plays Used' : `Play ${Math.min(playsUsed, maxPlays)}/${maxPlays}`}
@@ -175,7 +207,9 @@ export function ListeningAudioPlayer({
             { backgroundColor: isLocked ? colors.border : colors.brand },
           ]}
         >
-          {isPlaying ? (
+          {waitingToPlay ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : isPlaying ? (
             <Pause size={18} color="#FFFFFF" />
           ) : (
             <Play size={18} color="#FFFFFF" />
@@ -196,7 +230,7 @@ export function ListeningAudioPlayer({
               {formatSec(positionSec)}
             </Text>
             <Text style={[styles.timeText, { color: colors.inkMuted }]}>
-              {durationSec > 0 ? formatSec(durationSec) : '--:--'}
+              {durationSec > 0 ? formatSec(durationSec) : waitingToPlay ? 'Loading...' : '--:--'}
             </Text>
           </View>
         </View>

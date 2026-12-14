@@ -1,8 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -10,134 +7,166 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import Svg, { Circle } from 'react-native-svg';
-import * as Haptics from 'expo-haptics';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import {
-  CheckCircle2,
+  ArrowRight,
+  Award,
+  BookOpen,
   Compass,
   Crown,
-  Lock,
   Play,
-  RefreshCw,
-  Sparkles,
+  TrendingUp,
 } from 'lucide-react-native';
+import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { usePreferences } from '@/context/PreferencesContext';
+import { useOnlineCount } from '@/hooks/useOnlineCount';
 import { fetchExamsWithAccess } from '@/services/examService';
-import { supabase } from '@/lib/supabase';
-import { UnlockExamModal } from '@/components/UnlockExamModal';
 import { FreeAdBanner } from '@/components/FreeAdBanner';
+import { SpringPressable, StaggeredEntrance } from '@/components/MotionPrimitives';
+import { SkeletonBlock } from '@/components/Skeleton';
+import { NihonSyncMark } from '@/components/NihonSyncMark';
 import { RADII } from '@/theme/tokens';
-import type { ExamWithAccess, JlptLevel, RewardedAdProgress } from '@/types/jlpt';
+import { TYPE } from '@/theme/typography';
+import type { ExamWithAccess, JlptLevel } from '@/types/jlpt';
 
-const LEVELS: JlptLevel[] = ['N5', 'N4', 'N3', 'N2', 'N1'];
-type FilterKey = 'all' | 'free' | 'pro' | 'completed';
+const LEVEL_META: Record<JlptLevel, { minutes: number; pass: number }> = {
+  N5: { minutes: 90, pass: 80 },
+  N4: { minutes: 115, pass: 90 },
+  N3: { minutes: 140, pass: 95 },
+  N2: { minutes: 155, pass: 90 },
+  N1: { minutes: 170, pass: 100 },
+};
 
-function formatHoursLeft(iso: string | null): string {
-  if (!iso) return '';
-  const ms = Date.parse(iso) - Date.now();
-  if (ms <= 0) return 'Expired';
-  const hrs = Math.ceil(ms / (1000 * 60 * 60));
-  return `${hrs}h left`;
+interface RecentBar {
+  id: string;
+  level: string;
+  score: number;
 }
 
-export default function ExamsDashboardScreen() {
+export default function HomeScreen() {
   const router = useRouter();
   const { user, hasActivePro } = useAuth();
-  const { colors } = usePreferences();
+  const { colors: c, themeMode, reduceMotion } = usePreferences();
+  const onlineCount = useOnlineCount(user?.id);
 
-  const [selectedLevel, setSelectedLevel] = useState<JlptLevel>('N5');
-  const [filter, setFilter] = useState<FilterKey>('all');
   const [exams, setExams] = useState<ExamWithAccess[]>([]);
-  const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
+  const [completedCount, setCompletedCount] = useState(0);
+  const [recentBars, setRecentBars] = useState<RecentBar[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [lockedModalExam, setLockedModalExam] = useState<ExamWithAccess | null>(null);
 
-  const loadCatalog = useCallback(async () => {
-    setErrorMsg(null);
+  const compassTilt = useSharedValue(0);
+  const awardFloat = useSharedValue(0);
+  const onlinePulse = useSharedValue(1);
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    compassTilt.value = withRepeat(
+      withSequence(
+        withTiming(12, { duration: 1600, easing: Easing.inOut(Easing.sin) }),
+        withTiming(-12, { duration: 1600, easing: Easing.inOut(Easing.sin) })
+      ),
+      -1,
+      true
+    );
+    awardFloat.value = withRepeat(
+      withSequence(
+        withTiming(-3, { duration: 1300, easing: Easing.inOut(Easing.sin) }),
+        withTiming(2, { duration: 1300, easing: Easing.inOut(Easing.sin) })
+      ),
+      -1,
+      true
+    );
+    onlinePulse.value = withRepeat(
+      withSequence(
+        withTiming(1.35, { duration: 900, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) })
+      ),
+      -1,
+      true
+    );
+  }, [awardFloat, compassTilt, onlinePulse, reduceMotion]);
+
+  const compassAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${compassTilt.value}deg` }],
+  }));
+
+  const awardAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: awardFloat.value }],
+  }));
+
+  const onlineDotStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: onlinePulse.value }],
+  }));
+
+  const loadDashboard = useCallback(async () => {
     try {
-      const [examRows, attemptsRes] = await Promise.all([
-        fetchExamsWithAccess(selectedLevel, hasActivePro),
+      const [n5Exams, attemptsRes] = await Promise.all([
+        fetchExamsWithAccess('N5', hasActivePro),
         user?.id
           ? supabase
               .from('user_attempts')
-              .select('exam_id')
+              .select('id, exam_id, total_score, exams(level)')
               .eq('user_id', user.id)
               .eq('status', 'completed')
-          : Promise.resolve({ data: [], error: null }),
+              .order('completed_at', { ascending: false })
+              .limit(6)
+          : Promise.resolve({ data: [] as any[], error: null }),
       ]);
-      setExams(examRows);
-      const done = new Set<string>();
-      for (const row of (attemptsRes.data ?? []) as { exam_id: string }[]) {
-        done.add(row.exam_id);
-      }
-      setCompletedIds(done);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to load exams.');
+
+      setExams(n5Exams);
+      const rows = (attemptsRes.data ?? []) as any[];
+      const uniqueCompleted = new Set(rows.map((r) => r.exam_id));
+      setCompletedCount(uniqueCompleted.size);
+      setRecentBars(
+        rows.reverse().map((r) => {
+          const ex = Array.isArray(r.exams) ? r.exams[0] : r.exams;
+          return {
+            id: r.id,
+            level: ex?.level ?? 'N5',
+            score: r.total_score ?? 0,
+          };
+        })
+      );
+    } catch {
+      // Preserve last loaded state on transient network hiccup
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [selectedLevel, hasActivePro, user?.id]);
+  }, [hasActivePro, user?.id]);
 
   useEffect(() => {
-    setLoading(true);
-    loadCatalog();
-  }, [loadCatalog]);
+    void loadDashboard();
+  }, [loadDashboard]);
 
-  const filteredExams = useMemo(() => {
-    return exams.filter((e) => {
-      if (filter === 'free') return !e.is_premium;
-      if (filter === 'pro') return e.is_premium;
-      if (filter === 'completed') return completedIds.has(e.id);
-      return true;
-    });
-  }, [exams, filter, completedIds]);
-
-  const completedInLevel = useMemo(
-    () => exams.filter((e) => completedIds.has(e.id)).length,
-    [exams, completedIds]
+  useFocusEffect(
+    useCallback(() => {
+      void loadDashboard();
+    }, [loadDashboard])
   );
 
-  const readinessPct =
-    exams.length > 0 ? Math.round((completedInLevel / exams.length) * 100) : 0;
-  const radius = 34;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference * (1 - readinessPct / 100);
+  const totalSets = Math.max(exams.length, 20);
+  const pct = Math.min(100, Math.round((completedCount / totalSets) * 100));
+  const ringRadius = 30;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringDashOffset = ringCircumference * (1 - pct / 100);
 
-  const handleProgressUpdated = (examId: string, progress: RewardedAdProgress) => {
-    setExams((prev) =>
-      prev.map((item) => {
-        if (item.id !== examId) return item;
-        const updated: ExamWithAccess = {
-          ...item,
-          ads_watched: progress.ads_watched,
-          unlocked_until: progress.unlocked_until,
-          has_active_ad_unlock: progress.is_unlocked,
-          can_start: !item.is_premium || hasActivePro || progress.is_unlocked,
-        };
-        if (lockedModalExam?.id === examId) {
-          setLockedModalExam(updated);
-        }
-        return updated;
-      })
-    );
-  };
-
-  const handleGoPro = () => {
-    setLockedModalExam(null);
-    router.push('/pro');
-  };
-
-  const openBriefing = (examId: string) => {
-    router.push({ pathname: '/exam/briefing', params: { examId } });
-  };
+  const nextExam = exams.find((e) => e.test_number === 2) ?? exams[0] ?? null;
+  const nextMeta = nextExam ? LEVEL_META[nextExam.level] : LEVEL_META.N5;
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: c.canvas }]} edges={['top']}>
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -146,375 +175,356 @@ export default function ExamsDashboardScreen() {
             refreshing={refreshing}
             onRefresh={() => {
               setRefreshing(true);
-              loadCatalog();
+              void loadDashboard();
             }}
-            tintColor={colors.brand}
+            tintColor={c.brand}
           />
         }
       >
-        <View style={styles.headerRow}>
+        <View style={styles.header}>
           <View>
-            <Text style={[styles.greeting, { color: colors.inkMuted }]}>NihonSync JLPT</Text>
-            <Text style={[styles.title, { color: colors.inkPrimary }]}>Exam Studio</Text>
+            <View style={styles.brandRow}>
+              <NihonSyncMark size={26} variant={themeMode === 'dark' ? 'dark' : 'light'} />
+              <Text style={[styles.brandWord, { color: c.inkPrimary }]}>
+                nihon<Text style={{ color: c.brand }}>sync</Text>
+              </Text>
+            </View>
+            <Text style={[TYPE.display, { color: c.inkPrimary, marginTop: 4 }]}>Home</Text>
           </View>
-          <Pressable
-            onPress={handleGoPro}
-            accessibilityRole="button"
-            style={[
-              styles.proPill,
-              { backgroundColor: hasActivePro ? colors.successSoft : colors.proSoft },
-            ]}
-          >
-            <Crown size={15} color={hasActivePro ? colors.success : colors.pro} />
-            <Text
+
+          <View style={styles.headerRight}>
+            <View
               style={[
-                styles.proPillText,
-                { color: hasActivePro ? colors.success : colors.pro },
+                styles.onlinePill,
+                {
+                  backgroundColor: c.surface,
+                  borderColor: c.border,
+                },
               ]}
             >
-              {hasActivePro ? 'Pro Active' : 'Go Pro'}
-            </Text>
-          </Pressable>
-        </View>
+              <Animated.View style={[styles.onlineDot, onlineDotStyle]} />
+              <Text style={[styles.onlineText, { color: c.inkPrimary }]}>
+                {onlineCount} online
+              </Text>
+            </View>
 
-        {/* Readiness Ring Hero Card */}
-        <View style={[styles.heroCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={styles.heroLeft}>
-            <Text style={[styles.heroEyebrow, { color: colors.brand }]}>
-              {selectedLevel} COMPLETION
-            </Text>
-            <Text style={[styles.heroStat, { color: colors.inkPrimary }]}>
-              {completedInLevel}/{exams.length || 20}
-            </Text>
-            <Text style={[styles.heroSub, { color: colors.inkSecondary }]}>
-              {readinessPct}% of published {selectedLevel} mock sets finished
-            </Text>
-          </View>
-          <Svg width={84} height={84} viewBox="0 0 84 84">
-            <Circle
-              cx={42}
-              cy={42}
-              r={radius}
-              stroke={colors.surfaceSubtle}
-              strokeWidth={8}
-              fill="none"
-            />
-            <Circle
-              cx={42}
-              cy={42}
-              r={radius}
-              stroke={colors.successFill}
-              strokeWidth={8}
-              strokeLinecap="round"
-              strokeDasharray={`${circumference}`}
-              strokeDashoffset={strokeDashoffset}
-              rotation={-90}
-              origin="42, 42"
-              fill="none"
-            />
-          </Svg>
-        </View>
-
-        {/* 5-Column N5-N1 Segmented Pill */}
-        <View style={[styles.levelBar, { backgroundColor: colors.surfaceSubtle }]}>
-          {LEVELS.map((lvl) => {
-            const active = lvl === selectedLevel;
-            return (
-              <Pressable
-                key={lvl}
-                onPress={() => {
-                  Haptics.selectionAsync().catch(() => {});
-                  setSelectedLevel(lvl);
-                }}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                style={[styles.levelChip, active && { backgroundColor: colors.brand }]}
-              >
-                <Text
-                  style={[
-                    styles.levelText,
-                    { color: active ? '#FFFFFF' : colors.inkSecondary },
-                  ]}
-                >
-                  {lvl}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* Filter Chips */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-          {(
-            [
-              ['all', 'All'],
-              ['free', 'Free 1–2'],
-              ['pro', 'Pro 3–20'],
-              ['completed', 'Completed'],
-            ] as const
-          ).map(([key, label]) => {
-            const active = filter === key;
-            return (
-              <Pressable
-                key={key}
-                onPress={() => setFilter(key)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
+            <SpringPressable
+              onPress={() => router.push('/pro')}
+              cadence="frequent"
+              style={[
+                styles.proPill,
+                {
+                  backgroundColor: hasActivePro ? c.brand : c.surface,
+                  borderColor: hasActivePro ? c.brand : c.border,
+                },
+              ]}
+            >
+              <Crown size={15} color={hasActivePro ? '#FFFFFF' : c.brand} />
+              <Text
                 style={[
-                  styles.filterChip,
-                  {
-                    backgroundColor: active ? colors.inkPrimary : colors.surface,
-                    borderColor: active ? colors.inkPrimary : colors.border,
-                  },
+                  TYPE.bodyStrong,
+                  { color: hasActivePro ? '#FFFFFF' : c.inkPrimary },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.filterText,
-                    { color: active ? colors.surface : colors.inkSecondary },
-                  ]}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
-        {!hasActivePro ? <FreeAdBanner onGoPro={handleGoPro} /> : null}
-
-        {loading ? (
-          <View style={styles.stateBox}>
-            <ActivityIndicator size="large" color={colors.brand} />
+                {hasActivePro ? 'Pro' : 'Go Pro'}
+              </Text>
+            </SpringPressable>
           </View>
-        ) : errorMsg ? (
-          <View style={[styles.stateBox, { backgroundColor: colors.dangerSoft, borderRadius: RADII.lg }]}>
-            <Text style={[styles.stateTitle, { color: colors.danger }]}>{errorMsg}</Text>
-            <Pressable
-              onPress={loadCatalog}
-              accessibilityRole="button"
-              style={[styles.secondaryBtn, { backgroundColor: colors.brand }]}
-            >
-              <RefreshCw size={16} color="#FFFFFF" />
-              <Text style={styles.primaryBtnText}>Retry</Text>
-            </Pressable>
-          </View>
-        ) : filteredExams.length === 0 ? (
-          <View style={[styles.stateBox, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: RADII.lg }]}>
-            <Compass size={28} color={colors.brand} />
-            <Text style={[styles.stateTitle, { color: colors.inkPrimary }]}>
-              No sets in this view yet
-            </Text>
-            <Text style={[styles.stateSub, { color: colors.inkSecondary }]}>
-              Try starting a free mock test to build your {selectedLevel} scorecard.
-            </Text>
-            <Pressable
-              onPress={() => setFilter('free')}
-              accessibilityRole="button"
-              style={[styles.secondaryBtn, { backgroundColor: colors.brand }]}
-            >
-              <Text style={styles.primaryBtnText}>Browse Free Sets</Text>
-            </Pressable>
-          </View>
-        ) : (
-          filteredExams.map((exam) => {
-            const isDone = completedIds.has(exam.id);
-            const badgeBg = !exam.is_premium
-              ? colors.successSoft
-              : exam.has_active_ad_unlock
-                ? colors.rewardSoft
-                : colors.proSoft;
-            const badgeInk = !exam.is_premium
-              ? colors.success
-              : exam.has_active_ad_unlock
-                ? colors.reward
-                : colors.pro;
-            const badgeText = !exam.is_premium
-              ? 'FREE'
-              : exam.has_active_ad_unlock
-                ? `UNLOCKED · ${formatHoursLeft(exam.unlocked_until)}`
-                : exam.ads_watched > 0
-                  ? `PRO · ${exam.ads_watched}/3 ADS`
-                  : 'PRO';
+        </View>
 
-            return (
-              <View
-                key={exam.id}
-                style={[styles.examCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              >
-                <View style={styles.examTop}>
-                  <View style={[styles.badge, { backgroundColor: badgeBg }]}>
-                    {isDone ? (
-                      <CheckCircle2 size={12} color={badgeInk} />
-                    ) : !exam.can_start ? (
-                      <Lock size={12} color={badgeInk} />
-                    ) : null}
-                    <Text style={[styles.badgeText, { color: badgeInk }]}>{badgeText}</Text>
+        <StaggeredEntrance index={0} style={styles.group}>
+          <Text style={[TYPE.overline, styles.groupLabel, { color: c.inkMuted }]}>
+            Your Focus
+          </Text>
+
+          {loading ? (
+            <View style={{ gap: 12 }}>
+              <SkeletonBlock width="100%" height={116} radius={RADII.card} />
+              <SkeletonBlock width="100%" height={148} radius={RADII.card} />
+            </View>
+          ) : (
+            <>
+              <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+                <View style={styles.readinessRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[TYPE.overline, { color: c.brand }]}>Study Readiness</Text>
+                    <Text style={[TYPE.metric, { color: c.inkPrimary, marginTop: 4 }]}>
+                      {completedCount}/{totalSets}
+                    </Text>
+                    <Text style={[TYPE.caption, { color: c.inkMuted, marginTop: 4 }]}>
+                      {pct}% of starter N5 mock sets completed
+                    </Text>
                   </View>
-                  <Text style={[styles.metaText, { color: colors.inkMuted }]}>
-                    {exam.total_time_minutes}m · Pass {exam.total_score_required}/{exam.max_total_score}
-                  </Text>
-                </View>
-
-                <Text style={[styles.examTitle, { color: colors.inkPrimary }]}>{exam.title}</Text>
-
-                <View style={styles.segTrack}>
-                  {[0, 1, 2].map((seg) => (
-                    <View
-                      key={seg}
-                      style={[
-                        styles.segFill,
-                        { backgroundColor: isDone ? colors.successFill : colors.surfaceSubtle },
-                      ]}
+                  <Svg width={72} height={72} viewBox="0 0 72 72">
+                    <Circle
+                      cx={36}
+                      cy={36}
+                      r={ringRadius}
+                      stroke={c.surfaceSubtle}
+                      strokeWidth={7}
+                      fill="none"
                     />
-                  ))}
+                    <Circle
+                      cx={36}
+                      cy={36}
+                      r={ringRadius}
+                      stroke={c.brand}
+                      strokeWidth={7}
+                      fill="none"
+                      strokeDasharray={`${ringCircumference} ${ringCircumference}`}
+                      strokeDashoffset={ringDashOffset}
+                      strokeLinecap="round"
+                      rotation="-90"
+                      origin="36, 36"
+                    />
+                  </Svg>
                 </View>
-
-                <Pressable
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                    if (exam.can_start) {
-                      openBriefing(exam.id);
-                    } else {
-                      setLockedModalExam(exam);
-                    }
-                  }}
-                  accessibilityRole="button"
-                  style={[
-                    styles.primaryBtn,
-                    { backgroundColor: exam.can_start ? colors.brand : colors.rewardFill },
-                  ]}
-                >
-                  {exam.can_start ? (
-                    <>
-                      <Play size={16} color="#FFFFFF" />
-                      <Text style={styles.primaryBtnText}>
-                        {isDone ? 'Retake Exam' : 'Open Exam Briefing'}
-                      </Text>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={16} color="#FFFFFF" />
-                      <Text style={styles.primaryBtnText}>
-                        Unlock (3 Ads · 24h) or Pro
-                      </Text>
-                    </>
-                  )}
-                </Pressable>
               </View>
-            );
-          })
-        )}
-      </ScrollView>
 
-      <UnlockExamModal
-        exam={lockedModalExam}
-        onClose={() => setLockedModalExam(null)}
-        onProgressUpdated={handleProgressUpdated}
-        onStartUnlockedExam={(id) => {
-          setLockedModalExam(null);
-          openBriefing(id);
-        }}
-        onUpgradePress={handleGoPro}
-      />
+              {nextExam ? (
+                <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+                  <Text style={[TYPE.overline, { color: c.inkMuted }]}>Recommended Next</Text>
+                  <Text style={[TYPE.title, { color: c.inkPrimary, marginTop: 6 }]}>
+                    {nextExam.title}
+                  </Text>
+                  <Text style={[TYPE.caption, { color: c.inkSecondary, marginTop: 4 }]}>
+                    {nextExam.level} · {nextMeta.minutes} min · Pass {nextMeta.pass}/180
+                  </Text>
+                  <SpringPressable
+                    cadence="expressive"
+                    haptic="medium"
+                    onPress={() =>
+                      router.push({
+                        pathname: '/exam/briefing',
+                        params: { examId: nextExam.id },
+                      })
+                    }
+                    style={[styles.primaryCta, { backgroundColor: c.brand }]}
+                  >
+                    <Play size={16} color="#FFFFFF" />
+                    <Text style={[TYPE.bodyStrong, { color: '#FFFFFF' }]}>
+                      Start Practice Exam
+                    </Text>
+                  </SpringPressable>
+                </View>
+              ) : null}
+            </>
+          )}
+        </StaggeredEntrance>
+
+        <StaggeredEntrance index={1} style={styles.group}>
+          <Text style={[TYPE.overline, styles.groupLabel, { color: c.inkMuted }]}>
+            Quick Categories
+          </Text>
+          <View style={styles.quickGrid}>
+            <SpringPressable
+              cadence="frequent"
+              onPress={() => router.navigate('/(tabs)/explore' as never)}
+              style={[styles.quickCard, { backgroundColor: c.surface, borderColor: c.border }]}
+            >
+              <View style={[styles.quickIcon, { backgroundColor: c.brandSoft }]}>
+                <Animated.View style={compassAnimStyle}>
+                  <Compass size={19} color={c.brand} />
+                </Animated.View>
+              </View>
+              <Text style={[TYPE.bodyStrong, { color: c.inkPrimary, marginTop: 10 }]}>
+                All 100 Sets
+              </Text>
+              <Text style={[TYPE.caption, { color: c.inkMuted, marginTop: 2 }]}>
+                N5–N1 catalog
+              </Text>
+            </SpringPressable>
+
+            <SpringPressable
+              cadence="frequent"
+              onPress={() => router.navigate('/(tabs)/results' as never)}
+              style={[styles.quickCard, { backgroundColor: c.surface, borderColor: c.border }]}
+            >
+              <View style={[styles.quickIcon, { backgroundColor: c.brandSoft }]}>
+                <Animated.View style={awardAnimStyle}>
+                  <Award size={19} color={c.brand} />
+                </Animated.View>
+              </View>
+              <Text style={[TYPE.bodyStrong, { color: c.inkPrimary, marginTop: 10 }]}>
+                Scorecards
+              </Text>
+              <Text style={[TYPE.caption, { color: c.inkMuted, marginTop: 2 }]}>
+                Exam results
+              </Text>
+            </SpringPressable>
+          </View>
+        </StaggeredEntrance>
+
+        <StaggeredEntrance index={2} style={styles.group}>
+          <Text style={[TYPE.overline, styles.groupLabel, { color: c.inkMuted }]}>
+            Recent Activity
+          </Text>
+          <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <View style={styles.cardHeader}>
+              <View style={styles.cardHeaderLeft}>
+                <TrendingUp size={17} color={c.brand} />
+                <Text style={[TYPE.bodyStrong, { color: c.inkPrimary }]}>Recent Scores</Text>
+              </View>
+              <SpringPressable
+                cadence="frequent"
+                onPress={() => router.navigate('/(tabs)/results' as never)}
+                style={styles.inlineLink}
+              >
+                <Text style={[TYPE.caption, { color: c.brand, fontWeight: '600' }]}>
+                  View All
+                </Text>
+                <ArrowRight size={14} color={c.brand} />
+              </SpringPressable>
+            </View>
+
+            {recentBars.length === 0 ? (
+              <View style={styles.emptySpark}>
+                <BookOpen size={20} color={c.inkMuted} />
+                <Text style={[TYPE.caption, { color: c.inkMuted, textAlign: 'center' }]}>
+                  Finish a mock exam to chart your 180-point score trend here.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.barsRow}>
+                {recentBars.map((bar, idx) => {
+                  const fillPct = Math.max(8, Math.round((bar.score / 180) * 100));
+                  const isLatest = idx === recentBars.length - 1;
+                  return (
+                    <View key={bar.id} style={styles.barCol}>
+                      <Text style={[TYPE.caption, { color: c.inkMuted }]}>{bar.score}</Text>
+                      <View style={[styles.barTrack, { backgroundColor: c.surfaceSubtle }]}>
+                        <View
+                          style={[
+                            styles.barFill,
+                            {
+                              height: `${fillPct}%`,
+                              backgroundColor: isLatest ? c.brand : c.border,
+                            },
+                          ]}
+                        />
+                      </View>
+                      <Text style={[TYPE.caption, { color: c.inkMuted }]}>{bar.level}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+        </StaggeredEntrance>
+
+        {!hasActivePro ? (
+          <StaggeredEntrance index={3}>
+            <FreeAdBanner onGoPro={() => router.push('/pro')} />
+          </StaggeredEntrance>
+        ) : null}
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { padding: 24, paddingBottom: 128, gap: 16 },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  greeting: { fontSize: 13, fontWeight: '600' },
-  title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 124,
+    gap: 24,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  onlinePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    minHeight: 36,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+  },
+  onlineDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#10B981',
+  },
+  onlineText: {
+    fontSize: 12,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandWord: { fontSize: 18, fontWeight: '800', letterSpacing: -0.4 },
   proPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 16,
-    minHeight: 44,
+    paddingHorizontal: 14,
+    minHeight: 38,
     borderRadius: RADII.pill,
+    borderWidth: 1,
   },
-  proPillText: { fontSize: 13, fontWeight: '800' },
-  heroCard: {
+  group: { gap: 12 },
+  groupLabel: { paddingHorizontal: 4 },
+  card: {
+    borderRadius: RADII.card,
+    borderWidth: 1,
+    padding: 18,
+  },
+  readinessRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  primaryCta: {
+    marginTop: 16,
+    minHeight: 50,
+    borderRadius: RADII.button,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  quickGrid: { flexDirection: 'row', gap: 12 },
+  quickCard: {
+    flex: 1,
+    borderRadius: RADII.card,
+    borderWidth: 1,
+    padding: 16,
+  },
+  quickIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 24,
-    borderRadius: 24,
-    borderWidth: 1,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 4,
+    marginBottom: 16,
   },
-  heroLeft: { flex: 1, gap: 4 },
-  heroEyebrow: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
-  heroStat: { fontSize: 34, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  heroSub: { fontSize: 14, lineHeight: 20 },
-  levelBar: { flexDirection: 'row', padding: 4, borderRadius: RADII.pill, gap: 4 },
-  levelChip: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: RADII.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  levelText: { fontSize: 14, fontWeight: '700' },
-  filterRow: { gap: 8 },
-  filterChip: {
-    minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: RADII.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterText: { fontSize: 14, fontWeight: '700' },
-  stateBox: { padding: 24, alignItems: 'center', gap: 12 },
-  stateTitle: { fontSize: 17, fontWeight: '800', textAlign: 'center' },
-  stateSub: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
-  secondaryBtn: {
-    minHeight: 48,
-    paddingHorizontal: 20,
-    borderRadius: RADII.pill,
+  cardHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  inlineLink: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
+  emptySpark: { alignItems: 'center', justifyContent: 'center', paddingVertical: 16, gap: 8 },
+  barsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
     gap: 8,
   },
-  examCard: {
-    padding: 20,
-    borderRadius: 22,
-    borderWidth: 1,
-    gap: 12,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
+  barCol: { flex: 1, alignItems: 'center', gap: 6 },
+  barTrack: {
+    width: 24,
+    height: 68,
+    borderRadius: 999,
+    justifyContent: 'flex-end',
+    overflow: 'hidden',
   },
-  examTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: RADII.pill,
-  },
-  badgeText: { fontSize: 11, fontWeight: '800' },
-  metaText: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  examTitle: { fontSize: 18, fontWeight: '800' },
-  segTrack: { flexDirection: 'row', gap: 6 },
-  segFill: { flex: 1, height: 6, borderRadius: RADII.pill },
-  primaryBtn: {
-    minHeight: 50,
-    borderRadius: RADII.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  primaryBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  barFill: { width: '100%', borderRadius: 999 },
 });

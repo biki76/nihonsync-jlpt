@@ -1,5 +1,28 @@
 export type ThemeMode = 'light' | 'dark';
 
+export const ONBOARDING_STORAGE_KEY = 'nihonsync:onboarding_done_v2';
+export const TALL_GLYPH_LANGS = new Set<string>(['bn', 'hi', 'th']);
+
+export const RADII = {
+  sm: 10,
+  md: 14,
+  lg: 20,
+  xl: 24,
+  card: 20,
+  button: 16,
+  input: 14,
+  pill: 999,
+} as const;
+
+export const SPACING = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+} as const;
+
 export interface ThemePalette {
   canvas: string;
   surface: string;
@@ -28,70 +51,53 @@ export interface ThemePalette {
 
 export const PALETTES: Record<ThemeMode, ThemePalette> = {
   light: {
-    canvas: '#F7F9FC',
+    canvas: '#FAF8F4',
     surface: '#FFFFFF',
-    surfaceSubtle: '#EEF2F7',
-    border: '#E2E8F0',
+    surfaceSubtle: '#F1EDE6',
+    border: '#E5DFD5',
     inkPrimary: '#0F172A',
-    inkSecondary: '#475569',
-    inkMuted: '#64748B',
-    brand: '#2563EB',
-    brandSoft: '#EFF6FF',
-    success: '#047857',
-    successFill: '#10B981',
-    successSoft: '#ECFDF5',
-    reward: '#C2410C',
-    rewardFill: '#F97316',
-    rewardSoft: '#FFF7ED',
-    pro: '#6D28D9',
-    proSoft: '#F5F3FF',
+    inkSecondary: 'rgba(15, 23, 42, 0.76)',
+    inkMuted: 'rgba(15, 23, 42, 0.50)',
+    brand: '#E04F33',
+    brandSoft: 'rgba(224, 79, 51, 0.13)',
+    success: '#0D9488',
+    successFill: '#14B8A6',
+    successSoft: 'rgba(13, 148, 136, 0.12)',
+    reward: '#D97706',
+    rewardFill: '#F59E0B',
+    rewardSoft: 'rgba(217, 119, 6, 0.13)',
+    pro: '#4F46E5',
+    proSoft: 'rgba(79, 70, 229, 0.12)',
     danger: '#DC2626',
-    dangerSoft: '#FEF2F2',
-    tabBarBg: '#0F172A',
-    tabBarActiveBg: '#FFFFFF',
-    tabBarActiveInk: '#0F172A',
-    tabBarInactiveInk: '#94A3B8',
+    dangerSoft: 'rgba(220, 38, 38, 0.12)',
+    tabBarBg: '#FFFFFF',
+    tabBarActiveBg: '#E04F33',
+    tabBarActiveInk: '#FFFFFF',
+    tabBarInactiveInk: 'rgba(15, 23, 42, 0.54)',
   },
   dark: {
-    canvas: '#0B0F19',
-    surface: '#141B2D',
-    surfaceSubtle: '#1E293B',
-    border: '#2A364F',
-    inkPrimary: '#F8FAFC',
-    inkSecondary: '#CBD5E1',
-    inkMuted: '#94A3B8',
-    brand: '#3B82F6',
-    brandSoft: 'rgba(59, 130, 246, 0.16)',
-    success: '#34D399',
-    successFill: '#10B981',
-    successSoft: 'rgba(16, 185, 129, 0.16)',
-    reward: '#FB923C',
-    rewardFill: '#F97316',
-    rewardSoft: 'rgba(249, 115, 22, 0.16)',
-    pro: '#A78BFA',
-    proSoft: 'rgba(167, 139, 250, 0.16)',
+    canvas: '#090E1A',
+    surface: '#111A2E',
+    surfaceSubtle: '#18233B',
+    border: '#243252',
+    inkPrimary: '#FAF8F4',
+    inkSecondary: 'rgba(250, 248, 244, 0.78)',
+    inkMuted: 'rgba(250, 248, 244, 0.52)',
+    brand: '#F05D40',
+    brandSoft: 'rgba(240, 93, 64, 0.18)',
+    success: '#2DD4BF',
+    successFill: '#14B8A6',
+    successSoft: 'rgba(45, 212, 191, 0.15)',
+    reward: '#FBBF24',
+    rewardFill: '#F59E0B',
+    rewardSoft: 'rgba(251, 191, 36, 0.16)',
+    pro: '#818CF8',
+    proSoft: 'rgba(129, 140, 248, 0.18)',
     danger: '#F87171',
     dangerSoft: 'rgba(248, 113, 113, 0.16)',
-    tabBarBg: '#1E293B',
-    tabBarActiveBg: '#3B82F6',
+    tabBarBg: '#131D33',
+    tabBarActiveBg: 'rgba(240, 93, 64, 0.24)',
     tabBarActiveInk: '#FFFFFF',
-    tabBarInactiveInk: '#94A3B8',
+    tabBarInactiveInk: 'rgba(250, 248, 244, 0.54)',
   },
 };
-
-export const RADII = {
-  sm: 10,
-  md: 16,
-  lg: 22,
-  pill: 999,
-} as const;
-
-export const SPACING = {
-  xs: 4,
-  sm: 8,
-  md: 14,
-  lg: 20,
-  xl: 28,
-} as const;
-
-export const TALL_GLYPH_LANGS = new Set(['bn', 'hi', 'th', 'vi']);

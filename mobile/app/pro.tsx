@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,7 +15,9 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import {
   CheckCircle2,
+  Coffee,
   Crown,
+  Lock,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -21,298 +25,472 @@ import {
 } from 'lucide-react-native';
 import { useAuth } from '@/context/AuthContext';
 import { usePreferences } from '@/context/PreferencesContext';
-import {
-  PRO_PLANS,
-  purchaseProPlan,
-  type ProPlanId,
-} from '@/services/billingService';
+import { supabase } from '@/lib/supabase';
 import { RADII } from '@/theme/tokens';
+import {
+  BD_PAYMENT_ACCOUNTS,
+  detectRegionCurrency,
+  formatPlanPrice,
+  type PlanCode,
+} from '@/utils/pricing';
+import { getSafeErrorMessage } from '@/utils/safeError';
 
-const PERKS = [
-  'Instant access to all 100 JLPT mock exams (N5–N1)',
-  '100% ad-free across Dashboard, History, and Review',
-  'Skip 3-ad unlocks — start any Pro set immediately',
-  'Synced progress & 8-language explanations on Web + Mobile',
+const PLAN_ITEMS: { code: PlanCode; title: string; subtitle: string; badge?: string }[] = [
+  { code: 'ALL', title: 'All-Level Lifetime Pass', subtitle: 'All 100 sets (N5–N1) · One-time payment', badge: 'SAVE 35%' },
+  { code: 'N5', title: 'JLPT N5 Pack', subtitle: '20 full mock exams · One-time unlock', badge: '1 CUP OF COFFEE' },
+  { code: 'N4', title: 'JLPT N4 Pack', subtitle: '20 full mock exams · One-time unlock' },
+  { code: 'N3', title: 'JLPT N3 Pack', subtitle: '20 full mock exams · One-time unlock' },
+  { code: 'N2', title: 'JLPT N2 Pack', subtitle: '20 full mock exams · One-time unlock' },
+  { code: 'N1', title: 'JLPT N1 Pack', subtitle: '20 full mock exams · One-time unlock' },
 ];
 
 export default function ProPaywallScreen() {
   const router = useRouter();
-  const { hasActivePro, profile, refreshProfile } = useAuth();
+  const { user, hasActivePro, hasLevelAccess, refreshProfile } = useAuth();
   const { colors } = usePreferences();
+  const region = useMemo(() => detectRegionCurrency(), []);
 
-  const [selectedPlan, setSelectedPlan] = useState<ProPlanId>('yearly');
+  const [selectedPlan, setSelectedPlan] = useState<PlanCode>('ALL');
+  const [bdMethod, setBdMethod] = useState<'bkash' | 'rocket'>('bkash');
+  const [showBdPay, setShowBdPay] = useState<boolean>(region.isBangladesh);
+  const [trxId, setTrxId] = useState('');
   const [busy, setBusy] = useState(false);
   const [restoring, setRestoring] = useState(false);
 
-  const handleSubscribe = async () => {
-    if (busy) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    setBusy(true);
-    try {
-      const res = await purchaseProPlan(selectedPlan);
-      if (res.status === 'purchased') {
-        await refreshProfile();
-        router.back();
-        return;
-      }
-      Alert.alert('NihonSync Pro', res.message);
-    } catch (err) {
-      Alert.alert('Checkout Error', err instanceof Error ? err.message : 'Please try again.');
-    } finally {
-      setBusy(false);
-    }
+  const selectedAccount = BD_PAYMENT_ACCOUNTS[bdMethod];
+  const selectedLabel = PLAN_ITEMS.find((p) => p.code === selectedPlan)?.title || selectedPlan;
+
+  const isPlanUnlocked = (code: PlanCode): boolean => {
+    if (hasActivePro) return true;
+    if (code === 'ALL') return false;
+    return hasLevelAccess(code);
   };
 
   const handleRestore = async () => {
-    if (restoring) return;
+    if (!user) {
+      router.push('/auth' as never);
+      return;
+    }
     setRestoring(true);
     try {
       await refreshProfile();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      Alert.alert(
-        'Sync Complete',
-        hasActivePro
-          ? 'Your NihonSync Pro membership is active.'
-          : 'No active Pro subscription found on this account yet.'
-      );
-    } catch {
-      Alert.alert('Restore Failed', 'Check your connection and try again.');
+      Alert.alert('Synced', 'Your unlocked packs have been refreshed for this device.');
+    } catch (err) {
+      Alert.alert('Sync Failed', getSafeErrorMessage(err));
     } finally {
       setRestoring(false);
     }
   };
 
+  const handleVerifyAndUnlock = async () => {
+    if (!user) {
+      Alert.alert('Sign In Required', 'Please sign in first so your unlock is tied to your account.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign In', onPress: () => router.push('/auth' as never) },
+      ]);
+      return;
+    }
+
+    const cleanTrx = trxId.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6,20}$/.test(cleanTrx)) {
+      Alert.alert('Invalid TrxID', 'Please enter the Transaction ID (TrxID / TxnId) from your bKash or Rocket confirmation SMS.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('claim-sms-payment', {
+        body: { trx_id: cleanTrx, plan_id: selectedPlan },
+      });
+
+      if (error) {
+        let message = getSafeErrorMessage(error, 'Could not verify payment right now.');
+        try {
+          const ctx = (error as { context?: Response }).context;
+          if (ctx) {
+            const payload = await ctx.json();
+            if (payload?.error) message = String(payload.error);
+          }
+        } catch {
+          // Keep fallback message
+        }
+        Alert.alert('Verification Pending', message);
+        return;
+      }
+
+      if (data?.unlocked) {
+        await refreshProfile();
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        setTrxId('');
+        Alert.alert(
+          'Unlocked!',
+          `${selectedLabel} is now unlocked on your account and bound to this device.`,
+          [{ text: 'Start Practicing', onPress: () => router.back() }]
+        );
+      } else {
+        Alert.alert('Not Unlocked Yet', data?.error || 'Wait 10–15 seconds and tap Verify again.');
+      }
+    } catch (err) {
+      Alert.alert('Verification Error', getSafeErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGlobalSupport = () => {
+    const subject = encodeURIComponent(`NihonSync Unlock Request (${selectedPlan} - ${region.code})`);
+    const body = encodeURIComponent(
+      `Account: ${user?.email || 'Not signed in'}\nPlan: ${selectedLabel} (${formatPlanPrice(region, selectedPlan)})\nRegion: ${region.country}`
+    );
+    Linking.openURL(`mailto:support@nihonsync.app?subject=${subject}&body=${body}`).catch(() => {
+      Alert.alert('Contact Support', 'Reach us on Telegram @Biki7612 for international payment options.');
+    });
+  };
+
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]}>
-      <View style={styles.topBar}>
-        <View style={[styles.badge, { backgroundColor: colors.proSoft }]}>
-          <Crown size={14} color={colors.pro} />
-          <Text style={[styles.badgeText, { color: colors.pro }]}>NIHONSYNC PRO</Text>
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.canvas }]} edges={['top', 'bottom']}>
+      <View style={styles.header}>
+        <View style={styles.headerBadge}>
+          <Coffee size={15} color={colors.pro} />
+          <Text style={[styles.headerBadgeText, { color: colors.pro }]}>
+            Unlock for the price of a cup of coffee
+          </Text>
         </View>
         <Pressable
           onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Close Pro screen"
+          hitSlop={12}
+          accessibilityLabel="Close"
           style={[styles.closeBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
         >
-          <X size={20} color={colors.inkPrimary} />
+          <X size={18} color={colors.inkPrimary} />
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.heroBlock}>
-          <Text style={[styles.title, { color: colors.inkPrimary }]}>
-            {hasActivePro ? 'You Are a Pro Member' : 'Master JLPT Without Limits'}
-          </Text>
-          <Text style={[styles.sub, { color: colors.inkSecondary }]}>
-            {hasActivePro
-              ? 'All 100 timed mock exams and ad-free studying are unlocked on your account.'
-              : 'Train with every N5–N1 mock exam, zero ads, and full 8-language review.'}
-          </Text>
-        </View>
-
-        {/* Perks Card */}
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          {PERKS.map((perk) => (
-            <View key={perk} style={styles.perkRow}>
-              <CheckCircle2 size={18} color={colors.successFill} />
-              <Text style={[styles.perkText, { color: colors.inkPrimary }]}>{perk}</Text>
-            </View>
-          ))}
-        </View>
-
-        {hasActivePro ? (
-          <View
-            style={[
-              styles.activeCard,
-              { backgroundColor: colors.successSoft, borderColor: colors.successFill },
-            ]}
-          >
-            <ShieldCheck size={24} color={colors.success} />
-            <Text style={[styles.activeTitle, { color: colors.success }]}>
-              NihonSync Pro Active
-            </Text>
-            <Text style={[styles.activeSub, { color: colors.inkPrimary }]}>
-              {profile?.pro_expires_at
-                ? `Valid until ${new Date(profile.pro_expires_at).toLocaleDateString()}`
-                : 'Active across Web and Mobile'}
-            </Text>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <View style={styles.hero}>
+          <View style={[styles.crownWrap, { backgroundColor: colors.proSoft }]}>
+            <Crown size={28} color={colors.pro} />
           </View>
-        ) : (
-          <View style={styles.plansWrap}>
-            {PRO_PLANS.map((plan) => {
-              const selected = plan.id === selectedPlan;
-              return (
-                <Pressable
-                  key={plan.id}
-                  onPress={() => {
-                    Haptics.selectionAsync().catch(() => {});
-                    setSelectedPlan(plan.id);
-                  }}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
+          <Text style={[styles.title, { color: colors.inkPrimary }]}>
+            {hasActivePro ? 'All Levels Unlocked' : 'Unlock Full JLPT Mock Tests'}
+          </Text>
+          <Text style={[styles.subtitle, { color: colors.inkSecondary }]}>
+            Set #01 of every level is free. Unlock any level once—no monthly subscription.
+            Showing {region.country} ({region.code}) pricing.
+          </Text>
+        </View>
+
+        <View style={styles.plansWrap}>
+          {PLAN_ITEMS.map((plan) => {
+            const unlocked = isPlanUnlocked(plan.code);
+            const selected = plan.code === selectedPlan;
+            return (
+              <Pressable
+                key={plan.code}
+                disabled={unlocked}
+                onPress={() => {
+                  Haptics.selectionAsync().catch(() => {});
+                  setSelectedPlan(plan.code);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected, disabled: unlocked }}
+                style={[
+                  styles.planCard,
+                  {
+                    backgroundColor: selected && !unlocked ? colors.proSoft : colors.surface,
+                    borderColor: unlocked
+                      ? '#16A34A'
+                      : selected
+                        ? colors.pro
+                        : colors.border,
+                    opacity: unlocked ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <View style={styles.planLeft}>
+                  <View style={styles.planTitleRow}>
+                    <Text style={[styles.planTitle, { color: colors.inkPrimary }]}>
+                      {plan.title}
+                    </Text>
+                    {unlocked ? (
+                      <View style={[styles.saveBadge, { backgroundColor: '#16A34A' }]}>
+                        <Text style={styles.saveBadgeText}>UNLOCKED</Text>
+                      </View>
+                    ) : plan.badge ? (
+                      <View style={[styles.saveBadge, { backgroundColor: colors.pro }]}>
+                        <Text style={styles.saveBadgeText}>{plan.badge}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text style={[styles.planCadence, { color: colors.inkSecondary }]}>
+                    {plan.subtitle}
+                  </Text>
+                </View>
+                <View style={styles.priceCol}>
+                  {unlocked ? (
+                    <CheckCircle2 size={22} color="#16A34A" />
+                  ) : (
+                    <Text style={[styles.planPrice, { color: colors.inkPrimary }]}>
+                      {formatPlanPrice(region, plan.code)}
+                    </Text>
+                  )}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {!hasActivePro && !isPlanUnlocked(selectedPlan) ? (
+          <View style={[styles.payCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.payHeaderRow}>
+              <Sparkles size={16} color={colors.pro} />
+              <Text style={[styles.payTitle, { color: colors.inkPrimary }]}>
+                Instant Auto-Unlock · {selectedLabel}
+              </Text>
+            </View>
+
+            {showBdPay ? (
+              <>
+                <View style={styles.methodRow}>
+                  {(['bkash', 'rocket'] as const).map((m) => {
+                    const active = bdMethod === m;
+                    return (
+                      <Pressable
+                        key={m}
+                        onPress={() => setBdMethod(m)}
+                        style={[
+                          styles.methodChip,
+                          {
+                            backgroundColor: active ? colors.proSoft : colors.canvas,
+                            borderColor: active ? colors.pro : colors.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.methodChipText,
+                            { color: active ? colors.pro : colors.inkSecondary },
+                          ]}
+                        >
+                          {m === 'bkash' ? 'bKash' : 'Rocket / DBBL'}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                <View style={[styles.accountBox, { backgroundColor: colors.canvas, borderColor: colors.border }]}>
+                  <Text style={[styles.accountStep, { color: colors.inkSecondary }]}>
+                    1. Send Money exact amount ({formatPlanPrice(region, selectedPlan)}) to:
+                  </Text>
+                  <Text selectable style={[styles.accountNumber, { color: colors.inkPrimary }]}>
+                    {selectedAccount.number}
+                  </Text>
+                  <Text style={[styles.accountNote, { color: colors.inkSecondary }]}>
+                    {selectedAccount.note}
+                    {'holder' in selectedAccount ? ` · ${selectedAccount.holder}` : ''}
+                  </Text>
+                </View>
+
+                <Text style={[styles.inputLabel, { color: colors.inkSecondary }]}>
+                  2. Paste your TrxID / TxnId from SMS to unlock instantly:
+                </Text>
+                <TextInput
+                  value={trxId}
+                  onChangeText={setTrxId}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  placeholder="e.g. 9AB12CD34E"
+                  placeholderTextColor={colors.inkSecondary}
                   style={[
-                    styles.planCard,
+                    styles.input,
                     {
-                      backgroundColor: selected ? colors.proSoft : colors.surface,
-                      borderColor: selected ? colors.pro : colors.border,
+                      backgroundColor: colors.canvas,
+                      borderColor: colors.border,
+                      color: colors.inkPrimary,
                     },
                   ]}
+                />
+
+                <Pressable
+                  onPress={handleVerifyAndUnlock}
+                  disabled={busy}
+                  style={[styles.primaryBtn, { backgroundColor: colors.pro, opacity: busy ? 0.7 : 1 }]}
                 >
-                  <View style={styles.planLeft}>
-                    <View style={styles.planTitleRow}>
-                      <Text style={[styles.planTitle, { color: colors.inkPrimary }]}>
-                        {plan.title}
-                      </Text>
-                      {plan.badge ? (
-                        <View style={[styles.saveBadge, { backgroundColor: colors.pro }]}>
-                          <Text style={styles.saveBadgeText}>{plan.badge}</Text>
-                        </View>
-                      ) : null}
-                    </View>
-                    <Text style={[styles.planCadence, { color: colors.inkSecondary }]}>
-                      {plan.cadenceLabel}
-                    </Text>
-                  </View>
-                  <Text style={[styles.planPrice, { color: colors.inkPrimary }]}>
-                    {plan.priceLabel}
-                  </Text>
+                  {busy ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.primaryBtnText}>Verify & Unlock Instantly</Text>
+                  )}
                 </Pressable>
-              );
-            })}
-          </View>
-        )}
-
-        <Text style={[styles.noteText, { color: colors.inkMuted }]}>
-          Prefer to stay free? You can always unlock any single Pro mock exam for 24 hours by watching 3 short rewarded ads.
-        </Text>
-      </ScrollView>
-
-      {/* Thumb-Zone Sticky Footer */}
-      {!hasActivePro ? (
-        <View
-          style={[
-            styles.footer,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Pressable
-            disabled={busy}
-            onPress={handleSubscribe}
-            accessibilityRole="button"
-            style={[styles.primaryBtn, { backgroundColor: colors.pro, opacity: busy ? 0.75 : 1 }]}
-          >
-            {busy ? (
-              <ActivityIndicator color="#FFFFFF" />
+              </>
             ) : (
               <>
-                <Sparkles size={18} color="#FFFFFF" />
-                <Text style={styles.primaryBtnText}>
-                  Continue with {selectedPlan === 'yearly' ? 'Annual Pro' : 'Monthly Pro'}
+                <Text style={[styles.accountNote, { color: colors.inkSecondary, marginBottom: 12 }]}>
+                  International one-time checkout ({formatPlanPrice(region, selectedPlan)}).
+                  Have a Bangladesh bKash or Rocket account? Switch below for instant auto-unlock.
                 </Text>
+                <Pressable
+                  onPress={handleGlobalSupport}
+                  style={[styles.primaryBtn, { backgroundColor: colors.pro }]}
+                >
+                  <Text style={styles.primaryBtnText}>Request International Unlock</Text>
+                </Pressable>
+                <Pressable onPress={() => setShowBdPay(true)} style={styles.switchLink}>
+                  <Text style={[styles.switchLinkText, { color: colors.pro }]}>
+                    Pay with bKash / Rocket (BDT) instead
+                  </Text>
+                </Pressable>
               </>
             )}
-          </Pressable>
+          </View>
+        ) : null}
 
-          <Pressable
-            disabled={restoring}
-            onPress={handleRestore}
-            accessibilityRole="button"
-            style={styles.restoreBtn}
-          >
-            <RefreshCw size={14} color={colors.inkSecondary} />
-            <Text style={[styles.restoreText, { color: colors.inkSecondary }]}>
-              {restoring ? 'Syncing account...' : 'Restore Purchases / Sync Web Pro'}
-            </Text>
-          </Pressable>
+        <View style={[styles.securityNote, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Lock size={15} color={colors.inkSecondary} />
+          <Text style={[styles.securityText, { color: colors.inkSecondary }]}>
+            One-time unlock bound to your account and this single device. Cannot be shared across devices.
+          </Text>
         </View>
-      ) : null}
+
+        <Pressable onPress={handleRestore} disabled={restoring} style={styles.restoreRow}>
+          {restoring ? (
+            <ActivityIndicator size="small" color={colors.inkSecondary} />
+          ) : (
+            <RefreshCw size={14} color={colors.inkSecondary} />
+          )}
+          <Text style={[styles.restoreText, { color: colors.inkSecondary }]}>
+            Already unlocked? Refresh access
+          </Text>
+        </Pressable>
+
+        <View style={styles.trustRow}>
+          <ShieldCheck size={14} color={colors.inkSecondary} />
+          <Text style={[styles.trustText, { color: colors.inkSecondary }]}>
+            Automated SMS verification · Instant unlock on payment
+          </Text>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  topBar: {
+  root: { flex: 1 },
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 6,
   },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: RADII.pill,
-  },
-  badgeText: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5 },
+  headerBadge: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  headerBadgeText: { fontSize: 12, fontWeight: '700' },
   closeBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: RADII.pill,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  content: { padding: 24, gap: 20, paddingBottom: 32 },
-  heroBlock: { gap: 8 },
-  title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
-  sub: { fontSize: 15, lineHeight: 22 },
-  card: { padding: 20, borderRadius: 22, borderWidth: 1, gap: 14 },
-  perkRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  perkText: { fontSize: 15, flex: 1, lineHeight: 21, fontWeight: '600' },
-  activeCard: {
-    padding: 20,
-    borderRadius: 22,
-    borderWidth: 1.5,
+  scroll: { paddingHorizontal: 18, paddingBottom: 32, gap: 14 },
+  hero: { alignItems: 'center', marginTop: 6, marginBottom: 4, gap: 8 },
+  crownWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'center',
   },
-  activeTitle: { fontSize: 18, fontWeight: '800' },
-  activeSub: { fontSize: 14 },
-  plansWrap: { gap: 12 },
+  title: { fontSize: 22, fontWeight: '800', textAlign: 'center' },
+  subtitle: { fontSize: 13, lineHeight: 19, textAlign: 'center', maxWidth: 320 },
+  plansWrap: { gap: 10 },
   planCard: {
-    padding: 18,
-    borderRadius: 20,
-    borderWidth: 2,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    padding: 14,
+    borderRadius: RADII.lg,
+    borderWidth: 1.5,
   },
-  planLeft: { flex: 1, gap: 4 },
-  planTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  planTitle: { fontSize: 17, fontWeight: '800' },
-  saveBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: RADII.pill },
+  planLeft: { flex: 1, paddingRight: 10, gap: 3 },
+  planTitleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  planTitle: { fontSize: 15, fontWeight: '700' },
+  saveBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
   saveBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
-  planCadence: { fontSize: 13, fontWeight: '600' },
-  planPrice: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  noteText: { fontSize: 13, lineHeight: 19, textAlign: 'center' },
-  footer: {
-    paddingHorizontal: 24,
-    paddingTop: 12,
-    paddingBottom: 16,
-    borderTopWidth: 1,
-    gap: 8,
+  planCadence: { fontSize: 12 },
+  priceCol: { alignItems: 'flex-end', justifyContent: 'center' },
+  planPrice: { fontSize: 17, fontWeight: '800' },
+  payCard: {
+    padding: 16,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    gap: 10,
+  },
+  payHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  payTitle: { fontSize: 15, fontWeight: '700' },
+  methodRow: { flexDirection: 'row', gap: 8 },
+  methodChip: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: RADII.md,
+    borderWidth: 1.2,
+    alignItems: 'center',
+  },
+  methodChipText: { fontSize: 13, fontWeight: '700' },
+  accountBox: {
+    padding: 12,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    gap: 4,
+  },
+  accountStep: { fontSize: 12, fontWeight: '600' },
+  accountNumber: { fontSize: 20, fontWeight: '800', letterSpacing: 0.6 },
+  accountNote: { fontSize: 12, lineHeight: 17 },
+  inputLabel: { fontSize: 12, fontWeight: '600', marginTop: 2 },
+  input: {
+    borderWidth: 1,
+    borderRadius: RADII.md,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 0.8,
   },
   primaryBtn: {
-    minHeight: 54,
+    paddingVertical: 14,
     borderRadius: RADII.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  primaryBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  switchLink: { alignItems: 'center', paddingVertical: 8 },
+  switchLinkText: { fontSize: 13, fontWeight: '700' },
+  securityNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+  },
+  securityText: { flex: 1, fontSize: 12, lineHeight: 17 },
+  restoreRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 6,
+    paddingVertical: 6,
   },
-  primaryBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  restoreBtn: {
-    minHeight: 40,
+  restoreText: { fontSize: 13, fontWeight: '600' },
+  trustRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  restoreText: { fontSize: 13, fontWeight: '700' },
+  trustText: { fontSize: 11 },
 });

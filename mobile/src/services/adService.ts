@@ -1,4 +1,5 @@
 import { recordRewardedAdView } from '@/services/examService';
+import { playStartIoRewardedVideo } from '@/utils/ads';
 import type { RewardedAdProgress } from '@/types/jlpt';
 
 export interface RewardedAdCallbacks {
@@ -6,19 +7,17 @@ export interface RewardedAdCallbacks {
 }
 
 /**
- * Runs a 3-second dev-mode rewarded ad flow in Expo Go and records the
- * verified view via Supabase RPC. Replace the timer block with
- * react-native-google-mobile-ads RewardedAd.show() in the EAS native build.
+ * Plays a real Start.io Rewarded Video ad and credits the view in Supabase
+ * only after Start.io's native onVideoCompleted() callback fires.
  */
 export async function watchRewardedAdForExam(
   examId: string,
   callbacks?: RewardedAdCallbacks
 ): Promise<RewardedAdProgress> {
-  const simulatedSeconds = 3;
-  for (let sec = simulatedSeconds; sec > 0; sec -= 1) {
-    callbacks?.onCountdownTick?.(sec);
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
   callbacks?.onCountdownTick?.(0);
+  const completed = await playStartIoRewardedVideo();
+  if (!completed) {
+    throw new Error('Please watch the full video ad to earn unlock credit.');
+  }
   return recordRewardedAdView(examId);
 }

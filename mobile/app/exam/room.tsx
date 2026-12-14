@@ -1,3 +1,4 @@
+import { getSafeErrorMessage } from '@/utils/safeError';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -166,7 +167,7 @@ export default function ExamRoomScreen() {
       setPendingCount(pending);
       if (pending > 0) setSyncState('offline');
     } catch (err) {
-      Alert.alert('Exam Load Error', err instanceof Error ? err.message : 'Unable to load exam.', [
+      Alert.alert('Exam Load Error', getSafeErrorMessage(err, 'Unable to load exam.'), [
         { text: 'Back', onPress: () => router.back() },
       ]);
     } finally {
@@ -209,7 +210,7 @@ export default function ExamRoomScreen() {
     } catch (err) {
       Alert.alert(
         'Submission Error',
-        err instanceof Error ? err.message : 'Check your connection and try submitting again.'
+        getSafeErrorMessage(err, 'Check your connection and try submitting again.')
       );
       autoSubmittedRef.current = false;
     } finally {

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { getSafeErrorMessage, logAdminDiagnostic } from '@/utils/safeError';
 import type {
   ExamAdUnlock,
   ExamRecord,
@@ -10,7 +11,8 @@ import type {
 
 export async function fetchExamsWithAccess(
   level: JlptLevel,
-  isPro: boolean
+  isPro: boolean,
+  unlockedLevels: JlptLevel[] = []
 ): Promise<ExamWithAccess[]> {
   const [{ data: exams, error: examsErr }, { data: unlocks, error: unlocksErr }] =
     await Promise.all([
@@ -23,9 +25,13 @@ export async function fetchExamsWithAccess(
       supabase.from('exam_ad_unlocks').select('exam_id, ads_watched, unlocked_until'),
     ]);
 
-  if (examsErr) throw new Error(examsErr.message);
+  if (examsErr) {
+    logAdminDiagnostic('fetchExamsWithAccess:exams', examsErr);
+    throw new Error(getSafeErrorMessage(examsErr, 'Unable to load exams right now.'));
+  }
   if (unlocksErr && unlocksErr.code !== 'PGRST116') {
-    throw new Error(unlocksErr.message);
+    logAdminDiagnostic('fetchExamsWithAccess:unlocks', unlocksErr);
+    throw new Error(getSafeErrorMessage(unlocksErr, 'Unable to load exam access status.'));
   }
 
   const unlockMap = new Map<string, ExamAdUnlock>();
@@ -33,17 +39,23 @@ export async function fetchExamsWithAccess(
     unlockMap.set(row.exam_id, row);
   }
 
+  const hasLevelUnlock = isPro || unlockedLevels.includes(level);
   const nowMs = Date.now();
+
   return ((exams ?? []) as ExamRecord[]).map((exam) => {
     const unlock = unlockMap.get(exam.id);
     const unlockedMs = unlock?.unlocked_until ? Date.parse(unlock.unlocked_until) : 0;
-    const hasActiveAdUnlock = unlockedMs > nowMs;
+    const isAdEligible = exam.test_number === 2 || exam.test_number === 3;
+    const hasActiveAdUnlock = isAdEligible && unlockedMs > nowMs;
+    const expiredAdUnlock = unlockedMs > 0 && unlockedMs <= nowMs;
+    const isFreeFirstSet = exam.test_number === 1;
     return {
       ...exam,
-      ads_watched: hasActiveAdUnlock ? 3 : (unlock?.ads_watched ?? 0),
+      is_premium: !isFreeFirstSet,
+      ads_watched: hasActiveAdUnlock ? 3 : expiredAdUnlock ? 0 : (unlock?.ads_watched ?? 0),
       unlocked_until: hasActiveAdUnlock ? (unlock?.unlocked_until ?? null) : null,
       has_active_ad_unlock: hasActiveAdUnlock,
-      can_start: !exam.is_premium || isPro || hasActiveAdUnlock,
+      can_start: isFreeFirstSet || hasLevelUnlock || hasActiveAdUnlock,
     };
   });
 }
@@ -52,7 +64,10 @@ export async function recordRewardedAdView(examId: string): Promise<RewardedAdPr
   const { data, error } = await supabase.rpc('record_rewarded_ad_view', {
     p_exam_id: examId,
   });
-  if (error) throw new Error(error.message);
+  if (error) {
+    logAdminDiagnostic('recordRewardedAdView', error);
+    throw new Error(getSafeErrorMessage(error, 'Unable to verify rewarded ad. Try again.'));
+  }
   return data as RewardedAdProgress;
 }
 
@@ -60,7 +75,10 @@ export async function startExamAttempt(examId: string): Promise<UserAttempt> {
   const { data, error } = await supabase.rpc('start_exam_attempt', {
     p_exam_id: examId,
   });
-  if (error) throw new Error(error.message);
+  if (error) {
+    logAdminDiagnostic('startExamAttempt', error);
+    throw new Error(getSafeErrorMessage(error, 'Unable to start exam. Please try again.'));
+  }
   return data as UserAttempt;
 }
 
@@ -68,7 +86,10 @@ export async function submitCurrentSection(attemptId: string): Promise<UserAttem
   const { data, error } = await supabase.rpc('submit_current_section', {
     p_attempt_id: attemptId,
   });
-  if (error) throw new Error(error.message);
+  if (error) {
+    logAdminDiagnostic('submitCurrentSection', error);
+    throw new Error(getSafeErrorMessage(error, 'Unable to submit section. Check your connection.'));
+  }
   return data as UserAttempt;
 }
 
@@ -76,6 +97,9 @@ export async function gradeAndCompleteAttempt(attemptId: string): Promise<UserAt
   const { data, error } = await supabase.rpc('grade_and_complete_attempt', {
     p_attempt_id: attemptId,
   });
-  if (error) throw new Error(error.message);
+  if (error) {
+    logAdminDiagnostic('gradeAndCompleteAttempt', error);
+    throw new Error(getSafeErrorMessage(error, 'Unable to grade attempt. Check your connection.'));
+  }
   return data as UserAttempt;
 }

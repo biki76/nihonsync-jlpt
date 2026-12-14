@@ -1,0 +1,202 @@
+# JLPT-N4-MOCK-04 — 17 Visual Questions (Audio-only items omitted)
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q01.png
+LAYOUT  : four_block (Mondai 1 | Q01)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: 2x2 rectangular grid with crisp black panel borders and bold black numbers 1, 2, 3, 4 in the top-left corner of each panel. Keep the SAME character and room anchor across all 4 panels, changing only the tested action/object per panel.
+QUESTION (Japanese): 女の学生は まず どこへ 行きますか。
+PANELS TO DEPICT:
+  Panel 1: うち
+  Panel 2: 本だなの 前
+  Panel 3: 二階の カウンター
+  Panel 4: 事務室
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q02.png
+LAYOUT  : four_block (Mondai 1 | Q02)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: 2x2 rectangular grid with crisp black panel borders and bold black numbers 1, 2, 3, 4 in the top-left corner of each panel. Keep the SAME character and room anchor across all 4 panels, changing only the tested action/object per panel.
+QUESTION (Japanese): 男の人は 最初に 何を しますか。
+PANELS TO DEPICT:
+  Panel 1: 商品を ならべる
+  Panel 2: そうじを する
+  Panel 3: 制服を きる
+  Panel 4: レジを うつ
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q03.png
+LAYOUT  : four_block (Mondai 1 | Q03)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: 2x2 rectangular grid with crisp black panel borders and bold black numbers 1, 2, 3, 4 in the top-left corner of each panel. Keep the SAME character and room anchor across all 4 panels, changing only the tested action/object per panel.
+QUESTION (Japanese): 女の人は 何を もって 行きますか。
+PANELS TO DEPICT:
+  Panel 1: 花たば
+  Panel 2: はちの 花
+  Panel 3: くだもの
+  Panel 4: おかし
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q04.png
+LAYOUT  : four_block (Mondai 1 | Q04)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: 2x2 rectangular grid with crisp black panel borders and bold black numbers 1, 2, 3, 4 in the top-left corner of each panel. Keep the SAME character and room anchor across all 4 panels, changing only the tested action/object per panel.
+QUESTION (Japanese): 試合は 何時から ですか。
+PANELS TO DEPICT:
+  Panel 1: 午前十時
+  Panel 2: 午後三時
+  Panel 3: 午後一時
+  Panel 4: 午後二時
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q05.png
+LAYOUT  : four_block (Mondai 1 | Q05)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: 2x2 rectangular grid with crisp black panel borders and bold black numbers 1, 2, 3, 4 in the top-left corner of each panel. Keep the SAME character and room anchor across all 4 panels, changing only the tested action/object per panel.
+QUESTION (Japanese): 学生は いつまでに レポートを 出しますか。
+PANELS TO DEPICT:
+  Panel 1: 今週の 木曜日
+  Panel 2: 来週の 木曜日
+  Panel 3: 来週の 水曜日
+  Panel 4: 来週の 金曜日
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q06.png
+LAYOUT  : four_block (Mondai 1 | Q06)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: 2x2 rectangular grid with crisp black panel borders and bold black numbers 1, 2, 3, 4 in the top-left corner of each panel. Keep the SAME character and room anchor across all 4 panels, changing only the tested action/object per panel.
+QUESTION (Japanese): 男の人は いくら はらいますか。
+PANELS TO DEPICT:
+  Panel 1: 2,500円
+  Panel 2: 1,500円
+  Panel 3: 3,000円
+  Panel 4: 2,000円
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q07.png
+LAYOUT  : four_block (Mondai 1 | Q07)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: 2x2 rectangular grid with crisp black panel borders and bold black numbers 1, 2, 3, 4 in the top-left corner of each panel. Keep the SAME character and room anchor across all 4 panels, changing only the tested action/object per panel.
+QUESTION (Japanese): 女の人は 来週 何曜日に はたらきますか。
+PANELS TO DEPICT:
+  Panel 1: 火曜日と 木曜日
+  Panel 2: 火曜日と 金曜日
+  Panel 3: 月曜日と 水曜日
+  Panel 4: 火曜日と 土曜日
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q08.png
+LAYOUT  : four_block (Mondai 1 | Q08)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: 2x2 rectangular grid with crisp black panel borders and bold black numbers 1, 2, 3, 4 in the top-left corner of each panel. Keep the SAME character and room anchor across all 4 panels, changing only the tested action/object per panel.
+QUESTION (Japanese): 女の人は ぜんぶで どのくらい 本を 借りられますか。
+PANELS TO DEPICT:
+  Panel 1: 二週間
+  Panel 2: 一週間
+  Panel 3: 四週間
+  Panel 4: 三週間
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q11.png
+LAYOUT  : four_block (Mondai 2 | Q11)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: 2x2 rectangular grid with crisp black panel borders and bold black numbers 1, 2, 3, 4 in the top-left corner of each panel. Keep the SAME character and room anchor across all 4 panels, changing only the tested action/object per panel.
+QUESTION (Japanese): 男の人は 地震の とき、最初に 何を しましたか。
+PANELS TO DEPICT:
+  Panel 1: 火を 消した
+  Panel 2: 家族に 電話した
+  Panel 3: つくえの 下に 入った
+  Panel 4: 外へ 出た
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q13.png
+LAYOUT  : four_block (Mondai 2 | Q13)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: 2x2 rectangular grid with crisp black panel borders and bold black numbers 1, 2, 3, 4 in the top-left corner of each panel. Keep the SAME character and room anchor across all 4 panels, changing only the tested action/object per panel.
+QUESTION (Japanese): 男の人は アルバイトに ついて どう 思って いますか。
+PANELS TO DEPICT:
+  Panel 1: 仕事が つまらない
+  Panel 2: 時給は いいが、終わる 時間が おそい
+  Panel 3: 時給が 安くて いやだ
+  Panel 4: 朝が 早くて 大変だ
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q14.png
+LAYOUT  : four_block (Mondai 2 | Q14)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: 2x2 rectangular grid with crisp black panel borders and bold black numbers 1, 2, 3, 4 in the top-left corner of each panel. Keep the SAME character and room anchor across all 4 panels, changing only the tested action/object per panel.
+QUESTION (Japanese): 先生は 学生に 何を 言って いますか。
+PANELS TO DEPICT:
+  Panel 1: 今週の 金曜日の 授業を 休む
+  Panel 2: 来週の 授業は しないで 終わる
+  Panel 3: 来週の 授業を 今週の 金曜日に する
+  Panel 4: 来週の 授業を 二回 する
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q15.png
+LAYOUT  : four_block (Mondai 2 | Q15)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: 2x2 rectangular grid with crisp black panel borders and bold black numbers 1, 2, 3, 4 in the top-left corner of each panel. Keep the SAME character and room anchor across all 4 panels, changing only the tested action/object per panel.
+QUESTION (Japanese): 写真に ついて、正しい ものは どれですか。
+PANELS TO DEPICT:
+  Panel 1: 三階の 絵も フラッシュなしなら とれる
+  Panel 2: フラッシュを 使えば どこでも とれる
+  Panel 3: 三階の 絵は だめだが、ほかは フラッシュなしで とれる
+  Panel 4: どこでも とれない
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q16.png
+LAYOUT  : single_scene_arrow (Mondai 3 | Q16)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: Single wide rectangular framed panel with a bold solid-black directional arrow pointing clearly to the person who is about to speak.
+SCENARIO (Japanese): 先生の 研究室に 入ります。先生に 何と 言いますか。
+CONTEXT: ナレーター：先生の 研究室に 入ります。先生に 何と 言いますか。
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q17.png
+LAYOUT  : single_scene_arrow (Mondai 3 | Q17)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: Single wide rectangular framed panel with a bold solid-black directional arrow pointing clearly to the person who is about to speak.
+SCENARIO (Japanese): 友だちの 家に 行きます。お土産を 渡す とき、何と 言いますか。
+CONTEXT: ナレーター：友だちの 家に 行きます。お土産を 渡す とき、何と 言いますか。
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q18.png
+LAYOUT  : single_scene_arrow (Mondai 3 | Q18)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: Single wide rectangular framed panel with a bold solid-black directional arrow pointing clearly to the person who is about to speak.
+SCENARIO (Japanese): アルバイトで、店長が 先に 帰ります。まだ 仕事が ある あなたは、何と 言いますか。
+CONTEXT: ナレーター：アルバイトで、店長が 先に 帰ります。まだ 仕事が ある あなたは、何と 言いますか。
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q19.png
+LAYOUT  : single_scene_arrow (Mondai 3 | Q19)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: Single wide rectangular framed panel with a bold solid-black directional arrow pointing clearly to the person who is about to speak.
+SCENARIO (Japanese): 台風が 来て います。友だちが これから 出かけると 言います。心配な とき、何と 言いますか。
+CONTEXT: ナレーター：台風が 来て います。友だちが これから 出かけると 言います。心配な とき、何と 言いますか。
+
+========================================================================
+SAVE AS : data/nano_banana_sheets/n4/mock04/q20.png
+LAYOUT  : single_scene_arrow (Mondai 3 | Q20)
+------------------------------------------------------------------------
+Official Japanese JLPT listening test booklet illustration. Strict monochrome black-and-white clean uniform ink line art on pure flat white background, minimal flat light-gray shading on clothing/furniture only, eye-level 2D textbook perspective, generic ordinary Japanese characters with natural proportions and simple neutral expressions, sparse uncluttered everyday background. ZERO speech bubbles, ZERO Japanese/English text, ZERO captions, ZERO screentones, ZERO color, ZERO watermarks.
+LAYOUT: Single wide rectangular framed panel with a bold solid-black directional arrow pointing clearly to the person who is about to speak.
+SCENARIO (Japanese): 図書館で、ほかの 人が 大きい 声で 話して います。注意したい とき、何と 言いますか。
+CONTEXT: ナレーター：図書館で、ほかの 人が 大きい 声で 話して います。注意したい とき、何と 言いますか。

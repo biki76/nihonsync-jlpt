@@ -1,65 +1,58 @@
-import React, { useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { AuthProvider } from '@/context/AuthContext';
 import { PreferencesProvider, usePreferences } from '@/context/PreferencesContext';
+import { AnimatedSplash } from '@/components/AnimatedSplash';
+import { FirstInstallConsentModal } from '@/components/FirstInstallConsentModal';
 
-function AuthGate() {
-  const { session, isLoading } = useAuth();
-  const { colors, themeMode } = usePreferences();
-  const segments = useSegments();
+function RootNavigator() {
   const router = useRouter();
+  const segments = useSegments();
+  const { themeMode, onboardingDone, onboardingLoaded } = usePreferences();
+  const [splashVisible, setSplashVisible] = useState(true);
 
   useEffect(() => {
-    if (isLoading) return;
-    const inAuth = segments[0] === 'auth';
-    if (!session && !inAuth) {
-      router.replace('/auth');
-    } else if (session && inAuth) {
-      router.replace('/(tabs)');
+    if (!onboardingLoaded) return;
+    const rootSegment = segments[0] as string | undefined;
+    if (!onboardingDone && rootSegment !== 'onboarding') {
+      router.replace('/onboarding' as never);
+    } else if (onboardingDone && rootSegment === 'onboarding') {
+      router.replace('/(tabs)' as never);
     }
-  }, [session, isLoading, segments, router]);
-
-  if (isLoading) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: colors.canvas,
-        }}
-      >
-        <ActivityIndicator size="large" color={colors.brand} />
-      </View>
-    );
-  }
+  }, [onboardingDone, onboardingLoaded, segments, router]);
 
   return (
     <>
       <StatusBar style={themeMode === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="auth" />
+        <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+        <Stack.Screen name="results" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="auth" options={{ presentation: 'modal' }} />
         <Stack.Screen name="pro" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="exam/briefing" />
-        <Stack.Screen name="exam/room" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="exam/review" />
+        <Stack.Screen name="exam/[id]" />
       </Stack>
+      <FirstInstallConsentModal />
+      {splashVisible && (
+        <AnimatedSplash
+          ready={onboardingLoaded}
+          onFinish={() => setSplashVisible(false)}
+        />
+      )}
     </>
   );
 }
 
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
-      <PreferencesProvider>
-        <AuthProvider>
-          <AuthGate />
-        </AuthProvider>
-      </PreferencesProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <AuthProvider>
+        <PreferencesProvider>
+          <RootNavigator />
+        </PreferencesProvider>
+      </AuthProvider>
+    </GestureHandlerRootView>
   );
 }

@@ -1,3 +1,4 @@
+import { getSafeErrorMessage } from '@/utils/safeError';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -10,7 +11,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { setAudioModeAsync } from 'expo-audio';
+import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
+const CHIME_ASSET = require('../../assets/chime.wav');
 import * as Haptics from 'expo-haptics';
 import { ArrowLeft, Clock, Headphones, Play, ShieldAlert, Volume2 } from 'lucide-react-native';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -37,6 +39,7 @@ export default function ExamBriefingScreen() {
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [audioChecked, setAudioChecked] = useState(false);
+  const chimePlayer = useAudioPlayer(CHIME_ASSET);
 
   useEffect(() => {
     if (!examId) return;
@@ -67,6 +70,8 @@ export default function ExamBriefingScreen() {
     try {
       await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      chimePlayer.seekTo(0);
+      chimePlayer.play();
       setAudioChecked(true);
     } catch {
       Alert.alert('Audio Check', 'Turn up your media volume before starting Listening.');
@@ -84,7 +89,7 @@ export default function ExamBriefingScreen() {
         params: { attemptId: attempt.id, examId },
       });
     } catch (err) {
-      Alert.alert('Unable to Start Exam', err instanceof Error ? err.message : 'Please try again.');
+      Alert.alert('Unable to Start Exam', getSafeErrorMessage(err, 'Please try again.'));
     } finally {
       setStarting(false);
     }

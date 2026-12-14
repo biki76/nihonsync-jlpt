@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -10,43 +10,85 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Eye, EyeOff, Lock, Mail } from 'lucide-react-native';
+import { CheckCircle2, Circle, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react-native';
 import { useAuth } from '@/context/AuthContext';
 import { usePreferences } from '@/context/PreferencesContext';
 import { RADII } from '@/theme/tokens';
+import { getSafeErrorMessage } from '@/utils/safeError';
 
 export default function AuthScreen() {
-  const { signIn, signUp } = useAuth();
+  const router = useRouter();
+  const { session, signIn, signUp, signOut, mfaRequired, verifyMfaLogin } = useAuth();
   const { colors } = usePreferences();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [totpCode, setTotpCode] = useState('');
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (session && !mfaRequired) {
+      router.replace('/(tabs)' as never);
+    }
+  }, [session, mfaRequired, router]);
+
   const handleSubmit = async () => {
     setErrorMsg(null);
     setInfoMsg(null);
+
+    if (mfaRequired) {
+      if (totpCode.trim().length < 6) {
+        setErrorMsg('Enter the 6-digit code from your authenticator app.');
+        return;
+      }
+      setBusy(true);
+      try {
+        await verifyMfaLogin(totpCode);
+        router.replace('/(tabs)' as never);
+      } catch (err) {
+        setErrorMsg(getSafeErrorMessage(err, 'Invalid or expired 6-digit code.'));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     if (!email.includes('@') || password.length < 6) {
       setErrorMsg('Enter a valid email address and a password of at least 6 characters.');
       return;
     }
+
+    if (mode === 'signup' && !ageConfirmed) {
+      setErrorMsg('Please confirm you are 18+ (or have parental consent) under DPDP rules.');
+      return;
+    }
+
     setBusy(true);
     try {
       if (mode === 'signin') {
-        await signIn(email, password);
+        const res = await signIn(email, password);
+        if (res.mfaRequired) {
+          setInfoMsg('Enter the 6-digit code from your authenticator app to finish signing in.');
+        } else {
+          router.replace('/(tabs)' as never);
+        }
       } else {
         const res = await signUp(email, password);
         if (res.needsEmailConfirm) {
           setInfoMsg('Account created. Confirm your email from your inbox, then sign in.');
           setMode('signin');
+        } else {
+          router.replace('/(tabs)' as never);
         }
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to sign in. Check your details.');
+      setErrorMsg(getSafeErrorMessage(err, 'Unable to sign in. Check your details.'));
     } finally {
       setBusy(false);
     }
@@ -70,89 +112,147 @@ export default function AuthScreen() {
           </View>
 
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <View style={[styles.modeBar, { backgroundColor: colors.surfaceSubtle }]}>
-              {(['signin', 'signup'] as const).map((m) => {
-                const active = mode === m;
-                return (
-                  <Pressable
-                    key={m}
-                    onPress={() => {
-                      setMode(m);
-                      setErrorMsg(null);
-                    }}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: active }}
-                    style={[styles.modeBtn, active && { backgroundColor: colors.brand }]}
+            {mfaRequired ? (
+              <>
+                <View style={styles.mfaHeader}>
+                  <ShieldCheck size={20} color={colors.brand} />
+                  <Text style={[styles.label, { color: colors.inkPrimary, fontSize: 16 }]}>
+                    Two-Factor Verification
+                  </Text>
+                </View>
+                <View style={styles.fieldGroup}>
+                  <Text style={[styles.label, { color: colors.inkSecondary }]}>
+                    6-Digit Authenticator Code
+                  </Text>
+                  <View
+                    style={[
+                      styles.inputWrap,
+                      { backgroundColor: colors.surfaceSubtle, borderColor: colors.border },
+                    ]}
                   >
-                    <Text
-                      style={[
-                        styles.modeLabel,
-                        { color: active ? '#FFFFFF' : colors.inkSecondary },
-                      ]}
+                    <Lock size={18} color={colors.inkMuted} />
+                    <TextInput
+                      value={totpCode}
+                      onChangeText={setTotpCode}
+                      placeholder="123456"
+                      placeholderTextColor={colors.inkMuted}
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      style={[styles.input, { color: colors.inkPrimary, letterSpacing: 4 }]}
+                    />
+                  </View>
+                </View>
+                <Pressable onPress={() => void signOut()} style={styles.cancelMfaBtn}>
+                  <Text style={[styles.consentText, { color: colors.inkMuted }]}>
+                    Use a different account
+                  </Text>
+                </Pressable>
+              </>
+            ) : (
+              <>
+                <View style={[styles.modeBar, { backgroundColor: colors.surfaceSubtle }]}>
+                  {(['signin', 'signup'] as const).map((m) => {
+                    const active = mode === m;
+                    return (
+                      <Pressable
+                        key={m}
+                        onPress={() => {
+                          setMode(m);
+                          setErrorMsg(null);
+                        }}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: active }}
+                        style={[styles.modeBtn, active && { backgroundColor: colors.brand }]}
+                      >
+                        <Text
+                          style={[
+                            styles.modeLabel,
+                            { color: active ? '#FFFFFF' : colors.inkSecondary },
+                          ]}
+                        >
+                          {m === 'signin' ? 'Sign In' : 'Create Account'}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                <View style={styles.fieldGroup}>
+                  <Text style={[styles.label, { color: colors.inkSecondary }]}>Email</Text>
+                  <View
+                    style={[
+                      styles.inputWrap,
+                      { backgroundColor: colors.surfaceSubtle, borderColor: colors.border },
+                    ]}
+                  >
+                    <Mail size={18} color={colors.inkMuted} />
+                    <TextInput
+                      value={email}
+                      onChangeText={setEmail}
+                      placeholder="student@example.com"
+                      placeholderTextColor={colors.inkMuted}
+                      autoCapitalize="none"
+                      keyboardType="email-address"
+                      autoComplete="email"
+                      textContentType="emailAddress"
+                      style={[styles.input, { color: colors.inkPrimary }]}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.fieldGroup}>
+                  <Text style={[styles.label, { color: colors.inkSecondary }]}>Password</Text>
+                  <View
+                    style={[
+                      styles.inputWrap,
+                      { backgroundColor: colors.surfaceSubtle, borderColor: colors.border },
+                    ]}
+                  >
+                    <Lock size={18} color={colors.inkMuted} />
+                    <TextInput
+                      value={password}
+                      onChangeText={setPassword}
+                      placeholder="At least 6 characters"
+                      placeholderTextColor={colors.inkMuted}
+                      secureTextEntry={!showPassword}
+                      autoComplete={mode === 'signin' ? 'password' : 'new-password'}
+                      textContentType={mode === 'signin' ? 'password' : 'newPassword'}
+                      style={[styles.input, { color: colors.inkPrimary }]}
+                    />
+                    <Pressable
+                      onPress={() => setShowPassword((prev) => !prev)}
+                      accessibilityRole="button"
+                      accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                      style={styles.eyeBtn}
                     >
-                      {m === 'signin' ? 'Sign In' : 'Create Account'}
+                      {showPassword ? (
+                        <EyeOff size={18} color={colors.inkMuted} />
+                      ) : (
+                        <Eye size={18} color={colors.inkMuted} />
+                      )}
+                    </Pressable>
+                  </View>
+                </View>
+
+                {mode === 'signup' ? (
+                  <Pressable
+                    onPress={() => setAgeConfirmed((prev) => !prev)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: ageConfirmed }}
+                    style={styles.consentRow}
+                  >
+                    {ageConfirmed ? (
+                      <CheckCircle2 size={20} color={colors.brand} />
+                    ) : (
+                      <Circle size={20} color={colors.inkMuted} />
+                    )}
+                    <Text style={[styles.consentText, { color: colors.inkSecondary }]}>
+                      I confirm I am 18+ (or have parental consent) and accept the DPDP Privacy & Breach Policy.
                     </Text>
                   </Pressable>
-                );
-              })}
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.label, { color: colors.inkSecondary }]}>Email</Text>
-              <View
-                style={[
-                  styles.inputWrap,
-                  { backgroundColor: colors.surfaceSubtle, borderColor: colors.border },
-                ]}
-              >
-                <Mail size={18} color={colors.inkMuted} />
-                <TextInput
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder="student@example.com"
-                  placeholderTextColor={colors.inkMuted}
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                  autoComplete="email"
-                  textContentType="emailAddress"
-                  style={[styles.input, { color: colors.inkPrimary }]}
-                />
-              </View>
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.label, { color: colors.inkSecondary }]}>Password</Text>
-              <View
-                style={[
-                  styles.inputWrap,
-                  { backgroundColor: colors.surfaceSubtle, borderColor: colors.border },
-                ]}
-              >
-                <Lock size={18} color={colors.inkMuted} />
-                <TextInput
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder="At least 6 characters"
-                  placeholderTextColor={colors.inkMuted}
-                  secureTextEntry={!showPassword}
-                  autoComplete={mode === 'signin' ? 'password' : 'new-password'}
-                  textContentType={mode === 'signin' ? 'password' : 'newPassword'}
-                  style={[styles.input, { color: colors.inkPrimary }]}
-                />
-                <Pressable
-                  onPress={() => setShowPassword((prev) => !prev)}
-                  accessibilityRole="button"
-                  accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                  style={styles.eyeBtn}
-                >
-                  {showPassword ? (
-                    <EyeOff size={18} color={colors.inkMuted} />
-                  ) : (
-                    <Eye size={18} color={colors.inkMuted} />
-                  )}
-                </Pressable>
-              </View>
-            </View>
+                ) : null}
+              </>
+            )}
 
             {errorMsg ? (
               <View style={[styles.alertBox, { backgroundColor: colors.dangerSoft }]}>
@@ -176,7 +276,11 @@ export default function AuthScreen() {
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
                 <Text style={styles.submitText}>
-                  {mode === 'signin' ? 'Sign In' : 'Create Free Account'}
+                  {mfaRequired
+                    ? 'Verify & Sign In'
+                    : mode === 'signin'
+                      ? 'Sign In'
+                      : 'Create Free Account'}
                 </Text>
               )}
             </Pressable>
@@ -207,6 +311,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 4,
   },
+  mfaHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cancelMfaBtn: { alignSelf: 'flex-start', paddingVertical: 4 },
   modeBar: { flexDirection: 'row', padding: 4, borderRadius: RADII.pill, gap: 4 },
   modeBtn: {
     flex: 1,
@@ -229,6 +335,8 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, fontSize: 17 },
   eyeBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  consentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  consentText: { flex: 1, fontSize: 13, lineHeight: 19, fontWeight: '500' },
   alertBox: { padding: 12, borderRadius: RADII.sm },
   alertText: { fontSize: 14, fontWeight: '600', lineHeight: 20 },
   submitBtn: {

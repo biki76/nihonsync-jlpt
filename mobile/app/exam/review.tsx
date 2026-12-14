@@ -96,7 +96,7 @@ export default function ExamReviewScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]}>
       <View style={styles.topBar}>
         <Pressable
-          onPress={() => router.replace('/(tabs)/history')}
+          onPress={() => router.replace('/(tabs)/profile')}
           accessibilityRole="button"
           accessibilityLabel="Back to history"
           style={[styles.backBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}

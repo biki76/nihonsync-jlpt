@@ -14,12 +14,15 @@ import {
   PartyPopper,
   Play,
   PlayCircle,
+  ShieldCheck,
   Sparkles,
   X,
 } from 'lucide-react-native';
 import { usePreferences } from '@/context/PreferencesContext';
 import { watchRewardedAdForExam } from '@/services/adService';
 import { RADII } from '@/theme/tokens';
+import { syncAdConsent } from '@/utils/ads';
+import { getSafeErrorMessage } from '@/utils/safeError';
 import type { ExamWithAccess, RewardedAdProgress } from '@/types/jlpt';
 
 interface UnlockExamModalProps {
@@ -37,9 +40,8 @@ export function UnlockExamModal({
   onStartUnlockedExam,
   onUpgradePress,
 }: UnlockExamModalProps) {
-  const { colors, reduceMotion } = usePreferences();
+  const { colors, reduceMotion, adConsent, setAdConsent } = usePreferences();
   const [isWatchingAd, setIsWatchingAd] = useState(false);
-  const [countdown, setCountdown] = useState(0);
   const [justUnlocked, setJustUnlocked] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -47,23 +49,25 @@ export function UnlockExamModal({
     setJustUnlocked(false);
     setErrorMsg(null);
     setIsWatchingAd(false);
-    setCountdown(0);
   }, [exam?.id]);
 
   if (!exam) return null;
 
+  const canUnlockWithAds = exam.test_number === 2 || exam.test_number === 3;
   const adsWatched = justUnlocked ? 3 : exam.ads_watched;
   const remainingAds = Math.max(0, 3 - adsWatched);
   const minsEntries = Object.entries(exam.sectional_minimums ?? {});
 
   const handleWatchAd = async () => {
-    if (isWatchingAd) return;
+    if (isWatchingAd || !canUnlockWithAds) return;
+    if (adConsent !== true) {
+      setErrorMsg('Please allow rewarded ads below or unlock with a Level Pack.');
+      return;
+    }
     setErrorMsg(null);
     setIsWatchingAd(true);
     try {
-      const progress = await watchRewardedAdForExam(exam.id, {
-        onCountdownTick: setCountdown,
-      });
+      const progress = await watchRewardedAdForExam(exam.id);
       Haptics.notificationAsync(
         progress.is_unlocked
           ? Haptics.NotificationFeedbackType.Success
@@ -74,10 +78,9 @@ export function UnlockExamModal({
         setJustUnlocked(true);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to verify rewarded ad. Try again.');
+      setErrorMsg(getSafeErrorMessage(err, 'Unable to load video ad. Please try again.'));
     } finally {
       setIsWatchingAd(false);
-      setCountdown(0);
     }
   };
 
@@ -91,7 +94,6 @@ export function UnlockExamModal({
       <View style={styles.backdrop}>
         <Pressable style={styles.dismissZone} onPress={onClose} accessibilityLabel="Dismiss sheet" />
         <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          {/* HIG Sheet Grabber */}
           <View style={styles.grabberWrap}>
             <View style={[styles.grabber, { backgroundColor: colors.border }]} />
           </View>
@@ -161,64 +163,91 @@ export function UnlockExamModal({
             </View>
           ) : (
             <>
-              <View
-                style={[
-                  styles.optionCard,
-                  { backgroundColor: colors.rewardSoft, borderColor: colors.border },
-                ]}
-              >
-                <View style={styles.optionHeader}>
-                  <Sparkles size={18} color={colors.reward} />
-                  <Text style={[styles.optionTitle, { color: colors.reward }]}>
-                    Unlock for 24 Hours (Free)
-                  </Text>
-                </View>
-                <Text style={[styles.optionSub, { color: colors.inkSecondary }]}>
-                  Watch 3 short ads to open this set for 24 hours. Zero ads inside the test room.
-                </Text>
-
-                <View style={styles.stepRow}>
-                  {[1, 2, 3].map((step) => {
-                    const done = adsWatched >= step;
-                    return (
-                      <View
-                        key={step}
-                        style={[
-                          styles.stepBar,
-                          { backgroundColor: done ? colors.rewardFill : colors.surface },
-                        ]}
-                      />
-                    );
-                  })}
-                </View>
-                <Text style={[styles.stepLabel, { color: colors.reward }]}>
-                  {adsWatched}/3 watched · {remainingAds} more to unlock
-                </Text>
-
-                <Pressable
-                  disabled={isWatchingAd}
-                  onPress={handleWatchAd}
-                  accessibilityRole="button"
+              {canUnlockWithAds ? (
+                <View
                   style={[
-                    styles.primaryBtn,
-                    { backgroundColor: colors.rewardFill, opacity: isWatchingAd ? 0.8 : 1 },
+                    styles.optionCard,
+                    { backgroundColor: colors.rewardSoft, borderColor: colors.border },
                   ]}
                 >
-                  {isWatchingAd ? (
-                    <>
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                      <Text style={styles.btnText}>Watching Ad ({countdown}s)...</Text>
-                    </>
+                  <View style={styles.optionHeader}>
+                    <Sparkles size={18} color={colors.reward} />
+                    <Text style={[styles.optionTitle, { color: colors.reward }]}>
+                      Unlock Free with 3 Video Ads
+                    </Text>
+                  </View>
+                  <Text style={[styles.optionSub, { color: colors.inkSecondary }]}>
+                    Sets #02 & #03 can be unlocked free by watching 3 short video ads. Zero ads inside the test room.
+                  </Text>
+
+                  {adConsent !== true ? (
+                    <View style={[styles.consentBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                      <View style={styles.optionHeader}>
+                        <ShieldCheck size={16} color={colors.brand} />
+                        <Text style={[styles.consentTitle, { color: colors.inkPrimary }]}>
+                          Ad & Tracking Consent (DPDP)
+                        </Text>
+                      </View>
+                      <Text style={[styles.consentDesc, { color: colors.inkSecondary }]}>
+                        Allow rewarded video ads to unlock Sets #02 & #03 for free. You can change this anytime in Settings.
+                      </Text>
+                      <Pressable
+                        onPress={() => {
+                          syncAdConsent(true);
+                          void setAdConsent(true);
+                        }}
+                        style={[styles.primaryBtn, { backgroundColor: colors.brand }]}
+                      >
+                        <Text style={styles.btnText}>Allow Rewarded Ads</Text>
+                      </Pressable>
+                    </View>
                   ) : (
                     <>
-                      <PlayCircle size={18} color="#FFFFFF" />
-                      <Text style={styles.btnText}>
-                        Watch Ad {Math.min(adsWatched + 1, 3)} of 3
+                      <View style={styles.stepRow}>
+                        {[1, 2, 3].map((step) => {
+                          const done = adsWatched >= step;
+                          return (
+                            <View
+                              key={step}
+                              style={[
+                                styles.stepBar,
+                                { backgroundColor: done ? colors.rewardFill : colors.surface },
+                              ]}
+                            />
+                          );
+                        })}
+                      </View>
+                      <Text style={[styles.stepLabel, { color: colors.reward }]}>
+                        {adsWatched}/3 videos watched · {remainingAds} more to unlock
                       </Text>
+
+                      <Pressable
+                        disabled={isWatchingAd}
+                        onPress={handleWatchAd}
+                        accessibilityRole="button"
+                        style={[
+                          styles.primaryBtn,
+                          { backgroundColor: colors.rewardFill, opacity: isWatchingAd ? 0.8 : 1 },
+                        ]}
+                      >
+                        {isWatchingAd ? (
+                          <>
+                            <ActivityIndicator size="small" color="#FFFFFF" />
+                            <Text style={styles.btnText}>Loading Video Ad...</Text>
+                          </>
+                        ) : (
+                          <>
+                            <PlayCircle size={18} color="#FFFFFF" />
+                            <Text style={styles.btnText}>
+                              Watch Video {Math.min(adsWatched + 1, 3)} of 3
+                            </Text>
+                          </>
+                        )}
+                      </Pressable>
                     </>
                   )}
-                </Pressable>
-              </View>
+                </View>
+              ) : null}
 
               {errorMsg ? (
                 <Text style={[styles.errorText, { color: colors.danger }]}>{errorMsg}</Text>
@@ -233,20 +262,20 @@ export function UnlockExamModal({
                 <View style={styles.optionHeader}>
                   <Crown size={18} color={colors.pro} />
                   <Text style={[styles.optionTitle, { color: colors.pro }]}>
-                    NihonSync Pro Subscription
+                    One-Time Level Pack / All-Level Pass
                   </Text>
                 </View>
                 <View style={styles.perkList}>
                   <View style={styles.perkRow}>
                     <CheckCircle2 size={16} color={colors.pro} />
                     <Text style={[styles.perkText, { color: colors.inkPrimary }]}>
-                      All 100 JLPT mock exams (N5–N1) unlocked instantly
+                      Unlock {exam.level} (all 20 sets) or all 100 sets — for the price of a cup of coffee
                     </Text>
                   </View>
                   <View style={styles.perkRow}>
                     <CheckCircle2 size={16} color={colors.pro} />
                     <Text style={[styles.perkText, { color: colors.inkPrimary }]}>
-                      100% ad-free across Dashboard, History, and Review
+                      One-time payment · Instant auto-unlock · 100% ad-free
                     </Text>
                   </View>
                 </View>
@@ -255,7 +284,7 @@ export function UnlockExamModal({
                   accessibilityRole="button"
                   style={[styles.primaryBtn, { backgroundColor: colors.pro }]}
                 >
-                  <Text style={styles.btnText}>Explore NihonSync Pro</Text>
+                  <Text style={styles.btnText}>View Unlock Plans</Text>
                 </Pressable>
               </View>
             </>
@@ -307,6 +336,9 @@ const styles = StyleSheet.create({
   optionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   optionTitle: { fontSize: 16, fontWeight: '800' },
   optionSub: { fontSize: 14, lineHeight: 20 },
+  consentBox: { padding: 12, borderRadius: RADII.md, borderWidth: 1, gap: 8 },
+  consentTitle: { fontSize: 14, fontWeight: '700' },
+  consentDesc: { fontSize: 13, lineHeight: 18 },
   stepRow: { flexDirection: 'row', gap: 8 },
   stepBar: { flex: 1, height: 8, borderRadius: RADII.pill },
   stepLabel: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },

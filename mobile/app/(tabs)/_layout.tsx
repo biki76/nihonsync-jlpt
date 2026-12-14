@@ -1,19 +1,18 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { FloatingTabBar } from '@/components/FloatingTabBar';
-import { usePreferences } from '@/context/PreferencesContext';
 
 export default function TabsLayout() {
-  const { themeMode } = usePreferences();
-
   return (
     <Tabs
       screenOptions={{ headerShown: false }}
-      tabBar={(props) => <FloatingTabBar {...props} mode={themeMode} />}
+      tabBar={(props) => <FloatingTabBar {...props} />}
     >
-      <Tabs.Screen name="index" options={{ title: 'Exams' }} />
-      <Tabs.Screen name="history" options={{ title: 'History' }} />
+      <Tabs.Screen name="index" options={{ title: 'Home' }} />
+      <Tabs.Screen name="explore" options={{ title: 'Explore' }} />
+      <Tabs.Screen name="results" options={{ title: 'Results' }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
     </Tabs>
   );
 }
