@@ -59,12 +59,14 @@ def classify_visual_need(mondai_num: int, q_type: str, prompt: str, options: lis
         # Mondai 1 (Task-based) almost always benefits from a 4-panel visual sheet unless purely abstract
         if mondai_num == 1:
             return "four_block"
-        # Mondai 2 (Point comprehension): only illustrate when options are visually distinct
+        # Mondai 2 (Point comprehension): exclude reason (...から/ので) items; check prompt+options for visual items
         visual_hits = sum(1 for t in opt_texts if VISUAL_HINT_RE.search(t))
         abstract_hits = sum(1 for t in opt_texts if ABSTRACT_ONLY_RE.search(t))
-        if visual_hits >= 2 and abstract_hits < 3:
+        if abstract_hits >= 3:
+            return "audio_only"
+        if visual_hits >= 2:
             return "four_block"
-        if VISUAL_HINT_RE.search(joined) and len(max(opt_texts, key=len)) <= 18:
+        if VISUAL_HINT_RE.search(f"{prompt} {joined}") and len(max(opt_texts, key=len)) <= 18:
             return "four_block"
         return "audio_only"
     return "audio_only"
