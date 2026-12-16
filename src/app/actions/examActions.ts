@@ -40,16 +40,23 @@ export async function startExamAttempt(examId: string): Promise<void> {
   }
 
   if (exam.is_premium) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("is_pro, pro_expires_at")
-      .eq("id", user.id)
-      .single();
+    const { data: hasProRpc, error: rpcErr } = await supabase.rpc(
+      "has_active_pro",
+      { p_user_id: user.id }
+    );
 
-    const isProActive =
-      Boolean(profile?.is_pro) &&
-      (!profile?.pro_expires_at ||
-        Date.parse(profile.pro_expires_at) > Date.now());
+    let isProActive = Boolean(hasProRpc);
+    if (rpcErr) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("is_pro, pro_expires_at")
+        .eq("id", user.id)
+        .single();
+      isProActive =
+        Boolean(profile?.is_pro) &&
+        (!profile?.pro_expires_at ||
+          Date.parse(profile.pro_expires_at) > Date.now());
+    }
 
     if (!isProActive) {
       redirect(`/exams/${examId}?upgrade=required`);

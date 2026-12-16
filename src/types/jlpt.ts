@@ -132,3 +132,7 @@ export interface UserAnswer {
   is_correct?: boolean | null;
   updated_at?: string;
 }
+
+export type ActionResult<T = void> =
+  | { ok: true; data?: T }
+  | { ok: false; error: string; code?: string };
