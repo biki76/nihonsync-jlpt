@@ -1,3 +1,4 @@
+import { getEffectiveProStatus } from "@/lib/entitlements";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { GlobalHeader } from "@/components/layout/GlobalHeader";
@@ -19,7 +20,7 @@ export default async function DashboardPage() {
     await Promise.all([
       supabase
         .from("profiles")
-        .select("is_pro, preferred_lang")
+        .select("is_pro, pro_expires_at, preferred_lang")
         .eq("id", user.id)
         .maybeSingle(),
       supabase
@@ -46,7 +47,7 @@ export default async function DashboardPage() {
   }
   const allExams = Array.from(examMap.values());
 
-  const initialIsPro = Boolean(profile?.is_pro);
+  const initialIsPro = getEffectiveProStatus(profile);
   const initialLang = (profile?.preferred_lang as SupportedLang) || "en";
 
   return (

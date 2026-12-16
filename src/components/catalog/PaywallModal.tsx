@@ -40,10 +40,12 @@ export function PaywallModal({
   onClose,
 }: PaywallModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
-  const [checkoutNotice, setCheckoutNotice] = useState(false);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    setCheckoutNotice(false);
+    setCheckoutMessage(null);
+    setCheckoutLoading(false);
   }, [exam]);
 
   useEffect(() => {
@@ -81,6 +83,29 @@ export function PaywallModal({
   }, [exam, onClose]);
 
   if (!exam) return null;
+
+  const handleStartCheckout = async () => {
+    setCheckoutLoading(true);
+    setCheckoutMessage(null);
+    try {
+      const res = await fetch("/api/billing/checkout", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok || !data?.checkoutUrl) {
+        setCheckoutMessage(
+          data?.error ||
+            "Checkout is currently unavailable. Free Mock Tests 1–2 remain unlocked."
+        );
+        return;
+      }
+      window.location.href = data.checkoutUrl;
+    } catch {
+      setCheckoutMessage(
+        "Network error starting checkout. Please check your connection and retry."
+      );
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
 
   const minEntries = Object.entries(exam.sectional_minimums || {});
   const benefits = [
@@ -189,29 +214,26 @@ export function PaywallModal({
           ))}
         </ul>
 
-        {checkoutNotice && (
+        {checkoutMessage && (
           <div
             role="status"
             aria-live="polite"
             className="mt-4 flex items-start gap-2 rounded-xl border border-[#E04F33]/35 bg-[#FDF2EF] p-3 text-xs leading-relaxed text-[#18181B] dark:border-[#E04F33]/40 dark:bg-[#241614] dark:text-[#F4F4F5]"
           >
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#E04F33]" aria-hidden="true" />
-            <span>
-              Secure server-verified Pro checkout is being finalized. Meanwhile,
-              all 10 Free Mock Tests (Tests 1–2 across N5–N1) are fully unlocked
-              for practice.
-            </span>
+            <span>{checkoutMessage}</span>
           </div>
         )}
 
         <div className="mt-5 flex flex-col gap-2.5">
           <button
             type="button"
-            onClick={() => setCheckoutNotice(true)}
+            onClick={handleStartCheckout}
+            disabled={checkoutLoading}
             className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#E04F33] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#C83E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04F33] focus-visible:ring-offset-2"
           >
             <Sparkles className="h-4 w-4" aria-hidden="true" />
-            <span>{ctaLabel}</span>
+            <span>{checkoutLoading ? "Starting secure checkout..." : ctaLabel}</span>
           </button>
 
           <button
