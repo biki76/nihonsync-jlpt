@@ -103,22 +103,30 @@ def translate_via_cloudflare(
         f"https://api.cloudflare.com/client/v4/accounts/{account_id}"
         "/ai/run/@cf/meta/llama-3.1-8b-instruct"
     )
-    resp = client.post(
-        url,
-        headers={"Authorization": f"Bearer {api_token}"},
-        json={
-            "messages": [
-                {
-                    "role": "system",
-                    "content": "You are a precise multilingual JLPT tutor. Output valid JSON only.",
+    resp = None
+    for attempt in range(3):
+        try:
+            resp = client.post(
+                url,
+                headers={"Authorization": f"Bearer {api_token}"},
+                json={
+                    "messages": [
+                        {
+                            "role": "system",
+                            "content": "You are a precise multilingual JLPT tutor. Output valid JSON only.",
+                        },
+                        {"role": "user", "content": prompt},
+                    ],
+                    "max_tokens": 1400,
+                    "temperature": 0.2,
                 },
-                {"role": "user", "content": prompt},
-            ],
-            "max_tokens": 1400,
-            "temperature": 0.2,
-        },
-        timeout=45.0,
-    )
+                timeout=45.0,
+            )
+            break
+        except httpx.HTTPError:
+            time.sleep(1.5 * (attempt + 1))
+    if resp is None:
+        return {}, False
     if resp.status_code in (429, 402):
         return {}, True
     if resp.status_code != 200:
@@ -144,17 +152,25 @@ def translate_via_google_free(
         return f"[[JP{idx}]]"
 
     masked = JP_OR_TAG_RE.sub(_repl, en_text)
-    resp = client.get(
-        "https://translate.googleapis.com/translate_a/single",
-        params={
-            "client": "gtx",
-            "sl": "en",
-            "tl": GOOGLE_LANG_MAP[target_lang],
-            "dt": "t",
-            "q": masked,
-        },
-        timeout=20.0,
-    )
+    resp = None
+    for attempt in range(3):
+        try:
+            resp = client.get(
+                "https://translate.googleapis.com/translate_a/single",
+                params={
+                    "client": "gtx",
+                    "sl": "en",
+                    "tl": GOOGLE_LANG_MAP[target_lang],
+                    "dt": "t",
+                    "q": masked,
+                },
+                timeout=20.0,
+            )
+            break
+        except httpx.HTTPError:
+            time.sleep(1.2 * (attempt + 1))
+    if resp is None:
+        return None
     if resp.status_code != 200:
         return None
     data = resp.json()
