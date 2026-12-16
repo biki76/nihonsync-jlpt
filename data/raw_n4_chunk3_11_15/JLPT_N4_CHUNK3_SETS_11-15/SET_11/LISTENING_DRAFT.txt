@@ -1,0 +1,361 @@
+Q1 [Mondai 1 | Task-based Comprehension]
+Prompt: 男の人は これから 何を しますか。
+Script:
+女：パスポートは 先ほど 見せて いただきましたので、荷物の 重さを はかりますね。…二十三キロです。
+男：あ、重すぎますか。
+女：二十キロまでです。三キロ 分は、荷物を へらすか、追加料金の 三千円を はらって ください。
+男：三千円は 高いなあ。じゃ、重い 本を 出して、手荷物の かばんに 入れます。
+Options:
+1. 追加の 料金を はらう
+2. 本を 手荷物の かばんに 移す
+3. 別の カウンターへ 行く
+4. パスポートを 見せる
+Answer: 2
+Explanation (EN): The passport is already checked; he refuses the 3,000 yen fee and moves the heavy books to his carry-on.
+
+Q2 [Mondai 1 | Task-based Comprehension]
+Prompt: 女の人は どの ゲートへ 行きますか。
+Script:
+女：すみません、福岡行きは 十二番ゲートですよね。
+男：最初は そうでしたが、さっき 十五番に かわりました。でも、また アナウンスが あって、今は 二十五番です。
+女：二十一番ですか。
+男：いいえ、二十五番です。二十一番は 別の 飛行機ですよ。
+Options:
+1. 12番ゲート
+2. 21番ゲート
+3. 15番ゲート
+4. 25番ゲート
+Answer: 4
+Explanation (EN): The gate changed from 12 to 15 and then to 25; 21 is a different flight.
+
+Q3 [Mondai 1 | Task-based Comprehension]
+Prompt: 女の人は まず 何を しますか。
+Script:
+女：すみません、わたしの 荷物が 出て 来ないんです。
+男：黒い スーツケースでしたね。あちらの カウンターで、紙に 色や 大きさを 書いて ください。
+女：ホテルにも 連絡しなくては いけませんか。
+男：それは 荷物が 見つかった あとで 大丈夫です。
+Options:
+1. カウンターで 紙に 書く
+2. 警察に 電話する
+3. もう 少し ここで 待つ
+4. ホテルに 連絡する
+Answer: 1
+Explanation (EN): She first fills in a form at the counter describing the bag; contacting the hotel comes later.
+
+Q4 [Mondai 1 | Task-based Comprehension]
+Prompt: 男の人は まず 何を しますか。
+Script:
+女：年賀状は もう 書いた？
+男：まだ。友だちの 住所を 調べて いないんだ。
+女：お父さんの 住所録に ぜんぶ 書いて あるわよ。それを 見せて もらいなさい。はがきは そのあとで 買いに 行きましょう。
+男：わかった。
+Options:
+1. 年賀状に 絵を かく
+2. 父に 住所録を 見せて もらう
+3. 友だちに 電話を する
+4. はがきを 買いに 行く
+Answer: 2
+Explanation (EN): He first asks his father to show the address book; buying postcards comes after that.
+
+Q5 [Mondai 1 | Task-based Comprehension]
+Prompt: 男の人は まず 何を しますか。
+Script:
+女：こちらは 初めてですか。それでは、先に 保険証を 見せて ください。
+男：はい、これです。
+女：ありがとうございます。そのあと、この 紙に お名前と 住所を 書いて、待合室で お待ち ください。
+Options:
+1. 紙に 名前を 書く
+2. レントゲンを とる
+3. 待合室で 待つ
+4. 保険証を 出す
+Answer: 4
+Explanation (EN): He shows his insurance card first, then fills in the form, then waits.
+
+Q6 [Mondai 1 | Task-based Comprehension]
+Prompt: 女の人は 今から 何を しますか。
+Script:
+男：目薬は もう さしましたので、目の 中が 広がるまで 十五分ほど かかります。
+女：その間は 何も しないんですか。
+男：いいえ、その間に 視力を はかりましょう。目の 写真と 先生の 診察は そのあとです。
+Options:
+1. 目の 写真を とる
+2. 目薬を さす
+3. 視力を はかる
+4. 先生に 見て もらう
+Answer: 3
+Explanation (EN): The eye drops are already in; during the 15-minute wait she has her eyesight measured, and the photo and doctor come later.
+
+Q7 [Mondai 1 | Task-based Comprehension]
+Prompt: 男の人は どの 部屋を 見に 行きますか。
+Script:
+男：共益費を 入れて 五万円までで、駅から 歩いて 十分以内の 部屋を さがして います。
+女：四つ あります。ひかりハイツは 家賃 四万七千円、共益費 四千円で、駅から 七分です。
+女：みどり荘は 家賃 四万五千円、共益費 三千円ですが、駅から 十五分です。さくらコーポは 家賃 四万六千円、共益費 二千円で、九分です。
+女：あおぞらマンションは 家賃 四万八千円、共益費 三千円で、五分です。
+男：条件に 合うのは 一つだけですね。そこを 見せて ください。
+Options:
+1. さくらコーポ
+2. ひかりハイツ
+3. あおぞらマンション
+4. みどり荘
+Answer: 1
+Explanation (EN): Only Sakura Corp meets both conditions: 46,000 + 2,000 = 48,000 yen and 9 minutes on foot.
+
+Q8 [Mondai 1 | Task-based Comprehension]
+Prompt: 二人は 切符に ぜんぶで いくら はらいますか。
+Script:
+男：今度の 日曜日の 試合の 切符、買った？
+女：まだ。大人は 千五百円で、子どもは 八百円だって。
+男：前売りだと、大人も 子どもも 一枚 二百円 安く なるよ。
+女：じゃ、前売りに しよう。うちは 大人 二人と 子ども 一人ね。
+Options:
+1. 3,400円
+2. 2,600円
+3. 3,800円
+4. 3,200円
+Answer: 4
+Explanation (EN): Advance tickets are 200 yen off each: (1,500 - 200) x 2 + (800 - 200) = 3,200 yen.
+
+Q9 [Mondai 2 | Comprehension of Key Points]
+Prompt: 男の人が 歯医者に 行く 理由は 何ですか。
+Script:
+女：また 歯医者？ 虫歯が 痛いの？
+男：ううん、痛い ところは ないよ。半年に 一度、歯を きれいに そうじして もらう ことに して いるんだ。
+女：へえ、えらいね。
+Options:
+1. 歯が 欠けたから
+2. 虫歯が 痛いから
+3. 薬を もらう ため
+4. 歯の そうじを して もらう ため
+Answer: 4
+Explanation (EN): No pain; he goes every six months to have his teeth cleaned.
+
+Q10 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の人の 目は どうして 赤いのですか。
+Script:
+男：目が 赤いね。ねむれなかったの？
+女：ううん、よく ねたよ。花粉で かゆいの。
+男：コンタクトの せい？
+女：コンタクトは して いないよ。だから 眼科で 目薬を もらって 来たの。
+Options:
+1. コンタクトレンズの せいだから
+2. 花粉の せいだから
+3. 泣いたから
+4. ねむれなかったから
+Answer: 2
+Explanation (EN): She slept fine and is not wearing contacts; pollen is irritating her eyes.
+
+Q11 [Mondai 2 | Comprehension of Key Points]
+Prompt: 飛行機は どうして 出発が 遅れて いますか。
+Script:
+男：出発が 遅れて いますね。故障ですか。
+女：いいえ、故障では ありません。お客さまは 全員 乗って いらっしゃいますし、パイロットも 来て います。
+男：じゃ、どうして ですか。
+女：夜の 雪で、滑走路の 雪を どけて いるんです。
+Options:
+1. パイロットが 来て いないから
+2. 滑走路の 雪を どけて いるから
+3. まだ 全部の 客が 乗って いないから
+4. 飛行機が 故障したから
+Answer: 2
+Explanation (EN): Not a breakdown, not passengers or pilot; they are clearing snow from the runway.
+
+Q12 [Mondai 2 | Comprehension of Key Points]
+Prompt: 男の人は 今年の 正月を どこで すごしますか。
+Script:
+女：正月は 田舎に 帰るの？
+男：帰りたいんだけど、新幹線の 切符が 取れなくて。それで、今年は 友だちの 家で すごす ことに した。
+女：へえ、楽しそう。
+Options:
+1. 自分の アパート
+2. 友だちの 家
+3. 旅行先の ホテル
+4. 田舎の 実家
+Answer: 2
+Explanation (EN): He cannot get a bullet-train ticket, so he will spend New Year at a friend's house.
+
+Q13 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の人が その 部屋を 借りない いちばんの 理由は 何ですか。
+Script:
+男：この 部屋、広くて いいんじゃない？ 駅からも 近いし。
+女：そうなんだけど、窓の 前が 大きい 道で、夜も 車の 音が するでしょう。家賃も ちょっと 高いけど、いちばんは 音かな。
+Options:
+1. 窓の 前の 道が うるさいから
+2. 家賃が 高いから
+3. 駅から 遠いから
+4. 部屋が せまいから
+Answer: 1
+Explanation (EN): Rent is slightly high, but the main reason is the traffic noise outside the window.
+
+Q14 [Mondai 2 | Comprehension of Key Points]
+Prompt: 男の人は どうして マラソン大会に 出ませんか。
+Script:
+女：今度の マラソン、出るでしょう？
+男：出たいけど、先週 足を けがして。医者に 一か月は 走るなと 言われたんだ。
+女：それは 残念だね。
+Options:
+1. 参加する お金が 高いから
+2. いそがしいから
+3. 走るのが きらいに なったから
+4. 足を けがして 走れないから
+Answer: 4
+Explanation (EN): He injured his leg last week and cannot run for a month.
+
+Q15 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の人は 眼科で 医者に 何を 言われましたか。
+Script:
+男：眼科は どうでした？
+女：目が つかれて いるだけだって。長い 時間 スマホを 見ないで、一時間に 一度は 休むように 言われたの。
+男：めがねは？
+女：それは いらないって。
+Options:
+1. 毎日 目薬を さす ように 言われた
+2. 一時間に 一度、目を 休める ように 言われた
+3. めがねを 作る ように 言われた
+4. 来週 手術を する ように 言われた
+Answer: 2
+Explanation (EN): Her eyes are just tired; she was told to rest them once an hour, and no glasses are needed.
+
+Q16 [Mondai 3 | Verbal Expressions]
+Prompt: 空港で、荷物が 出て 来ません。係の 人に なんと いいますか。
+Script:
+ナレーター：空港で、荷物が 出て 来ません。係の 人に なんと いいますか。
+Options:
+1. すみません、わたしの スーツケースが 見つからないんですが
+2. すみません、わたしの スーツケースは 見つかった ところでしょうか
+3. すみません、わたしの スーツケースを 見つけて あげましょうか
+Answer: 1
+Explanation (EN): Telling staff your suitcase cannot be found: 'Sumimasen, watashi no suutsukeesu ga mitsukaranai n desu ga.'
+
+Q17 [Mondai 3 | Verbal Expressions]
+Prompt: 歯の 治療の あと、先生に 食事の 時間を 聞きたいです。なんと いいますか。
+Script:
+ナレーター：歯の 治療の あと、先生に 食事の 時間を 聞きたいです。なんと いいますか。
+Options:
+1. いつから 食べて ほしいですか
+2. いつから 食べても いいですか
+3. いつから 食べさせて あげますか
+Answer: 2
+Explanation (EN): Asking when you may eat: 'Itsu kara tabete mo ii desu ka.'
+
+Q18 [Mondai 3 | Verbal Expressions]
+Prompt: 十二月三十一日に、会社の 人と わかれます。なんと いいますか。
+Script:
+ナレーター：十二月三十一日に、会社の 人と わかれます。なんと いいますか。
+Options:
+1. あけまして おめでとうございます
+2. どうぞ よい お年を
+3. 今年も よろしく おねがいします
+Answer: 2
+Explanation (EN): A year-end farewell: 'Douzo yoi otoshi o.' The others are New Year greetings.
+
+Q19 [Mondai 3 | Verbal Expressions]
+Prompt: 不動産屋に 電話して、あした 部屋を 見たいです。なんと いいますか。
+Script:
+ナレーター：不動産屋に 電話して、あした 部屋を 見たいです。なんと いいますか。
+Options:
+1. あした、その 部屋を 見せて いらっしゃいませんか
+2. あした、その 部屋を 見せて いただけないでしょうか
+3. あした、その 部屋を 見せて さしあげたいんですが
+Answer: 2
+Explanation (EN): Asking to view a room politely: 'Ashita, sono heya o misete itadakenai deshou ka.'
+
+Q20 [Mondai 3 | Verbal Expressions]
+Prompt: 友だちが 試合に 出ます。試合の 前に なんと いいますか。
+Script:
+ナレーター：友だちが 試合に 出ます。試合の 前に なんと いいますか。
+Options:
+1. がんばって いたね。応援して あげたよ
+2. がんばって ください。お疲れさまでした
+3. がんばって ね。応援して いるよ
+Answer: 3
+Explanation (EN): Cheering a friend before a game: 'Ganbatte ne. Ouen shite iru yo.'
+
+Q21 [Mondai 4 | Quick Response]
+Prompt: （おんなの ひとの ことばを きいて、いい へんじを えらんで ください）
+Script:
+女：パスポートを 見せて いただけますか。
+Options:
+1. はい、どうぞ。
+2. はい、見せて いただきます。
+3. いいえ、見て います。
+Answer: 1
+Explanation (EN): Asked to show a passport; 'Here you are.'
+
+Q22 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+男：荷物は いくつ ありますか。
+Options:
+1. 重さは 大丈夫です。
+2. スーツケースが 二つです。
+3. 三十分ぐらいです。
+Answer: 2
+Explanation (EN): Asked how many bags; give a number.
+
+Q23 [Mondai 4 | Quick Response]
+Prompt: （おんなの ひとの ことばを きいて、いい へんじを えらんで ください）
+Script:
+女：あけましておめでとうございます。
+Options:
+1. ありがとうございます。よい お年を。
+2. あけまして おめでとうございます。今年も よろしく おねがいします。
+3. いってらっしゃい。
+Answer: 2
+Explanation (EN): A New Year greeting is returned in kind.
+
+Q24 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+男：歯は まだ 痛みますか。
+Options:
+1. はい、あした 行きます。
+2. いいえ、歯医者です。
+3. いいえ、もう 痛く ありません。
+Answer: 3
+Explanation (EN): Asked if the tooth still hurts; answer about the pain.
+
+Q25 [Mondai 4 | Quick Response]
+Prompt: （おんなの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+女：眼科は 何時から ですか。
+Options:
+1. 九時間です。
+2. 九時からです。
+3. 二日からです。
+Answer: 2
+Explanation (EN): Asked what time the eye clinic opens; give a time.
+
+Q26 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+男：サッカーの 試合、どっちが 勝ちましたか。
+Options:
+1. 三時間です。
+2. 来週です。
+3. 地元の チームです。
+Answer: 3
+Explanation (EN): Asked which team won; name the team.
+
+Q27 [Mondai 4 | Quick Response]
+Prompt: （おんなの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+女：この 部屋、日当たりは どうですか。
+Options:
+1. 朝から 夕方まで 日が よく 入りますよ。
+2. はい、日曜日です。
+3. 駅まで 十分です。
+Answer: 1
+Explanation (EN): Asked about sunlight; describe how much light the room gets.
+
+Q28 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+男：お席は 窓側と 通路側、どちらが よろしいですか。
+Options:
+1. 通路側を おねがいします。
+2. はい、窓側でした。
+3. 窓側に 見えます。
+Answer: 1
+Explanation (EN): Asked to choose between window and aisle seats; pick one.

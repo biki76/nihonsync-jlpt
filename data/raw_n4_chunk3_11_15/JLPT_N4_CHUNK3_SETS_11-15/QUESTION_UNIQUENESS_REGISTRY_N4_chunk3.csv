@@ -1,0 +1,501 @@
+level,set,question_id,section,category,fingerprint,answer,status
+N4,11,N4-11-V001,Language Knowledge (Vocabulary),Kanji Reading,432674e5957f24cf,3,CONTENT GENERATED
+N4,11,N4-11-V002,Language Knowledge (Vocabulary),Kanji Reading,0b4e2c6115c2cbb6,1,CONTENT GENERATED
+N4,11,N4-11-V003,Language Knowledge (Vocabulary),Kanji Reading,1916518955312424,3,CONTENT GENERATED
+N4,11,N4-11-V004,Language Knowledge (Vocabulary),Kanji Reading,568ddc39f79a66d9,2,CONTENT GENERATED
+N4,11,N4-11-V005,Language Knowledge (Vocabulary),Kanji Reading,af9d234b5aa5d6c2,3,CONTENT GENERATED
+N4,11,N4-11-V006,Language Knowledge (Vocabulary),Kanji Reading,ed2e3fac929f9e78,1,CONTENT GENERATED
+N4,11,N4-11-V007,Language Knowledge (Vocabulary),Kanji Reading,0a8f17ba1a422e8f,2,CONTENT GENERATED
+N4,11,N4-11-V008,Language Knowledge (Vocabulary),Kanji Reading,739282252ad6e648,1,CONTENT GENERATED
+N4,11,N4-11-V009,Language Knowledge (Vocabulary),Kanji Reading,a5d607756644249f,3,CONTENT GENERATED
+N4,11,N4-11-V010,Language Knowledge (Vocabulary),Orthography,692dd3c69eb9dbad,2,CONTENT GENERATED
+N4,11,N4-11-V011,Language Knowledge (Vocabulary),Orthography,13c545728859b44a,3,CONTENT GENERATED
+N4,11,N4-11-V012,Language Knowledge (Vocabulary),Orthography,25c6c346550eaa6e,1,CONTENT GENERATED
+N4,11,N4-11-V013,Language Knowledge (Vocabulary),Orthography,24e6eceb56104bd1,1,CONTENT GENERATED
+N4,11,N4-11-V014,Language Knowledge (Vocabulary),Orthography,ca6dbf528153b048,3,CONTENT GENERATED
+N4,11,N4-11-V015,Language Knowledge (Vocabulary),Orthography,d898e6a9c42d30be,2,CONTENT GENERATED
+N4,11,N4-11-V016,Language Knowledge (Vocabulary),Contextually-defined Expressions,db5750dd9f697b73,2,CONTENT GENERATED
+N4,11,N4-11-V017,Language Knowledge (Vocabulary),Contextually-defined Expressions,3f3ad27991693aea,1,CONTENT GENERATED
+N4,11,N4-11-V018,Language Knowledge (Vocabulary),Contextually-defined Expressions,b922d133757cc225,3,CONTENT GENERATED
+N4,11,N4-11-V019,Language Knowledge (Vocabulary),Contextually-defined Expressions,dea7c8b0f70d2c27,3,CONTENT GENERATED
+N4,11,N4-11-V020,Language Knowledge (Vocabulary),Contextually-defined Expressions,967bd00a704f14e0,1,CONTENT GENERATED
+N4,11,N4-11-V021,Language Knowledge (Vocabulary),Contextually-defined Expressions,a47e6cedbd972f41,1,CONTENT GENERATED
+N4,11,N4-11-V022,Language Knowledge (Vocabulary),Contextually-defined Expressions,85b200b33a0fc394,2,CONTENT GENERATED
+N4,11,N4-11-V023,Language Knowledge (Vocabulary),Contextually-defined Expressions,e5b8eb2470710d3d,3,CONTENT GENERATED
+N4,11,N4-11-V024,Language Knowledge (Vocabulary),Contextually-defined Expressions,215f3b498b1255f7,4,CONTENT GENERATED
+N4,11,N4-11-V025,Language Knowledge (Vocabulary),Contextually-defined Expressions,d59f9bf4ec7f9b80,4,CONTENT GENERATED
+N4,11,N4-11-V026,Language Knowledge (Vocabulary),Paraphrases,986629b9d5871c5a,2,CONTENT GENERATED
+N4,11,N4-11-V027,Language Knowledge (Vocabulary),Paraphrases,4ae767b9aec59f5e,3,CONTENT GENERATED
+N4,11,N4-11-V028,Language Knowledge (Vocabulary),Paraphrases,984710f2e16db3b2,4,CONTENT GENERATED
+N4,11,N4-11-V029,Language Knowledge (Vocabulary),Paraphrases,b90809edf702b867,2,CONTENT GENERATED
+N4,11,N4-11-V030,Language Knowledge (Vocabulary),Paraphrases,38eb02ebaab8eceb,1,CONTENT GENERATED
+N4,11,N4-11-V031,Language Knowledge (Vocabulary),Usage,2e85d337eb89cd19,4,CONTENT GENERATED
+N4,11,N4-11-V032,Language Knowledge (Vocabulary),Usage,a618704f57a1cb3f,2,CONTENT GENERATED
+N4,11,N4-11-V033,Language Knowledge (Vocabulary),Usage,57f0f34a04952ec3,1,CONTENT GENERATED
+N4,11,N4-11-V034,Language Knowledge (Vocabulary),Usage,3da11dbd2676e2ee,1,CONTENT GENERATED
+N4,11,N4-11-V035,Language Knowledge (Vocabulary),Usage,cdb090e3faeca3ca,1,CONTENT GENERATED
+N4,11,N4-11-G001,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),fba7984b66d05c55,4,CONTENT GENERATED
+N4,11,N4-11-G002,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),859e80359987ec4b,1,CONTENT GENERATED
+N4,11,N4-11-G003,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),06bbcd5028f44c5d,3,CONTENT GENERATED
+N4,11,N4-11-G004,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),1ba5e5b16197221b,1,CONTENT GENERATED
+N4,11,N4-11-G005,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),8cecdf09022b44d2,3,CONTENT GENERATED
+N4,11,N4-11-G006,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),818226a2ee14a70e,3,CONTENT GENERATED
+N4,11,N4-11-G007,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),40ab0987b6b0a17e,4,CONTENT GENERATED
+N4,11,N4-11-G008,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),02e30711a4cfdfce,4,CONTENT GENERATED
+N4,11,N4-11-G009,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),bab17938a5f4eab7,3,CONTENT GENERATED
+N4,11,N4-11-G010,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),de86651a1f279f41,2,CONTENT GENERATED
+N4,11,N4-11-G011,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),a3d14d2d47f7e5e0,1,CONTENT GENERATED
+N4,11,N4-11-G012,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),418e11a9706fbd18,3,CONTENT GENERATED
+N4,11,N4-11-G013,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),09b6ed07df2e5d7b,3,CONTENT GENERATED
+N4,11,N4-11-G014,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),572b4308cb0d8f56,4,CONTENT GENERATED
+N4,11,N4-11-G015,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),5bfe4aef76f670f0,2,CONTENT GENERATED
+N4,11,N4-11-G016,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),fef9f87821a7e491,4,CONTENT GENERATED
+N4,11,N4-11-G017,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),b67e4989fb0b4b23,4,CONTENT GENERATED
+N4,11,N4-11-G018,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),5eaf48d27f3d7fb6,3,CONTENT GENERATED
+N4,11,N4-11-G019,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),9cec45eccc56d5ac,1,CONTENT GENERATED
+N4,11,N4-11-G020,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),519e9fd610ea530c,2,CONTENT GENERATED
+N4,11,N4-11-G021,Language Knowledge (Grammar) / Reading,Text Grammar,5e8c56c9c63c3032,4,CONTENT GENERATED
+N4,11,N4-11-G022,Language Knowledge (Grammar) / Reading,Text Grammar,de314f9874f27499,3,CONTENT GENERATED
+N4,11,N4-11-G023,Language Knowledge (Grammar) / Reading,Text Grammar,c4cfcef2c7d59078,3,CONTENT GENERATED
+N4,11,N4-11-G024,Language Knowledge (Grammar) / Reading,Text Grammar,5750a4f1741c76f6,2,CONTENT GENERATED
+N4,11,N4-11-G025,Language Knowledge (Grammar) / Reading,Text Grammar,6c5e97e19792cdfb,1,CONTENT GENERATED
+N4,11,N4-11-G026,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),f61da46a59b6b0d9,4,CONTENT GENERATED
+N4,11,N4-11-G027,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),7cebbb471412f830,2,CONTENT GENERATED
+N4,11,N4-11-G028,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),9fae4fe1204b99a3,4,CONTENT GENERATED
+N4,11,N4-11-G029,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),549a956fa20796ea,4,CONTENT GENERATED
+N4,11,N4-11-G030,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),f11a5b346305ec3b,4,CONTENT GENERATED
+N4,11,N4-11-G031,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),9bf89734aa532fea,2,CONTENT GENERATED
+N4,11,N4-11-G032,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),c7bdda04394efe4a,2,CONTENT GENERATED
+N4,11,N4-11-G033,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),8d9e318d73d20bb9,4,CONTENT GENERATED
+N4,11,N4-11-G034,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),f16c4e0f693cac71,3,CONTENT GENERATED
+N4,11,N4-11-G035,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),1fdf62cd4a6006cf,2,CONTENT GENERATED
+N4,11,N4-11-G036,Language Knowledge (Grammar) / Reading,Information Retrieval,b65418f1d10c6098,4,CONTENT GENERATED
+N4,11,N4-11-G037,Language Knowledge (Grammar) / Reading,Information Retrieval,8d671f24fd946299,1,CONTENT GENERATED
+N4,11,N4-11-L001,Listening,Task-based Comprehension,3b9a032aa8665b78,2,CONTENT GENERATED
+N4,11,N4-11-L002,Listening,Task-based Comprehension,fd715da8081be175,4,CONTENT GENERATED
+N4,11,N4-11-L003,Listening,Task-based Comprehension,86664031df82e273,1,CONTENT GENERATED
+N4,11,N4-11-L004,Listening,Task-based Comprehension,888ab99bf72198a8,2,CONTENT GENERATED
+N4,11,N4-11-L005,Listening,Task-based Comprehension,93b16730aa257ce8,4,CONTENT GENERATED
+N4,11,N4-11-L006,Listening,Task-based Comprehension,35c0cdd4b546b413,3,CONTENT GENERATED
+N4,11,N4-11-L007,Listening,Task-based Comprehension,bd37a087c716e4d2,1,CONTENT GENERATED
+N4,11,N4-11-L008,Listening,Task-based Comprehension,71697cc90d2f0c17,4,CONTENT GENERATED
+N4,11,N4-11-L009,Listening,Comprehension of Key Points,391061b63488501d,4,CONTENT GENERATED
+N4,11,N4-11-L010,Listening,Comprehension of Key Points,ab33e7a4ec5baa0b,2,CONTENT GENERATED
+N4,11,N4-11-L011,Listening,Comprehension of Key Points,1aab3cab055622d4,2,CONTENT GENERATED
+N4,11,N4-11-L012,Listening,Comprehension of Key Points,e8e3330d2d69b439,2,CONTENT GENERATED
+N4,11,N4-11-L013,Listening,Comprehension of Key Points,08c2feeffcc01a63,1,CONTENT GENERATED
+N4,11,N4-11-L014,Listening,Comprehension of Key Points,dc3dc4a68e31f50c,4,CONTENT GENERATED
+N4,11,N4-11-L015,Listening,Comprehension of Key Points,e76c723602c765b4,2,CONTENT GENERATED
+N4,11,N4-11-L016,Listening,Verbal Expressions,c0c0ede4d3b28865,1,CONTENT GENERATED
+N4,11,N4-11-L017,Listening,Verbal Expressions,26c235ba61c75e67,2,CONTENT GENERATED
+N4,11,N4-11-L018,Listening,Verbal Expressions,be82d9b2d0bfcbe7,2,CONTENT GENERATED
+N4,11,N4-11-L019,Listening,Verbal Expressions,37fd74ac77716013,2,CONTENT GENERATED
+N4,11,N4-11-L020,Listening,Verbal Expressions,a2bde2296fd57a23,3,CONTENT GENERATED
+N4,11,N4-11-L021,Listening,Quick Response,046a69edaffcb8e6,1,CONTENT GENERATED
+N4,11,N4-11-L022,Listening,Quick Response,ef97c47ef69fbcdb,2,CONTENT GENERATED
+N4,11,N4-11-L023,Listening,Quick Response,6c3970535c952a36,2,CONTENT GENERATED
+N4,11,N4-11-L024,Listening,Quick Response,df0ab9f37fbb4cc4,3,CONTENT GENERATED
+N4,11,N4-11-L025,Listening,Quick Response,e75ec86d06b8e60d,2,CONTENT GENERATED
+N4,11,N4-11-L026,Listening,Quick Response,3581af2fa59f7090,3,CONTENT GENERATED
+N4,11,N4-11-L027,Listening,Quick Response,a9466fa2746ed6fd,1,CONTENT GENERATED
+N4,11,N4-11-L028,Listening,Quick Response,8218a08a1bb2379d,1,CONTENT GENERATED
+N4,12,N4-12-V001,Language Knowledge (Vocabulary),Kanji Reading,89ccfbf9ef1fa72f,4,CONTENT GENERATED
+N4,12,N4-12-V002,Language Knowledge (Vocabulary),Kanji Reading,f02f2a5c37410ed5,3,CONTENT GENERATED
+N4,12,N4-12-V003,Language Knowledge (Vocabulary),Kanji Reading,4c2452c73fd4f181,3,CONTENT GENERATED
+N4,12,N4-12-V004,Language Knowledge (Vocabulary),Kanji Reading,2a4e3bc767518be2,3,CONTENT GENERATED
+N4,12,N4-12-V005,Language Knowledge (Vocabulary),Kanji Reading,dfe10e31db89b7d2,1,CONTENT GENERATED
+N4,12,N4-12-V006,Language Knowledge (Vocabulary),Kanji Reading,f3c38d5aeef280de,2,CONTENT GENERATED
+N4,12,N4-12-V007,Language Knowledge (Vocabulary),Kanji Reading,88bacbeadbab9190,4,CONTENT GENERATED
+N4,12,N4-12-V008,Language Knowledge (Vocabulary),Kanji Reading,c593fa1e62bd5ade,4,CONTENT GENERATED
+N4,12,N4-12-V009,Language Knowledge (Vocabulary),Kanji Reading,97f7bf8bbf1dd890,3,CONTENT GENERATED
+N4,12,N4-12-V010,Language Knowledge (Vocabulary),Orthography,c9959cd7be7a8095,4,CONTENT GENERATED
+N4,12,N4-12-V011,Language Knowledge (Vocabulary),Orthography,32d3c6b5f0c1066c,4,CONTENT GENERATED
+N4,12,N4-12-V012,Language Knowledge (Vocabulary),Orthography,fc32367567bc8250,2,CONTENT GENERATED
+N4,12,N4-12-V013,Language Knowledge (Vocabulary),Orthography,ed617510951a00b6,2,CONTENT GENERATED
+N4,12,N4-12-V014,Language Knowledge (Vocabulary),Orthography,07e0f789972b7cc2,3,CONTENT GENERATED
+N4,12,N4-12-V015,Language Knowledge (Vocabulary),Orthography,c1a502f4c858452e,2,CONTENT GENERATED
+N4,12,N4-12-V016,Language Knowledge (Vocabulary),Contextually-defined Expressions,0560918405b748b5,1,CONTENT GENERATED
+N4,12,N4-12-V017,Language Knowledge (Vocabulary),Contextually-defined Expressions,8903505f7f4bdb9c,2,CONTENT GENERATED
+N4,12,N4-12-V018,Language Knowledge (Vocabulary),Contextually-defined Expressions,8b563a7d4b26e382,3,CONTENT GENERATED
+N4,12,N4-12-V019,Language Knowledge (Vocabulary),Contextually-defined Expressions,5ffb76f8f61b9c82,1,CONTENT GENERATED
+N4,12,N4-12-V020,Language Knowledge (Vocabulary),Contextually-defined Expressions,df25794414a9014c,1,CONTENT GENERATED
+N4,12,N4-12-V021,Language Knowledge (Vocabulary),Contextually-defined Expressions,e29ce8c22b3b3fd9,2,CONTENT GENERATED
+N4,12,N4-12-V022,Language Knowledge (Vocabulary),Contextually-defined Expressions,ad233f5b15341709,4,CONTENT GENERATED
+N4,12,N4-12-V023,Language Knowledge (Vocabulary),Contextually-defined Expressions,be115e2cde00765b,2,CONTENT GENERATED
+N4,12,N4-12-V024,Language Knowledge (Vocabulary),Contextually-defined Expressions,a7a4f11ce8ad0d43,4,CONTENT GENERATED
+N4,12,N4-12-V025,Language Knowledge (Vocabulary),Contextually-defined Expressions,d19b649e3e9d18ea,3,CONTENT GENERATED
+N4,12,N4-12-V026,Language Knowledge (Vocabulary),Paraphrases,c480ffb5a39879cb,4,CONTENT GENERATED
+N4,12,N4-12-V027,Language Knowledge (Vocabulary),Paraphrases,6830cfca95406327,4,CONTENT GENERATED
+N4,12,N4-12-V028,Language Knowledge (Vocabulary),Paraphrases,caa12c5bb5dc2e00,1,CONTENT GENERATED
+N4,12,N4-12-V029,Language Knowledge (Vocabulary),Paraphrases,9a72c5447b72c3c2,2,CONTENT GENERATED
+N4,12,N4-12-V030,Language Knowledge (Vocabulary),Paraphrases,352746185ae25fcd,1,CONTENT GENERATED
+N4,12,N4-12-V031,Language Knowledge (Vocabulary),Usage,0fd84aca90b38e0b,4,CONTENT GENERATED
+N4,12,N4-12-V032,Language Knowledge (Vocabulary),Usage,7fcb2944c6044c5c,1,CONTENT GENERATED
+N4,12,N4-12-V033,Language Knowledge (Vocabulary),Usage,5711dda5ce0b3a70,1,CONTENT GENERATED
+N4,12,N4-12-V034,Language Knowledge (Vocabulary),Usage,0cdc3e94f9aad8b2,2,CONTENT GENERATED
+N4,12,N4-12-V035,Language Knowledge (Vocabulary),Usage,720192b3de4c18d4,3,CONTENT GENERATED
+N4,12,N4-12-G001,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),d00d0583988fcdf8,3,CONTENT GENERATED
+N4,12,N4-12-G002,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),6ee616fe3d14e00d,3,CONTENT GENERATED
+N4,12,N4-12-G003,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),d8a2b5321f8cbc29,4,CONTENT GENERATED
+N4,12,N4-12-G004,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),ae5f79982036286c,4,CONTENT GENERATED
+N4,12,N4-12-G005,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),8ade7c9ff3148962,2,CONTENT GENERATED
+N4,12,N4-12-G006,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),52823a772e15859d,4,CONTENT GENERATED
+N4,12,N4-12-G007,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),850545d5414a7e87,4,CONTENT GENERATED
+N4,12,N4-12-G008,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),8fe7be5557630c6e,3,CONTENT GENERATED
+N4,12,N4-12-G009,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),27618a0f057532bd,1,CONTENT GENERATED
+N4,12,N4-12-G010,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),983a61f0fa27624c,1,CONTENT GENERATED
+N4,12,N4-12-G011,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),25c628d92a215805,4,CONTENT GENERATED
+N4,12,N4-12-G012,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),19c8135524c41861,3,CONTENT GENERATED
+N4,12,N4-12-G013,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),4ee9de2739a8a36b,2,CONTENT GENERATED
+N4,12,N4-12-G014,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),2aec23dcf1166eb4,3,CONTENT GENERATED
+N4,12,N4-12-G015,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),d85d8d931dc8a0ea,3,CONTENT GENERATED
+N4,12,N4-12-G016,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),0d87a88bb98834ba,1,CONTENT GENERATED
+N4,12,N4-12-G017,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),ea40ce1037747efb,3,CONTENT GENERATED
+N4,12,N4-12-G018,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),9d6a5234d7811b7b,4,CONTENT GENERATED
+N4,12,N4-12-G019,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),051c12eeb232f1d4,4,CONTENT GENERATED
+N4,12,N4-12-G020,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),79f5e08905b299cf,2,CONTENT GENERATED
+N4,12,N4-12-G021,Language Knowledge (Grammar) / Reading,Text Grammar,8bcbb09ba41f10e7,2,CONTENT GENERATED
+N4,12,N4-12-G022,Language Knowledge (Grammar) / Reading,Text Grammar,4475a6e9e5edeea7,4,CONTENT GENERATED
+N4,12,N4-12-G023,Language Knowledge (Grammar) / Reading,Text Grammar,764b824066396d5d,1,CONTENT GENERATED
+N4,12,N4-12-G024,Language Knowledge (Grammar) / Reading,Text Grammar,682bf8eb00008cb6,2,CONTENT GENERATED
+N4,12,N4-12-G025,Language Knowledge (Grammar) / Reading,Text Grammar,d8e8a04700ba71d1,1,CONTENT GENERATED
+N4,12,N4-12-G026,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),6ad8ec0a336507b8,1,CONTENT GENERATED
+N4,12,N4-12-G027,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),a674a894787581d9,1,CONTENT GENERATED
+N4,12,N4-12-G028,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),4960032a989e0054,3,CONTENT GENERATED
+N4,12,N4-12-G029,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),64fcc323dd84d617,1,CONTENT GENERATED
+N4,12,N4-12-G030,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),07e62a0e75eb7543,3,CONTENT GENERATED
+N4,12,N4-12-G031,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),e5296a37cfed36ac,3,CONTENT GENERATED
+N4,12,N4-12-G032,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),a9eb1326c24d0ddd,4,CONTENT GENERATED
+N4,12,N4-12-G033,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),28ed455b35e35cc6,2,CONTENT GENERATED
+N4,12,N4-12-G034,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),8b26775605266ff4,2,CONTENT GENERATED
+N4,12,N4-12-G035,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),8c4db61d1ec4ff58,1,CONTENT GENERATED
+N4,12,N4-12-G036,Language Knowledge (Grammar) / Reading,Information Retrieval,ff5dcd68726c8373,4,CONTENT GENERATED
+N4,12,N4-12-G037,Language Knowledge (Grammar) / Reading,Information Retrieval,76a37377761a73a7,1,CONTENT GENERATED
+N4,12,N4-12-L001,Listening,Task-based Comprehension,f2b0659be373881c,4,CONTENT GENERATED
+N4,12,N4-12-L002,Listening,Task-based Comprehension,a3f5a00c9bd66c6a,1,CONTENT GENERATED
+N4,12,N4-12-L003,Listening,Task-based Comprehension,b62cdb7113071224,2,CONTENT GENERATED
+N4,12,N4-12-L004,Listening,Task-based Comprehension,803535f8c5e9a26b,2,CONTENT GENERATED
+N4,12,N4-12-L005,Listening,Task-based Comprehension,ff258510b4e8d0be,4,CONTENT GENERATED
+N4,12,N4-12-L006,Listening,Task-based Comprehension,6b5acdef3c8aa873,4,CONTENT GENERATED
+N4,12,N4-12-L007,Listening,Task-based Comprehension,35622b38026bb0ab,1,CONTENT GENERATED
+N4,12,N4-12-L008,Listening,Task-based Comprehension,4dd66ccc642454ed,2,CONTENT GENERATED
+N4,12,N4-12-L009,Listening,Comprehension of Key Points,9e18baeab6034efe,2,CONTENT GENERATED
+N4,12,N4-12-L010,Listening,Comprehension of Key Points,087a94050a8858c1,3,CONTENT GENERATED
+N4,12,N4-12-L011,Listening,Comprehension of Key Points,bce0212fa4763dcc,3,CONTENT GENERATED
+N4,12,N4-12-L012,Listening,Comprehension of Key Points,6fb836fbf651f924,3,CONTENT GENERATED
+N4,12,N4-12-L013,Listening,Comprehension of Key Points,c68a1b11d77dbb90,1,CONTENT GENERATED
+N4,12,N4-12-L014,Listening,Comprehension of Key Points,98f8a93c89feffb4,3,CONTENT GENERATED
+N4,12,N4-12-L015,Listening,Comprehension of Key Points,f97de5f84a427989,3,CONTENT GENERATED
+N4,12,N4-12-L016,Listening,Verbal Expressions,00d7bd53f03cea63,2,CONTENT GENERATED
+N4,12,N4-12-L017,Listening,Verbal Expressions,472fb8fe60e72338,1,CONTENT GENERATED
+N4,12,N4-12-L018,Listening,Verbal Expressions,9850c3f1648aa5e8,2,CONTENT GENERATED
+N4,12,N4-12-L019,Listening,Verbal Expressions,63ce0c691e53f74a,2,CONTENT GENERATED
+N4,12,N4-12-L020,Listening,Verbal Expressions,28a62ab4b1311239,1,CONTENT GENERATED
+N4,12,N4-12-L021,Listening,Quick Response,2abeacc09fcee7ba,2,CONTENT GENERATED
+N4,12,N4-12-L022,Listening,Quick Response,284f0e2c078e513c,2,CONTENT GENERATED
+N4,12,N4-12-L023,Listening,Quick Response,1c9e91af4a017910,2,CONTENT GENERATED
+N4,12,N4-12-L024,Listening,Quick Response,c2d003d8347c8c77,3,CONTENT GENERATED
+N4,12,N4-12-L025,Listening,Quick Response,e3b3020526008dea,1,CONTENT GENERATED
+N4,12,N4-12-L026,Listening,Quick Response,f1550ed78fc0983e,1,CONTENT GENERATED
+N4,12,N4-12-L027,Listening,Quick Response,de1bbb43ae557525,1,CONTENT GENERATED
+N4,12,N4-12-L028,Listening,Quick Response,e9832ec6502836aa,2,CONTENT GENERATED
+N4,13,N4-13-V001,Language Knowledge (Vocabulary),Kanji Reading,a267929205a368f6,2,CONTENT GENERATED
+N4,13,N4-13-V002,Language Knowledge (Vocabulary),Kanji Reading,919614e9b889f2f4,1,CONTENT GENERATED
+N4,13,N4-13-V003,Language Knowledge (Vocabulary),Kanji Reading,eec729e794f0ac6c,3,CONTENT GENERATED
+N4,13,N4-13-V004,Language Knowledge (Vocabulary),Kanji Reading,31692e0ede076b08,4,CONTENT GENERATED
+N4,13,N4-13-V005,Language Knowledge (Vocabulary),Kanji Reading,7ec914ba0366ef0e,1,CONTENT GENERATED
+N4,13,N4-13-V006,Language Knowledge (Vocabulary),Kanji Reading,135801b451e9b8fd,3,CONTENT GENERATED
+N4,13,N4-13-V007,Language Knowledge (Vocabulary),Kanji Reading,d5d5ce1c85a42fad,2,CONTENT GENERATED
+N4,13,N4-13-V008,Language Knowledge (Vocabulary),Kanji Reading,4f8e012e198a733a,4,CONTENT GENERATED
+N4,13,N4-13-V009,Language Knowledge (Vocabulary),Kanji Reading,8f145749503f49b0,3,CONTENT GENERATED
+N4,13,N4-13-V010,Language Knowledge (Vocabulary),Orthography,4d0a5f6bb49ef3ff,4,CONTENT GENERATED
+N4,13,N4-13-V011,Language Knowledge (Vocabulary),Orthography,d51635088c214e18,1,CONTENT GENERATED
+N4,13,N4-13-V012,Language Knowledge (Vocabulary),Orthography,3ce283d1014794b2,1,CONTENT GENERATED
+N4,13,N4-13-V013,Language Knowledge (Vocabulary),Orthography,9c3f037a1cc8549a,2,CONTENT GENERATED
+N4,13,N4-13-V014,Language Knowledge (Vocabulary),Orthography,5aff4e4b764d09b4,1,CONTENT GENERATED
+N4,13,N4-13-V015,Language Knowledge (Vocabulary),Orthography,7fd83320ea9880b7,2,CONTENT GENERATED
+N4,13,N4-13-V016,Language Knowledge (Vocabulary),Contextually-defined Expressions,663113d20b58564d,3,CONTENT GENERATED
+N4,13,N4-13-V017,Language Knowledge (Vocabulary),Contextually-defined Expressions,17bb6526f56ca6c4,1,CONTENT GENERATED
+N4,13,N4-13-V018,Language Knowledge (Vocabulary),Contextually-defined Expressions,3f77b27cb84bf1dd,1,CONTENT GENERATED
+N4,13,N4-13-V019,Language Knowledge (Vocabulary),Contextually-defined Expressions,d3a7c3091519ce6b,4,CONTENT GENERATED
+N4,13,N4-13-V020,Language Knowledge (Vocabulary),Contextually-defined Expressions,d1da1e73411e831c,2,CONTENT GENERATED
+N4,13,N4-13-V021,Language Knowledge (Vocabulary),Contextually-defined Expressions,1736d465039961ac,3,CONTENT GENERATED
+N4,13,N4-13-V022,Language Knowledge (Vocabulary),Contextually-defined Expressions,12344f8877321b86,3,CONTENT GENERATED
+N4,13,N4-13-V023,Language Knowledge (Vocabulary),Contextually-defined Expressions,a7c3c51fedf4b89d,3,CONTENT GENERATED
+N4,13,N4-13-V024,Language Knowledge (Vocabulary),Contextually-defined Expressions,b4011a5c4d362b20,3,CONTENT GENERATED
+N4,13,N4-13-V025,Language Knowledge (Vocabulary),Contextually-defined Expressions,b7c5a3532eed7eb9,3,CONTENT GENERATED
+N4,13,N4-13-V026,Language Knowledge (Vocabulary),Paraphrases,6fff654a44f0db14,1,CONTENT GENERATED
+N4,13,N4-13-V027,Language Knowledge (Vocabulary),Paraphrases,7231454535a8ad92,2,CONTENT GENERATED
+N4,13,N4-13-V028,Language Knowledge (Vocabulary),Paraphrases,1f2ae3f4794c8d1a,1,CONTENT GENERATED
+N4,13,N4-13-V029,Language Knowledge (Vocabulary),Paraphrases,51bca6af4931dd9b,1,CONTENT GENERATED
+N4,13,N4-13-V030,Language Knowledge (Vocabulary),Paraphrases,bc8a5a55c5fe40d3,1,CONTENT GENERATED
+N4,13,N4-13-V031,Language Knowledge (Vocabulary),Usage,f1cc61afd7265d46,2,CONTENT GENERATED
+N4,13,N4-13-V032,Language Knowledge (Vocabulary),Usage,c4eedeada153becd,2,CONTENT GENERATED
+N4,13,N4-13-V033,Language Knowledge (Vocabulary),Usage,0ddb5310d2215627,1,CONTENT GENERATED
+N4,13,N4-13-V034,Language Knowledge (Vocabulary),Usage,1a16c6ee447d8673,4,CONTENT GENERATED
+N4,13,N4-13-V035,Language Knowledge (Vocabulary),Usage,1f29b82d79068f0b,4,CONTENT GENERATED
+N4,13,N4-13-G001,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),f33706aba73bd7da,4,CONTENT GENERATED
+N4,13,N4-13-G002,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),6a6361116e10ceca,2,CONTENT GENERATED
+N4,13,N4-13-G003,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),2e1cac2d61b3d710,3,CONTENT GENERATED
+N4,13,N4-13-G004,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),77c032672ee4a915,2,CONTENT GENERATED
+N4,13,N4-13-G005,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),8eaa5765ce12dff9,3,CONTENT GENERATED
+N4,13,N4-13-G006,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),aab1bcc3ed0a15f1,4,CONTENT GENERATED
+N4,13,N4-13-G007,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),40f1c8fa593f4b5d,1,CONTENT GENERATED
+N4,13,N4-13-G008,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),d9992caa8f8c38ef,4,CONTENT GENERATED
+N4,13,N4-13-G009,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),5e8cc2f141305035,1,CONTENT GENERATED
+N4,13,N4-13-G010,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),5b2c44a9363447b4,4,CONTENT GENERATED
+N4,13,N4-13-G011,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),3752de536b16fcda,1,CONTENT GENERATED
+N4,13,N4-13-G012,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),f4910ac607cb5624,3,CONTENT GENERATED
+N4,13,N4-13-G013,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),053491ea56ce5b98,3,CONTENT GENERATED
+N4,13,N4-13-G014,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),3b3cef831fd048a4,4,CONTENT GENERATED
+N4,13,N4-13-G015,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),69549232a002e17c,1,CONTENT GENERATED
+N4,13,N4-13-G016,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),9bace7786885364d,1,CONTENT GENERATED
+N4,13,N4-13-G017,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),3ac5af1ecf9e8b8e,3,CONTENT GENERATED
+N4,13,N4-13-G018,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),8cde3e00087a7693,2,CONTENT GENERATED
+N4,13,N4-13-G019,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),cac2e484e5bd4a15,4,CONTENT GENERATED
+N4,13,N4-13-G020,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),f5a96616d372bf05,2,CONTENT GENERATED
+N4,13,N4-13-G021,Language Knowledge (Grammar) / Reading,Text Grammar,cdb682613f127d4d,4,CONTENT GENERATED
+N4,13,N4-13-G022,Language Knowledge (Grammar) / Reading,Text Grammar,ee72daefaf7c3b8a,3,CONTENT GENERATED
+N4,13,N4-13-G023,Language Knowledge (Grammar) / Reading,Text Grammar,a3246d17a33c05b1,1,CONTENT GENERATED
+N4,13,N4-13-G024,Language Knowledge (Grammar) / Reading,Text Grammar,dc9cb3640dcb74c0,2,CONTENT GENERATED
+N4,13,N4-13-G025,Language Knowledge (Grammar) / Reading,Text Grammar,70b68f795a181536,3,CONTENT GENERATED
+N4,13,N4-13-G026,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),9d6ea263a07a3700,1,CONTENT GENERATED
+N4,13,N4-13-G027,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),5738a7c8d0d4dbdf,1,CONTENT GENERATED
+N4,13,N4-13-G028,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),fc4bb4be73aec182,2,CONTENT GENERATED
+N4,13,N4-13-G029,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),d78b64741ef71f64,3,CONTENT GENERATED
+N4,13,N4-13-G030,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),545c71e64670f4b7,1,CONTENT GENERATED
+N4,13,N4-13-G031,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),207d5d1124bd7ed0,4,CONTENT GENERATED
+N4,13,N4-13-G032,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),ff6f06cfba8f32e1,4,CONTENT GENERATED
+N4,13,N4-13-G033,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),181fb477bfa8a082,2,CONTENT GENERATED
+N4,13,N4-13-G034,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),f326dc12a1a61d6e,4,CONTENT GENERATED
+N4,13,N4-13-G035,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),dfc41a088b36832f,2,CONTENT GENERATED
+N4,13,N4-13-G036,Language Knowledge (Grammar) / Reading,Information Retrieval,2fa52b56c7695ebb,2,CONTENT GENERATED
+N4,13,N4-13-G037,Language Knowledge (Grammar) / Reading,Information Retrieval,f7a834bc53bf4dbe,2,CONTENT GENERATED
+N4,13,N4-13-L001,Listening,Task-based Comprehension,386aa61d82ffc06e,2,CONTENT GENERATED
+N4,13,N4-13-L002,Listening,Task-based Comprehension,4bb99b7ac54e7950,2,CONTENT GENERATED
+N4,13,N4-13-L003,Listening,Task-based Comprehension,c678ccd4f081db63,1,CONTENT GENERATED
+N4,13,N4-13-L004,Listening,Task-based Comprehension,3cb292a158c113ad,4,CONTENT GENERATED
+N4,13,N4-13-L005,Listening,Task-based Comprehension,d8184fa36c31f4c8,1,CONTENT GENERATED
+N4,13,N4-13-L006,Listening,Task-based Comprehension,d8dab5f14feb1aa3,4,CONTENT GENERATED
+N4,13,N4-13-L007,Listening,Task-based Comprehension,bb83e3d2f5f97a1f,3,CONTENT GENERATED
+N4,13,N4-13-L008,Listening,Task-based Comprehension,195741a9a510c741,3,CONTENT GENERATED
+N4,13,N4-13-L009,Listening,Comprehension of Key Points,3b4011b7c694b91c,4,CONTENT GENERATED
+N4,13,N4-13-L010,Listening,Comprehension of Key Points,1ccc118156ea65fb,1,CONTENT GENERATED
+N4,13,N4-13-L011,Listening,Comprehension of Key Points,a1a1bdf6367d8bdd,4,CONTENT GENERATED
+N4,13,N4-13-L012,Listening,Comprehension of Key Points,f099bab84df12a4c,4,CONTENT GENERATED
+N4,13,N4-13-L013,Listening,Comprehension of Key Points,30ebc72608c9afd0,2,CONTENT GENERATED
+N4,13,N4-13-L014,Listening,Comprehension of Key Points,1760b77b99396372,2,CONTENT GENERATED
+N4,13,N4-13-L015,Listening,Comprehension of Key Points,4c78fe23b906b07a,2,CONTENT GENERATED
+N4,13,N4-13-L016,Listening,Verbal Expressions,91095b6af1eac8b5,3,CONTENT GENERATED
+N4,13,N4-13-L017,Listening,Verbal Expressions,4d20d9aafe28d07d,2,CONTENT GENERATED
+N4,13,N4-13-L018,Listening,Verbal Expressions,c14c95d2819dd4cf,2,CONTENT GENERATED
+N4,13,N4-13-L019,Listening,Verbal Expressions,83aa174141494860,2,CONTENT GENERATED
+N4,13,N4-13-L020,Listening,Verbal Expressions,b37f4e78f3aa70fe,3,CONTENT GENERATED
+N4,13,N4-13-L021,Listening,Quick Response,3631324aa8980a44,1,CONTENT GENERATED
+N4,13,N4-13-L022,Listening,Quick Response,d8d526f4a8a29999,1,CONTENT GENERATED
+N4,13,N4-13-L023,Listening,Quick Response,dc81ad7fad51e9c9,3,CONTENT GENERATED
+N4,13,N4-13-L024,Listening,Quick Response,0251870f79297354,1,CONTENT GENERATED
+N4,13,N4-13-L025,Listening,Quick Response,faefb12e08c18ff1,2,CONTENT GENERATED
+N4,13,N4-13-L026,Listening,Quick Response,ffb6a162d649a1d0,3,CONTENT GENERATED
+N4,13,N4-13-L027,Listening,Quick Response,cf52c61997863351,2,CONTENT GENERATED
+N4,13,N4-13-L028,Listening,Quick Response,9362bbc2dc05a62f,3,CONTENT GENERATED
+N4,14,N4-14-V001,Language Knowledge (Vocabulary),Kanji Reading,014ffdabcb55fee1,1,CONTENT GENERATED
+N4,14,N4-14-V002,Language Knowledge (Vocabulary),Kanji Reading,23532cea12233264,1,CONTENT GENERATED
+N4,14,N4-14-V003,Language Knowledge (Vocabulary),Kanji Reading,020de89db28eedc2,2,CONTENT GENERATED
+N4,14,N4-14-V004,Language Knowledge (Vocabulary),Kanji Reading,04fdb68bba875cd4,2,CONTENT GENERATED
+N4,14,N4-14-V005,Language Knowledge (Vocabulary),Kanji Reading,efc746810627a185,3,CONTENT GENERATED
+N4,14,N4-14-V006,Language Knowledge (Vocabulary),Kanji Reading,03b16ed543325356,2,CONTENT GENERATED
+N4,14,N4-14-V007,Language Knowledge (Vocabulary),Kanji Reading,44036ed035f5168a,2,CONTENT GENERATED
+N4,14,N4-14-V008,Language Knowledge (Vocabulary),Kanji Reading,c50afb41ab153cbd,1,CONTENT GENERATED
+N4,14,N4-14-V009,Language Knowledge (Vocabulary),Kanji Reading,1036c679015dea12,1,CONTENT GENERATED
+N4,14,N4-14-V010,Language Knowledge (Vocabulary),Orthography,52b90762ed8e95db,3,CONTENT GENERATED
+N4,14,N4-14-V011,Language Knowledge (Vocabulary),Orthography,b38fdc9726764283,2,CONTENT GENERATED
+N4,14,N4-14-V012,Language Knowledge (Vocabulary),Orthography,6efaaeaa9330e4d4,4,CONTENT GENERATED
+N4,14,N4-14-V013,Language Knowledge (Vocabulary),Orthography,69e191a34c45a36d,3,CONTENT GENERATED
+N4,14,N4-14-V014,Language Knowledge (Vocabulary),Orthography,781cbc590cd5d910,3,CONTENT GENERATED
+N4,14,N4-14-V015,Language Knowledge (Vocabulary),Orthography,a54c701fcdae0077,1,CONTENT GENERATED
+N4,14,N4-14-V016,Language Knowledge (Vocabulary),Contextually-defined Expressions,208c44368e46e68b,2,CONTENT GENERATED
+N4,14,N4-14-V017,Language Knowledge (Vocabulary),Contextually-defined Expressions,4b566751d3dd43d7,1,CONTENT GENERATED
+N4,14,N4-14-V018,Language Knowledge (Vocabulary),Contextually-defined Expressions,080f7ab16bf76c2e,2,CONTENT GENERATED
+N4,14,N4-14-V019,Language Knowledge (Vocabulary),Contextually-defined Expressions,445c152e81f70b2a,2,CONTENT GENERATED
+N4,14,N4-14-V020,Language Knowledge (Vocabulary),Contextually-defined Expressions,ff0f87495f445cfe,1,CONTENT GENERATED
+N4,14,N4-14-V021,Language Knowledge (Vocabulary),Contextually-defined Expressions,98175404ab3a1bfc,2,CONTENT GENERATED
+N4,14,N4-14-V022,Language Knowledge (Vocabulary),Contextually-defined Expressions,96c608bbaf55ec4d,1,CONTENT GENERATED
+N4,14,N4-14-V023,Language Knowledge (Vocabulary),Contextually-defined Expressions,9117a5e4bbe9e71c,3,CONTENT GENERATED
+N4,14,N4-14-V024,Language Knowledge (Vocabulary),Contextually-defined Expressions,f08830eb6230cf9d,1,CONTENT GENERATED
+N4,14,N4-14-V025,Language Knowledge (Vocabulary),Contextually-defined Expressions,db380347201f41eb,2,CONTENT GENERATED
+N4,14,N4-14-V026,Language Knowledge (Vocabulary),Paraphrases,230b3719d951039e,3,CONTENT GENERATED
+N4,14,N4-14-V027,Language Knowledge (Vocabulary),Paraphrases,fb31d614d39242b3,4,CONTENT GENERATED
+N4,14,N4-14-V028,Language Knowledge (Vocabulary),Paraphrases,5bd3eab4e12050d2,3,CONTENT GENERATED
+N4,14,N4-14-V029,Language Knowledge (Vocabulary),Paraphrases,d03dd0f916f20ad1,3,CONTENT GENERATED
+N4,14,N4-14-V030,Language Knowledge (Vocabulary),Paraphrases,c57fe4d3a21885d7,3,CONTENT GENERATED
+N4,14,N4-14-V031,Language Knowledge (Vocabulary),Usage,e2543c9ac7919c21,3,CONTENT GENERATED
+N4,14,N4-14-V032,Language Knowledge (Vocabulary),Usage,bd5e16c5db722bc9,3,CONTENT GENERATED
+N4,14,N4-14-V033,Language Knowledge (Vocabulary),Usage,0dd514a3cd350d33,3,CONTENT GENERATED
+N4,14,N4-14-V034,Language Knowledge (Vocabulary),Usage,d984ba6752c2820e,1,CONTENT GENERATED
+N4,14,N4-14-V035,Language Knowledge (Vocabulary),Usage,9d7f5207e3a29e15,2,CONTENT GENERATED
+N4,14,N4-14-G001,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),a5e1a664b64aad26,4,CONTENT GENERATED
+N4,14,N4-14-G002,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),839bafd3331559a2,4,CONTENT GENERATED
+N4,14,N4-14-G003,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),c33ef81e771c1139,4,CONTENT GENERATED
+N4,14,N4-14-G004,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),bd9d7ea3fff5f9be,1,CONTENT GENERATED
+N4,14,N4-14-G005,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),48c0ae3ce0cbaabf,3,CONTENT GENERATED
+N4,14,N4-14-G006,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),57b7fb5df9ff6de0,3,CONTENT GENERATED
+N4,14,N4-14-G007,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),5b2676283781134e,3,CONTENT GENERATED
+N4,14,N4-14-G008,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),6778599c4ff12451,3,CONTENT GENERATED
+N4,14,N4-14-G009,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),dfcaa6665788b0dd,4,CONTENT GENERATED
+N4,14,N4-14-G010,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),aa8706659dd21cbf,4,CONTENT GENERATED
+N4,14,N4-14-G011,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),8425138050cb45d0,4,CONTENT GENERATED
+N4,14,N4-14-G012,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),5800668a1ebe97de,1,CONTENT GENERATED
+N4,14,N4-14-G013,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),0f93d07e09b50688,1,CONTENT GENERATED
+N4,14,N4-14-G014,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),5815b5bfaa442741,1,CONTENT GENERATED
+N4,14,N4-14-G015,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),915a21d85a586f72,3,CONTENT GENERATED
+N4,14,N4-14-G016,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),9f44e1ca9e994edd,3,CONTENT GENERATED
+N4,14,N4-14-G017,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),596b093e8840510b,2,CONTENT GENERATED
+N4,14,N4-14-G018,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),f17376f6415fe957,4,CONTENT GENERATED
+N4,14,N4-14-G019,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),4855d2d580c0716e,1,CONTENT GENERATED
+N4,14,N4-14-G020,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),da1856bb1ee1fd58,2,CONTENT GENERATED
+N4,14,N4-14-G021,Language Knowledge (Grammar) / Reading,Text Grammar,d9a8d57b22e3b077,3,CONTENT GENERATED
+N4,14,N4-14-G022,Language Knowledge (Grammar) / Reading,Text Grammar,bdf0213b4fdb8390,4,CONTENT GENERATED
+N4,14,N4-14-G023,Language Knowledge (Grammar) / Reading,Text Grammar,0f525de46e7483e3,3,CONTENT GENERATED
+N4,14,N4-14-G024,Language Knowledge (Grammar) / Reading,Text Grammar,06182ef04da79715,1,CONTENT GENERATED
+N4,14,N4-14-G025,Language Knowledge (Grammar) / Reading,Text Grammar,83a88ff5a2839b08,3,CONTENT GENERATED
+N4,14,N4-14-G026,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),7f9118dd62b0d371,2,CONTENT GENERATED
+N4,14,N4-14-G027,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),4b008e4c037438d9,1,CONTENT GENERATED
+N4,14,N4-14-G028,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),146fb01c53fb206f,4,CONTENT GENERATED
+N4,14,N4-14-G029,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),76c17af5a7119bcb,3,CONTENT GENERATED
+N4,14,N4-14-G030,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),e39c2ceb55e5b5f5,4,CONTENT GENERATED
+N4,14,N4-14-G031,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),7d994416134a38d1,1,CONTENT GENERATED
+N4,14,N4-14-G032,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),eaa5a4826fb7e21e,2,CONTENT GENERATED
+N4,14,N4-14-G033,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),d83065f70a537ede,2,CONTENT GENERATED
+N4,14,N4-14-G034,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),7618dba42fea107e,1,CONTENT GENERATED
+N4,14,N4-14-G035,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),af9281115adaf15a,3,CONTENT GENERATED
+N4,14,N4-14-G036,Language Knowledge (Grammar) / Reading,Information Retrieval,1e98d4abde5bcaba,4,CONTENT GENERATED
+N4,14,N4-14-G037,Language Knowledge (Grammar) / Reading,Information Retrieval,3786be2625cbbf2e,1,CONTENT GENERATED
+N4,14,N4-14-L001,Listening,Task-based Comprehension,b98cbf4120f8c94f,1,CONTENT GENERATED
+N4,14,N4-14-L002,Listening,Task-based Comprehension,23f5877699bd03f1,2,CONTENT GENERATED
+N4,14,N4-14-L003,Listening,Task-based Comprehension,92e3d6bfc252e5b6,1,CONTENT GENERATED
+N4,14,N4-14-L004,Listening,Task-based Comprehension,d027c5a6107a1584,1,CONTENT GENERATED
+N4,14,N4-14-L005,Listening,Task-based Comprehension,55ea39d25099a6e5,2,CONTENT GENERATED
+N4,14,N4-14-L006,Listening,Task-based Comprehension,e9216ed615c3b3fc,3,CONTENT GENERATED
+N4,14,N4-14-L007,Listening,Task-based Comprehension,a08c5abb995c7cc5,2,CONTENT GENERATED
+N4,14,N4-14-L008,Listening,Task-based Comprehension,9a2f3f8f4e9de73b,3,CONTENT GENERATED
+N4,14,N4-14-L009,Listening,Comprehension of Key Points,561eefdc418d8a21,3,CONTENT GENERATED
+N4,14,N4-14-L010,Listening,Comprehension of Key Points,93e2096a4905938a,3,CONTENT GENERATED
+N4,14,N4-14-L011,Listening,Comprehension of Key Points,f3de9d0e629342ec,4,CONTENT GENERATED
+N4,14,N4-14-L012,Listening,Comprehension of Key Points,f3ed08312fb48598,2,CONTENT GENERATED
+N4,14,N4-14-L013,Listening,Comprehension of Key Points,a1d077db501f404c,3,CONTENT GENERATED
+N4,14,N4-14-L014,Listening,Comprehension of Key Points,41dbeff995977d93,2,CONTENT GENERATED
+N4,14,N4-14-L015,Listening,Comprehension of Key Points,c5e5100d2f66c3d6,4,CONTENT GENERATED
+N4,14,N4-14-L016,Listening,Verbal Expressions,f13fc7cd40a6f431,2,CONTENT GENERATED
+N4,14,N4-14-L017,Listening,Verbal Expressions,731e5fedfa82ea96,1,CONTENT GENERATED
+N4,14,N4-14-L018,Listening,Verbal Expressions,7039e159120413fc,3,CONTENT GENERATED
+N4,14,N4-14-L019,Listening,Verbal Expressions,2e709e01fe3997da,1,CONTENT GENERATED
+N4,14,N4-14-L020,Listening,Verbal Expressions,dba03d1abf83a39e,1,CONTENT GENERATED
+N4,14,N4-14-L021,Listening,Quick Response,3e32fb144e6cbdd7,2,CONTENT GENERATED
+N4,14,N4-14-L022,Listening,Quick Response,a0f16920323fcb29,2,CONTENT GENERATED
+N4,14,N4-14-L023,Listening,Quick Response,80afecfe66669f04,1,CONTENT GENERATED
+N4,14,N4-14-L024,Listening,Quick Response,55a91bade17237c2,3,CONTENT GENERATED
+N4,14,N4-14-L025,Listening,Quick Response,c9b26a514b0c7a71,3,CONTENT GENERATED
+N4,14,N4-14-L026,Listening,Quick Response,2af98415b5bfd16b,1,CONTENT GENERATED
+N4,14,N4-14-L027,Listening,Quick Response,d880e7a90cd3f28d,2,CONTENT GENERATED
+N4,14,N4-14-L028,Listening,Quick Response,57359d118b14182f,2,CONTENT GENERATED
+N4,15,N4-15-V001,Language Knowledge (Vocabulary),Kanji Reading,f3ef12d6b968be93,3,CONTENT GENERATED
+N4,15,N4-15-V002,Language Knowledge (Vocabulary),Kanji Reading,a8eed517ccf0171d,1,CONTENT GENERATED
+N4,15,N4-15-V003,Language Knowledge (Vocabulary),Kanji Reading,868767fecd5b8b54,3,CONTENT GENERATED
+N4,15,N4-15-V004,Language Knowledge (Vocabulary),Kanji Reading,602578a6fa764b98,3,CONTENT GENERATED
+N4,15,N4-15-V005,Language Knowledge (Vocabulary),Kanji Reading,a4468d478662f6f0,4,CONTENT GENERATED
+N4,15,N4-15-V006,Language Knowledge (Vocabulary),Kanji Reading,f317faed7174e0fd,2,CONTENT GENERATED
+N4,15,N4-15-V007,Language Knowledge (Vocabulary),Kanji Reading,e4836e82c2a5dc18,1,CONTENT GENERATED
+N4,15,N4-15-V008,Language Knowledge (Vocabulary),Kanji Reading,06c7ed02ef8cb133,4,CONTENT GENERATED
+N4,15,N4-15-V009,Language Knowledge (Vocabulary),Kanji Reading,cbcafec3408034f2,1,CONTENT GENERATED
+N4,15,N4-15-V010,Language Knowledge (Vocabulary),Orthography,136c083032768306,2,CONTENT GENERATED
+N4,15,N4-15-V011,Language Knowledge (Vocabulary),Orthography,5a954821defe7980,2,CONTENT GENERATED
+N4,15,N4-15-V012,Language Knowledge (Vocabulary),Orthography,5aa7f0423d1272de,2,CONTENT GENERATED
+N4,15,N4-15-V013,Language Knowledge (Vocabulary),Orthography,f9bd657a9c06b255,2,CONTENT GENERATED
+N4,15,N4-15-V014,Language Knowledge (Vocabulary),Orthography,87c535b788495c2c,2,CONTENT GENERATED
+N4,15,N4-15-V015,Language Knowledge (Vocabulary),Orthography,9dd5bb937f967804,1,CONTENT GENERATED
+N4,15,N4-15-V016,Language Knowledge (Vocabulary),Contextually-defined Expressions,4a0f315ecd8bcc85,4,CONTENT GENERATED
+N4,15,N4-15-V017,Language Knowledge (Vocabulary),Contextually-defined Expressions,a0722f339cb9905d,4,CONTENT GENERATED
+N4,15,N4-15-V018,Language Knowledge (Vocabulary),Contextually-defined Expressions,ceb547e2854a1854,2,CONTENT GENERATED
+N4,15,N4-15-V019,Language Knowledge (Vocabulary),Contextually-defined Expressions,f48aae8a51c0cfb8,3,CONTENT GENERATED
+N4,15,N4-15-V020,Language Knowledge (Vocabulary),Contextually-defined Expressions,412aad86b0aa25f3,2,CONTENT GENERATED
+N4,15,N4-15-V021,Language Knowledge (Vocabulary),Contextually-defined Expressions,ea047812a64e58b8,3,CONTENT GENERATED
+N4,15,N4-15-V022,Language Knowledge (Vocabulary),Contextually-defined Expressions,578cecd550571acc,1,CONTENT GENERATED
+N4,15,N4-15-V023,Language Knowledge (Vocabulary),Contextually-defined Expressions,1279c9ea5e570f4a,3,CONTENT GENERATED
+N4,15,N4-15-V024,Language Knowledge (Vocabulary),Contextually-defined Expressions,95cddbbfff7864b8,2,CONTENT GENERATED
+N4,15,N4-15-V025,Language Knowledge (Vocabulary),Contextually-defined Expressions,ea5ee0acd6a3e292,3,CONTENT GENERATED
+N4,15,N4-15-V026,Language Knowledge (Vocabulary),Paraphrases,a8e35a1e5b54e1fd,4,CONTENT GENERATED
+N4,15,N4-15-V027,Language Knowledge (Vocabulary),Paraphrases,83dae2964d873a85,1,CONTENT GENERATED
+N4,15,N4-15-V028,Language Knowledge (Vocabulary),Paraphrases,1025748c0bf27c04,2,CONTENT GENERATED
+N4,15,N4-15-V029,Language Knowledge (Vocabulary),Paraphrases,e004b4bd04dad541,2,CONTENT GENERATED
+N4,15,N4-15-V030,Language Knowledge (Vocabulary),Paraphrases,b409135f5547981a,2,CONTENT GENERATED
+N4,15,N4-15-V031,Language Knowledge (Vocabulary),Usage,3c8e951d040b8ed1,3,CONTENT GENERATED
+N4,15,N4-15-V032,Language Knowledge (Vocabulary),Usage,7aeb4c2feb5c5298,2,CONTENT GENERATED
+N4,15,N4-15-V033,Language Knowledge (Vocabulary),Usage,51b6eedba31d342b,1,CONTENT GENERATED
+N4,15,N4-15-V034,Language Knowledge (Vocabulary),Usage,07c26e0d6ab97a1e,4,CONTENT GENERATED
+N4,15,N4-15-V035,Language Knowledge (Vocabulary),Usage,f120da1afc3ce515,1,CONTENT GENERATED
+N4,15,N4-15-G001,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),4912184643f9bf69,4,CONTENT GENERATED
+N4,15,N4-15-G002,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),097fefffbaafff41,1,CONTENT GENERATED
+N4,15,N4-15-G003,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),7eb0f60a7dc16d6f,1,CONTENT GENERATED
+N4,15,N4-15-G004,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),32e177e6a6bcfbc5,3,CONTENT GENERATED
+N4,15,N4-15-G005,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),7fc837464a1299c4,3,CONTENT GENERATED
+N4,15,N4-15-G006,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),b172f02e1a1eb35e,2,CONTENT GENERATED
+N4,15,N4-15-G007,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),18bd17aa17035d07,4,CONTENT GENERATED
+N4,15,N4-15-G008,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),1398f760e6e55183,2,CONTENT GENERATED
+N4,15,N4-15-G009,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),08f9c009914b9d6e,3,CONTENT GENERATED
+N4,15,N4-15-G010,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),bcf81993a8eb8948,2,CONTENT GENERATED
+N4,15,N4-15-G011,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),bfe7d0cf6e02837a,3,CONTENT GENERATED
+N4,15,N4-15-G012,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),038f640067d6f362,4,CONTENT GENERATED
+N4,15,N4-15-G013,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),c8344c21b743c125,2,CONTENT GENERATED
+N4,15,N4-15-G014,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),02b011502ec885f3,2,CONTENT GENERATED
+N4,15,N4-15-G015,Language Knowledge (Grammar) / Reading,Sentential Grammar 1 (Selecting Grammar Form),950956ad3450cf8a,1,CONTENT GENERATED
+N4,15,N4-15-G016,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),9bbb96f25aadf7e0,1,CONTENT GENERATED
+N4,15,N4-15-G017,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),70339591c54568b0,3,CONTENT GENERATED
+N4,15,N4-15-G018,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),1dc712a3dbef1648,4,CONTENT GENERATED
+N4,15,N4-15-G019,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),a14bee140f2c6fb3,2,CONTENT GENERATED
+N4,15,N4-15-G020,Language Knowledge (Grammar) / Reading,Sentential Grammar 2 (Sentence Composition),213624081cfdba70,4,CONTENT GENERATED
+N4,15,N4-15-G021,Language Knowledge (Grammar) / Reading,Text Grammar,567f4d472b3cbf8f,1,CONTENT GENERATED
+N4,15,N4-15-G022,Language Knowledge (Grammar) / Reading,Text Grammar,a216ed32fa142894,4,CONTENT GENERATED
+N4,15,N4-15-G023,Language Knowledge (Grammar) / Reading,Text Grammar,1ae32219dc954355,3,CONTENT GENERATED
+N4,15,N4-15-G024,Language Knowledge (Grammar) / Reading,Text Grammar,a7cec37a91c94b22,3,CONTENT GENERATED
+N4,15,N4-15-G025,Language Knowledge (Grammar) / Reading,Text Grammar,4bf3f5aaf6b19040,3,CONTENT GENERATED
+N4,15,N4-15-G026,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),7c885390395ec71e,4,CONTENT GENERATED
+N4,15,N4-15-G027,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),e57fd37372f4d5b8,2,CONTENT GENERATED
+N4,15,N4-15-G028,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),0f0e6f5dfc97e2f7,1,CONTENT GENERATED
+N4,15,N4-15-G029,Language Knowledge (Grammar) / Reading,Comprehension (Short Passages),c1cba56de1937a97,4,CONTENT GENERATED
+N4,15,N4-15-G030,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),87110410b352bd66,2,CONTENT GENERATED
+N4,15,N4-15-G031,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),49f07054ff69fdd7,3,CONTENT GENERATED
+N4,15,N4-15-G032,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),4d214a4941683af0,2,CONTENT GENERATED
+N4,15,N4-15-G033,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),3106029d19455ad0,4,CONTENT GENERATED
+N4,15,N4-15-G034,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),2fe697498111dae2,1,CONTENT GENERATED
+N4,15,N4-15-G035,Language Knowledge (Grammar) / Reading,Comprehension (Mid-size Passages),5091039f6d65acec,2,CONTENT GENERATED
+N4,15,N4-15-G036,Language Knowledge (Grammar) / Reading,Information Retrieval,7e03adad75235ffb,4,CONTENT GENERATED
+N4,15,N4-15-G037,Language Knowledge (Grammar) / Reading,Information Retrieval,8009513a8336d689,4,CONTENT GENERATED
+N4,15,N4-15-L001,Listening,Task-based Comprehension,bd1870b2400dfcad,2,CONTENT GENERATED
+N4,15,N4-15-L002,Listening,Task-based Comprehension,495aa49c0f14b1e6,3,CONTENT GENERATED
+N4,15,N4-15-L003,Listening,Task-based Comprehension,f398a3661b55c077,1,CONTENT GENERATED
+N4,15,N4-15-L004,Listening,Task-based Comprehension,e6cc2e18d37d43d2,3,CONTENT GENERATED
+N4,15,N4-15-L005,Listening,Task-based Comprehension,66b57ddbf98b04c0,4,CONTENT GENERATED
+N4,15,N4-15-L006,Listening,Task-based Comprehension,26794c9c36630abf,2,CONTENT GENERATED
+N4,15,N4-15-L007,Listening,Task-based Comprehension,c51a3840af5e4918,3,CONTENT GENERATED
+N4,15,N4-15-L008,Listening,Task-based Comprehension,004fe3af038715af,3,CONTENT GENERATED
+N4,15,N4-15-L009,Listening,Comprehension of Key Points,99ae41cacc69d9cd,3,CONTENT GENERATED
+N4,15,N4-15-L010,Listening,Comprehension of Key Points,047ed6d5d5883a63,2,CONTENT GENERATED
+N4,15,N4-15-L011,Listening,Comprehension of Key Points,24542f54aa038042,4,CONTENT GENERATED
+N4,15,N4-15-L012,Listening,Comprehension of Key Points,e6117178d3e70fc2,2,CONTENT GENERATED
+N4,15,N4-15-L013,Listening,Comprehension of Key Points,e71929742aaedd83,1,CONTENT GENERATED
+N4,15,N4-15-L014,Listening,Comprehension of Key Points,af4f4eb998f6330b,2,CONTENT GENERATED
+N4,15,N4-15-L015,Listening,Comprehension of Key Points,c67ec4d42aff6421,3,CONTENT GENERATED
+N4,15,N4-15-L016,Listening,Verbal Expressions,a5c973ee2d99123a,3,CONTENT GENERATED
+N4,15,N4-15-L017,Listening,Verbal Expressions,e8b4f1c1f57fda24,3,CONTENT GENERATED
+N4,15,N4-15-L018,Listening,Verbal Expressions,0f4abe01df4b17fb,2,CONTENT GENERATED
+N4,15,N4-15-L019,Listening,Verbal Expressions,5aab577779b06ac4,1,CONTENT GENERATED
+N4,15,N4-15-L020,Listening,Verbal Expressions,a55f66062872e616,3,CONTENT GENERATED
+N4,15,N4-15-L021,Listening,Quick Response,3241c7d393e697eb,2,CONTENT GENERATED
+N4,15,N4-15-L022,Listening,Quick Response,4165852b39b72c03,3,CONTENT GENERATED
+N4,15,N4-15-L023,Listening,Quick Response,8ce3f38276790543,1,CONTENT GENERATED
+N4,15,N4-15-L024,Listening,Quick Response,469ef746d5699698,1,CONTENT GENERATED
+N4,15,N4-15-L025,Listening,Quick Response,729c5f5bebe361cf,3,CONTENT GENERATED
+N4,15,N4-15-L026,Listening,Quick Response,542c49a094cd00a5,2,CONTENT GENERATED
+N4,15,N4-15-L027,Listening,Quick Response,15e5bfb3a74ff1c9,3,CONTENT GENERATED
+N4,15,N4-15-L028,Listening,Quick Response,73e3bbc2d0c6db0c,1,CONTENT GENERATED

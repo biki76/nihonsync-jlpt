@@ -1,0 +1,369 @@
+Q1 [Mondai 1 | Task-based Comprehension]
+Prompt: 女の人は 荷物の ことで、まず 何を しますか。
+Script:
+女：先週 注文した くつが、まだ 届かないの。
+男：店から 来た メールに、荷物の 番号が 書いて あるでしょう。それを 配達会社の サイトに 入れて、今 どこに あるか 調べて みたら？
+女：そんな ことが できるんだ。
+男：うん。それで わからなかったら、店に 電話すれば いいよ。
+女：わかった。じゃ、メールを 開いて みる。
+Options:
+1. くつを 返品する
+2. もう 一度 注文する
+3. 店に 電話を する
+4. メールの 番号で 荷物の 場所を 調べる
+Answer: 4
+Explanation (EN): She should first look up the tracking number from the shop's email on the delivery company's site; phoning the shop comes only if that fails.
+
+Q2 [Mondai 1 | Task-based Comprehension]
+Prompt: 男の人は 荷物を どう やって 受け取りますか。
+Script:
+男：不在票が 入って いたんですが、今夜 もう 一度 持って 来て もらえますか。
+女：再配達の 受付は 午後六時までなんです。
+男：もう 六時は 過ぎて いますね。
+女：あしたの 午前中なら お届けできますし、近くの コンビニで お受け取りに なる ことも できます。コンビニなら、今夜から 受け取れますよ。
+男：じゃ、コンビニに します。
+Options:
+1. 近くの コンビニで 受け取る
+2. あした 午前中に 家で 受け取る
+3. 配達の 人に 電話して 時間を 決める
+4. 今夜 家で 受け取る
+Answer: 1
+Explanation (EN): Redelivery requests closed at six, and he wants the parcel tonight, so he chooses convenience-store pickup.
+
+Q3 [Mondai 1 | Task-based Comprehension]
+Prompt: 男の人は いつ 運転の 練習を しますか。
+Script:
+女：来週は、月曜日の 午後と、水曜日の 朝、金曜日の 夜が あいて います。
+男：月曜日は 会議が あるので… 水曜日の 朝は 何時からですか。
+女：八時からです。
+男：それでは 会社に 間に合いません。金曜日の 夜は 何時ですか。
+女：七時からです。
+男：会社を 六時に 出れば 行けます。それに します。
+Options:
+1. 水曜日の 朝
+2. 金曜日の 夜
+3. 金曜日の 朝
+4. 月曜日の 午後
+Answer: 2
+Explanation (EN): Monday has a meeting and Wednesday's 8:00 slot conflicts with work, so he books the Friday evening lesson.
+
+Q4 [Mondai 1 | Task-based Comprehension]
+Prompt: 車に 乗った 女の人は、まず 何を しますか。
+Script:
+男：では、車に 乗って ください。出発する 前に、順番に 確認します。
+女：はい。ミラーを 合わせれば いいですか。
+男：いえ、その 前に、足が ペダルに とどきますか。
+女：あ、とどきません。
+男：それでは、まず そこから です。そのあと ミラー、シートベルト、最後に エンジンです。
+Options:
+1. エンジンを かける
+2. シートを 前に 動かす
+3. ミラーを 合わせる
+4. シートベルトを する
+Answer: 2
+Explanation (EN): Her feet cannot reach the pedals, so adjusting the seat comes first, then mirror, belt, and engine.
+
+Q5 [Mondai 1 | Task-based Comprehension]
+Prompt: 男の人は お茶会で、まず 何を しますか。
+Script:
+女：お茶が 出たら、いきなり 飲んでは いけません。まず お菓子を いただきます。
+男：お菓子の あとで お茶ですね。
+女：はい。食べ終わったら、となりの 人に「お先に」と 言って、茶碗を 二回 回して から 飲みます。
+Options:
+1. となりの 人に あいさつする
+2. 茶碗を 回す
+3. お茶を 飲む
+4. お菓子を 食べる
+Answer: 4
+Explanation (EN): He eats the sweet first; the greeting, turning the bowl twice, and drinking come afterwards.
+
+Q6 [Mondai 1 | Task-based Comprehension]
+Prompt: 男の人は 缶を いつ 出しますか。
+Script:
+男：すみません、この 空き缶は いつ 出しますか。
+女：缶は 毎週 水曜日よ。
+男：今日は 火曜日ですから、あしたですね。
+女：あ、あしたは 祝日で、ごみの 回収は 休みなの。だから 来週の 水曜日に なるわ。
+男：わかりました。それまで 部屋に おいて おきます。
+Options:
+1. あした
+2. 来週の 木曜日
+3. 今日
+4. 来週の 水曜日
+Answer: 4
+Explanation (EN): Cans go out on Wednesdays, but tomorrow is a holiday with no collection, so he puts them out next Wednesday.
+
+Q7 [Mondai 1 | Task-based Comprehension]
+Prompt: ピクニックは いつ しますか。
+Script:
+女：土曜日の ピクニックなんだけど、雨の 予報なの。
+男：じゃ、中止？
+女：日曜日は 晴れる 予報だから、一日 延ばそうと 思うんだけど、予定は ある？
+男：午前は 部活が あるけど、午後なら 大丈夫だよ。
+女：じゃ、午後一時に しよう。
+Options:
+1. 日曜日の 午後
+2. 来週の 土曜日
+3. 日曜日の 午前
+4. 土曜日の 午後
+Answer: 1
+Explanation (EN): Saturday is rainy; Sunday morning he has club activity, so the picnic moves to Sunday afternoon.
+
+Q8 [Mondai 1 | Task-based Comprehension]
+Prompt: 一人 いくら はらいますか。
+Script:
+男：この Tシャツ、一枚 二千円で、三枚 買うと 五千円に なるって。
+女：三枚 買えば 安いね。送料は？
+男：五百円だけど、五千円 以上 買えば 無料だって。
+女：じゃ、三枚 買って、二人で 半分ずつに しよう。
+Options:
+1. 2,750円
+2. 2,500円
+3. 3,000円
+4. 2,000円
+Answer: 2
+Explanation (EN): Three shirts cost 5,000 yen and shipping is free at 5,000 or more, so each pays 2,500 yen.
+
+Q9 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の人が 二つ目の 店で 買った 理由は 何ですか。
+Script:
+男：その バッグ、あの 店で 買わなかったの？
+女：最初の 店は 品物は 安かったけど、送料が 千円も かかるの。それで、少し 高くても 送料が 無料の 店で 買ったの。
+男：そうか。合計では その ほうが 安いんだね。
+Options:
+1. 品物が 安いから
+2. 送料が かからないから
+3. 店の 人が 親切だから
+4. 早く 届くから
+Answer: 2
+Explanation (EN): The first shop's item was cheaper but charged 1,000 yen shipping; she bought at the shop with free shipping.
+
+Q10 [Mondai 2 | Comprehension of Key Points]
+Prompt: 男の人が 荷物を 受け取れなかった 理由は 何ですか。
+Script:
+女：荷物、受け取った？
+男：それが、家に いたのに、受け取れなかったんだ。
+女：寝て いたの？
+男：ううん。シャワーを 浴びて いて、チャイムが 聞こえなかったんだ。帰ったら、不在票が 入って いたよ。
+Options:
+1. 住所を まちがえたから
+2. 出かけて いたから
+3. シャワーを 浴びて いて、チャイムが 聞こえなかったから
+4. 寝て いたから
+Answer: 3
+Explanation (EN): He was home but in the shower and did not hear the doorbell; he was not asleep.
+
+Q11 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の人が 運転の 試験に 落ちた 理由は 何ですか。
+Script:
+男：運転の 試験、どうだった？
+女：だめだった。信号は 守ったし、スピードも 大丈夫だったのに。
+男：じゃ、何が いけなかったの？
+女：一時停止の ところで、線を 少し こえて しまったの。ちゃんと 止まって いなかったって。
+Options:
+1. スピードを 出しすぎたから
+2. 信号を 見なかったから
+3. 一時停止の 線で 止まらなかったから
+4. シートベルトを 忘れたから
+Answer: 3
+Explanation (EN): She obeyed the signals and speed limits but failed to stop properly at the stop line.
+
+Q12 [Mondai 2 | Comprehension of Key Points]
+Prompt: 男の人が 車を えらぶ とき、いちばん 大切に して いる ことは 何ですか。
+Script:
+女：新しい 車、大きい のに するの？
+男：家族が ふえたから 大きい ほうが いいけど、うちの 駐車場は せまいんだ。だから いちばん 大事なのは、そこに 入るかどうか。
+女：値段は？
+男：それは 二番目かな。
+Options:
+1. 値段が 安いか どうか
+2. 家族が 多く 乗れるか どうか
+3. 駐車場に 入る 大きさか どうか
+4. 色が 好きか どうか
+Answer: 3
+Explanation (EN): Parking-space fit matters most; price is second, and a bigger car is only a preference.
+
+Q13 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の人は 茶道の 何が 大変だと 言って いますか。
+Script:
+男：茶道、どう？
+女：作法を 覚えるのは 楽しいよ。でも、正座が 大変で。三十分で 足が しびれて、立てなく なるの。
+男：お菓子は？
+女：それは おいしくて 好き。
+Options:
+1. 長い 時間 正座する こと
+2. 作法を 覚える こと
+3. 先生と 話す こと
+4. お菓子を 食べる こと
+Answer: 1
+Explanation (EN): Learning etiquette is fun and the sweets are good; the hard part is sitting in seiza for a long time.
+
+Q14 [Mondai 2 | Comprehension of Key Points]
+Prompt: 男の人は ホームステイで 何が いちばん よかったと 言って いますか。
+Script:
+女：ホームステイは どうでしたか。食べ物は 口に 合いましたか。
+男：はい、おいしかったです。部屋も きれいでした。でも、いちばん よかったのは、毎晩 家族と 日本語で 話せた ことです。
+Options:
+1. 部屋が きれいだった こと
+2. 食べ物が おいしかった こと
+3. 毎晩 家族と 日本語で 話せた こと
+4. いろいろな 所へ 旅行できた こと
+Answer: 3
+Explanation (EN): Food and room were fine, but the best part was talking with the family in Japanese every night.
+
+Q15 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の人は どうして 旅行を やめましたか。
+Script:
+男：旅行、やめたんだって？台風？
+女：ううん、台風が 来るのは 来週。予約した 旅館から 電話が あって、大雨で 道が 通れなく なったって。
+男：それは 残念だね。
+Options:
+1. 台風が 来ると 聞いたから
+2. 旅館の 予約が 取れなかったから
+3. 大雨で 旅館への 道が 通れなく なったから
+4. 病気に なったから
+Answer: 3
+Explanation (EN): The typhoon is next week; the real reason is that the inn called to say heavy rain made the road impassable.
+
+Q16 [Mondai 3 | Verbal Expressions]
+Prompt: ネットで 買った くつが 小さかったです。店の 人に 交換を 頼みます。なんと いいますか。
+Script:
+ナレーター：ネットで 買った くつが 小さかったので、店の 人に 交換を おねがいします。なんと 言いますか。
+Options:
+1. すみません、サイズが 合わなかったので、交換して いただきましたか
+2. すみません、サイズが 合わなかったので、交換して いただけませんか
+3. すみません、サイズが 合わなかったので、交換して さしあげましょうか
+Answer: 2
+Explanation (EN): Asking the shop to exchange shoes: 'Sumimasen, saizu ga awanakatta node, koukan shite itadakemasen ka.'
+
+Q17 [Mondai 3 | Verbal Expressions]
+Prompt: 自動車学校で、先生の 話が 早くて よく わかりませんでした。もう 一度 言って もらいたいです。なんと いいますか。
+Script:
+ナレーター：自動車学校の 先生の 話が 早くて わからないので、もう 一回 言って もらいたい とき、なんと 言いますか。
+Options:
+1. すみません、もう 一度 おっしゃって いただけませんか
+2. すみません、もう 一度 おっしゃって いらっしゃいますか
+3. すみません、もう 一度 申し上げましょうか
+Answer: 1
+Explanation (EN): Asking the instructor to repeat: 'Sumimasen, mou ichido osshatte itadakemasen ka.'
+
+Q18 [Mondai 3 | Verbal Expressions]
+Prompt: 茶道教室で、はじめて 先生に 会いました。あいさつを します。なんと いいますか。
+Script:
+ナレーター：はじめて 茶道の 先生に 会った とき、あいさつを します。なんと 言いますか。
+Options:
+1. どうぞ よろしく おねがいします。いろいろ 教えて あげます
+2. どうぞ よろしく おねがいします。いろいろ 教えて ください
+3. どうも ありがとうございました。また 来ます
+Answer: 2
+Explanation (EN): Greeting a new tea teacher: 'Douzo yoroshiku onegai shimasu. Iroiro oshiete kudasai.'
+
+Q19 [Mondai 3 | Verbal Expressions]
+Prompt: ホストファミリーの 家で、シャワーを 使いたいです。ホストマザーに なんと いいますか。
+Script:
+ナレーター：ホームステイの 家で、シャワーを 借りたい とき、ホストマザーに なんと 言いますか。
+Options:
+1. シャワーを 使って くださいませんか
+2. シャワーを 使っても いいですか
+3. シャワーを 使わせて あげましょうか
+Answer: 2
+Explanation (EN): Asking permission to use the shower: 'Shawaa o tsukattemo ii desu ka.'
+
+Q20 [Mondai 3 | Verbal Expressions]
+Prompt: 友だちと 約束を して いましたが、雨が ひどいです。約束を のばしたいです。なんと いいますか。
+Script:
+ナレーター：雨が ひどいので、友だちとの 約束を 別の 日に したい とき、なんと 言いますか。
+Options:
+1. 雨が ひどいから、また 今度に しない？
+2. 雨が ひどいから、また 今度に して いない？
+3. 雨が ひどいから、また 今度に して あげた？
+Answer: 1
+Explanation (EN): Proposing to postpone because of the rain: 'Ame ga hidoi kara, mata kondo ni shinai?'
+
+Q21 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+男：注文した 本、もう 届いた？
+Options:
+1. ううん、もう 読み終わったよ。
+2. ううん、まだ 来て いないんだ。
+3. うん、あした 注文する つもり。
+Answer: 2
+Explanation (EN): Asked if the ordered book has arrived; 'No, not yet.'
+
+Q22 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの ことばを きいて、いい へんじを えらんで ください）
+Script:
+男：お荷物、今日の 夕方に お届けして よろしいですか。
+Options:
+1. いいえ、夕方に 届けて あげます。
+2. はい、お願いします。
+3. はい、お届け いたします。
+Answer: 2
+Explanation (EN): A delivery person proposes an evening delivery; the customer accepts.
+
+Q23 [Mondai 4 | Quick Response]
+Prompt: （おんなの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+女：運転免許は いつ とりましたか。
+Options:
+1. 車で 行きました。
+2. 三年前です。
+3. 自動車学校です。
+Answer: 2
+Explanation (EN): 'When did you get your license?' needs a time.
+
+Q24 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの ことばを きいて、いい へんじを えらんで ください）
+Script:
+男：運転、お上手ですね。
+Options:
+1. はい、車で 行きました。
+2. いえ、運転は 好きですか。
+3. いえ、まだ 練習中なんです。
+Answer: 3
+Explanation (EN): A compliment on her driving; respond modestly.
+
+Q25 [Mondai 4 | Quick Response]
+Prompt: （おんなの ひとの ことばを きいて、いい へんじを えらんで ください）
+Script:
+女：お茶を もう 一ぱい いかがですか。
+Options:
+1. ありがとうございます。いただきます。
+2. いいえ、お茶に します。
+3. はい、お茶を さしあげます。
+Answer: 1
+Explanation (EN): Offered more tea; thank her and accept.
+
+Q26 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+男：ホームステイは どうでしたか。
+Options:
+1. 家族が 親切で、楽しかったです。
+2. 来月 行く つもりです。
+3. 三週間です。
+Answer: 1
+Explanation (EN): Asked how the homestay was; give an impression.
+
+Q27 [Mondai 4 | Quick Response]
+Prompt: （おんなの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+女：あしたの 試合は、雨だったら どう なりますか。
+Options:
+1. 中止に なると 思います。
+2. 試合は 二時です。
+3. あした 雨が 降りました。
+Answer: 1
+Explanation (EN): Asked what happens if it rains; say it will be cancelled.
+
+Q28 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの ことばを きいて、いい へんじを えらんで ください）
+Script:
+男：傘を 忘れたんですが、貸して いただけませんか。
+Options:
+1. いいえ、傘は 持って いました。
+2. はい、どうぞ。これを 使って ください。
+3. はい、お借りします。
+Answer: 2
+Explanation (EN): Asked to lend an umbrella; agree and offer it.

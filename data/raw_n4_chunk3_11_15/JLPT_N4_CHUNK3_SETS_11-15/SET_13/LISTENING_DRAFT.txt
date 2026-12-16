@@ -1,0 +1,370 @@
+Q1 [Mondai 1 | Task-based Comprehension]
+Prompt: 電車が 遅れて いる 女の人は、会社に 着く 前に まず 何を しますか。
+Script:
+女：どうしよう。電車が 事故で 三十分ぐらい 遅れるって。
+男：会議は 九時からでしょう。間に合わないね。
+女：駅員さんから 遅れた ことを 書いた 紙を もらうのは、会社に 着いてからで いいよね。
+男：うん。まず 課長に 連絡した ほうが いいよ。
+女：そうだね。別の 路線は 駅が 遠いから、このまま 待つ。すぐ かけるわ。
+Options:
+1. 駅員に 紙を もらう
+2. 課長に 電話を する
+3. 別の 路線に 乗りかえる
+4. 会議の 時間を 変える
+Answer: 2
+Explanation (EN): She will wait on the delayed train and first phone her section chief; the delay slip can be collected after arrival.
+
+Q2 [Mondai 1 | Task-based Comprehension]
+Prompt: あしたの 朝の ごみの ために、男の人は 今夜 何を しますか。
+Script:
+女：あしたは 燃える ごみの 日よ。八時までに 出して ね。
+男：うん。今、出しに 行こうか。
+女：だめよ。夜に 出す ことは できない ルールでしょう。
+男：そうだった。じゃ、今は ふくろに まとめて、げんかんに おいとく。朝 出すよ。
+女：びんは 来週だから、洗うのは まだ いいわ。
+Options:
+1. びんを 洗う
+2. 燃える ごみを ふくろに まとめて、げんかんに おく
+3. 燃える ごみを ごみ置き場に 出す
+4. 町内会に 電話する
+Answer: 2
+Explanation (EN): Ground rules forbid putting trash out at night, so tonight he only bags it and leaves it by the door; bottles are next week.
+
+Q3 [Mondai 1 | Task-based Comprehension]
+Prompt: 子どもまつりの 前の 日に、男の人は 何を 買いに 行きますか。
+Script:
+女：まつりの 景品、まだ 足りないの。ノートは たくさん あるけど、えんぴつが 少ないわ。
+男：じゃ、ぼくが 文房具店で えんぴつを 買って くるよ。
+女：ふうせんも 買おうか。
+男：ふうせんは 友だちが 持って 来る ことに なってる。おかしは 町内会が 出して くれるし。
+Options:
+1. えんぴつ
+2. おかし
+3. ふうせん
+4. ノート
+Answer: 1
+Explanation (EN): Notebooks are plentiful, balloons and sweets are covered by others; he will buy pencils.
+
+Q4 [Mondai 1 | Task-based Comprehension]
+Prompt: 女の人は 直売所で、ぜんぶで いくら はらいますか。
+Script:
+女：この トマト、いくらですか。
+男：一ふくろ 三百円、二ふくろで 五百円ですよ。
+女：じゃ、トマトを 二ふくろ ください。あと、きゅうりも ありますか。
+男：きょうは もう 売り切れです。
+女：そうですか。じゃ、なすを 一ふくろ。
+男：なすは 二百円です。
+Options:
+1. 800円
+2. 1,000円
+3. 500円
+4. 700円
+Answer: 4
+Explanation (EN): Two bags of tomatoes are 500 yen as a set, cucumbers are sold out, eggplant is 200 yen: 700 yen total.
+
+Q5 [Mondai 1 | Task-based Comprehension]
+Prompt: 卒業式が 終わった あと、二人は まず 何を しますか。
+Script:
+女：卒業式が 終わったら、先生に あいさつに 行く？
+男：写真を とってから 行こう。
+女：体育館の 前で とるのね。荷物は 教室に おいて あるけど、あとで いいよね。
+男：うん。写真、それから 先生の 部屋。そのあとで 食事に 行こう。
+Options:
+1. 体育館の 前で 写真を とる
+2. レストランで 食事を する
+3. 教室に 荷物を 取りに 行く
+4. 先生に あいさつに 行く
+Answer: 1
+Explanation (EN): The order is photos in front of the gym, then greeting the teacher, then a meal; the bags can wait.
+
+Q6 [Mondai 1 | Task-based Comprehension]
+Prompt: 女の学生は あした 何を 持って 先生の 部屋へ 行きますか。
+Script:
+女：先生、進路の 相談を したいんですが。
+男：いいですよ。あしたの 三時に 来て ください。成績表は 私が 用意して おきます。
+女：何か 持って 行く ものは ありますか。
+男：会社の パンフレットが あれば 持って 来て ください。写真は 面接の 前の 日で いいですよ。作文は 書かなくても いいです。
+女：わかりました。
+Options:
+1. 成績表
+2. 卒業の 作文
+3. 写真
+4. 会社の パンフレット
+Answer: 4
+Explanation (EN): The teacher prepares the transcript; she only needs to bring a company brochure.
+
+Q7 [Mondai 1 | Task-based Comprehension]
+Prompt: 女の人は あおば駅まで どう やって 行きますか。
+Script:
+女：すみません、あおば駅へ 行きたいんですが。
+男：あおば線は 止まって いますので、みどり線で 山町駅まで 行って、そこから バスで 行って ください。
+女：みどり線は あおば駅まで 行かないんですか。
+男：行きません。山町駅から 歩くと 一時間 かかりますから、バスが いいですよ。
+Options:
+1. みどり線で あおば駅まで 行く
+2. あおば線が 動くまで 待つ
+3. みどり線で 山町駅へ 行き、バスに 乗る
+4. 山町駅から 歩いて 行く
+Answer: 3
+Explanation (EN): The Aoba line is down; she takes the Midori line to Yamamachi, then a bus, because walking takes an hour.
+
+Q8 [Mondai 1 | Task-based Comprehension]
+Prompt: 教室の そうじで、女の人は 何を しますか。
+Script:
+男：今週の そうじは 黒板と ゆかと 窓を 分けよう。ぼくは 高い ところが にがてなんだ。
+女：わたしは 黒板は 字が 多くて 時間が かかるから、ゆかに する。
+男：じゃ、ぼくが 黒板を やって、窓は 山田君に たのもう。ごみ箱は 最後に みんなで ね。
+Options:
+1. 黒板を きれいにする
+2. 窓を ふく
+3. ゆかを そうじする
+4. ごみ箱を 空にする
+Answer: 3
+Explanation (EN): He takes the blackboard, Yamada the windows, and she chooses the floor.
+
+Q9 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の人が 週末に 祖父の 畑へ 行く いちばんの 理由は 何ですか。
+Script:
+男：週末は いつも 畑ですね。野菜が 安く 手に 入るから？
+女：それも あるけど、一番の 理由は 祖父から 野菜の 作り方を 習いたいから。
+男：運動にも なりそうですね。
+女：うん、それは おまけ。
+Options:
+1. 運動に なるから
+2. 祖父が さびしそうだから
+3. 野菜が 安く 買えるから
+4. 野菜の 作り方を 習いたいから
+Answer: 4
+Explanation (EN): Cheap vegetables and exercise are side benefits; the main reason is to learn how to grow vegetables from her grandfather.
+
+Q10 [Mondai 2 | Comprehension of Key Points]
+Prompt: 運動会は どうして 来週に なりましたか。
+Script:
+男：運動会、来週に なったんだって？まだ 雨が 降って いるの？
+女：ううん、雨は 夜の うちに やんだの。でも グラウンドが ぬれて いて 使えないって。
+男：そうか。台風じゃ なくて よかった。
+Options:
+1. グラウンドが ぬれて いて 使えないから
+2. 先生が 病気だから
+3. 雨が 降って いるから
+4. 台風が 来るから
+Answer: 1
+Explanation (EN): The rain stopped overnight, but the field is too wet to use.
+
+Q11 [Mondai 2 | Comprehension of Key Points]
+Prompt: 電車は どうして 遅れて いますか。
+Script:
+女：電車、遅れて いますね。信号の 故障ですか。
+男：いえ、信号でも 急病の 人でも ないんですよ。昨夜の 強い 風で、木の えだが 線路に 落ちたそうです。
+女：雪は 降って いませんよね。
+男：ええ、それは 関係ないです。
+Options:
+1. 人が 急病に なったから
+2. 雪が たくさん 降ったから
+3. 信号が こわれたから
+4. 強い 風で 木の えだが 線路に 落ちたから
+Answer: 4
+Explanation (EN): Not a signal fault or illness: a tree branch fell on the tracks in last night's wind.
+
+Q12 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の人は 卒業後、何を する つもりですか。
+Script:
+男：卒業したら、実家の 農家を つぐの？
+女：ううん。最初は 会社で 三年 働いて、お金を ためてから 自分の 店を 開きたいの。
+男：えっ、農家は？
+女：それは 父が 続けるから。
+Options:
+1. すぐ 実家の 農家を つぐ
+2. 大学院に 進む
+3. すぐ 自分の 店を 開く
+4. 会社で 働いて お金を ためる
+Answer: 4
+Explanation (EN): She will work three years at a company and save money first; the shop comes later and her father keeps the farm.
+
+Q13 [Mondai 2 | Comprehension of Key Points]
+Prompt: 男の人は どうして 注意されましたか。
+Script:
+女：ごみ置き場に 出した ふくろに、かんが 入って いましたよ。
+男：えっ、燃える ごみの 日では ないんですか。
+女：日は 合って います。でも、かんは 別の 日に 出す ルールです。
+男：すみません。気を つけます。
+Options:
+1. ごみ置き場を よごしたから
+2. 燃える ごみの ふくろに かんが 入って いたから
+3. ごみの 日を まちがえたから
+4. ごみを 出す 時間が 遅かったから
+Answer: 2
+Explanation (EN): The day was correct; the problem was a can inside the burnable-trash bag.
+
+Q14 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の人の 娘は、子どもまつりで 何が いちばん 気に入りましたか。
+Script:
+男：子どもまつり、どうだった？
+女：ゲームも ダンスも よかったけど、娘が 一番 喜んだのは 魚つり。
+男：おかしも もらえた？
+女：それは 少しだけ。
+Options:
+1. ダンス
+2. 魚つり
+3. おかし
+4. ゲーム
+Answer: 2
+Explanation (EN): Games and dancing were fine, but her daughter loved fishing most.
+
+Q15 [Mondai 2 | Comprehension of Key Points]
+Prompt: 男の人は どうして 来週の 食事会に 行けませんか。
+Script:
+女：来週の 金曜、クラスの 食事会だけど、来られる？
+男：行きたいけど、実家で 米の 収穫が 始まるから 手伝わなくちゃ。
+女：アルバイトじゃ ないんだ。
+男：うん、アルバイトは 土曜だけだよ。
+Options:
+1. アルバイトが あるから
+2. 実家の 米の 収穫を 手伝うから
+3. 病気だから
+4. 試験が あるから
+Answer: 2
+Explanation (EN): He must help with the rice harvest at home; his part-time job is only on Saturdays.
+
+Q16 [Mondai 3 | Verbal Expressions]
+Prompt: 電車が 遅れて、友だちとの 約束に 遅れそうです。友だちに 電話で なんと いいますか。
+Script:
+ナレーター：電車が 遅れて、友だちとの 約束に 遅れそうです。友だちに 電話で なんと いいますか。
+Options:
+1. 電車が 遅れて いるのに、十分ぐらい 待って います
+2. 電車が 遅れて いて、十分ぐらい 早く 着きます
+3. 電車が 遅れて いて、十分ぐらい 遅れます
+Answer: 3
+Explanation (EN): Telling a friend you will be about ten minutes late because of the train.
+
+Q17 [Mondai 3 | Verbal Expressions]
+Prompt: 引っ越して きたばかりで、ごみの 出し方が わかりません。近所の 人に なんと いいますか。
+Script:
+ナレーター：引っ越して きたばかりで、ごみの 出し方が わかりません。近所の 人に なんと いいますか。
+Options:
+1. あの、燃えない ごみは だれが 出しましたか
+2. あの、燃えない ごみは どこに 出せば いいですか
+3. あの、燃えない ごみは どこに 出して あげましょうか
+Answer: 2
+Explanation (EN): Asking a neighbour where to put non-burnable trash.
+
+Q18 [Mondai 3 | Verbal Expressions]
+Prompt: 卒業する 先輩に、お祝いを 言います。なんと いいますか。
+Script:
+ナレーター：卒業する 先輩に、お祝いを 言います。なんと いいますか。
+Options:
+1. 先輩、ご卒業 しましたか
+2. 先輩、ご卒業 おめでとうございます
+3. 先輩、ご卒業 ありがとうございました
+Answer: 2
+Explanation (EN): Congratulating a graduating senior.
+
+Q19 [Mondai 3 | Verbal Expressions]
+Prompt: 運動会で、後ろの 席の 人に 前を つめて もらいたいです。なんと いいますか。
+Script:
+ナレーター：運動会で、後ろの 席の 人に 前を つめて もらいたいです。なんと いいますか。
+Options:
+1. すみません、少し つめて いただきました
+2. すみません、少し つめて いただけませんか
+3. すみません、少し つめて さしあげましょうか
+Answer: 2
+Explanation (EN): Politely asking someone to move over a little.
+
+Q20 [Mondai 3 | Verbal Expressions]
+Prompt: 農家の 人に、買った 野菜の おいしい 食べ方を 聞きます。なんと いいますか。
+Script:
+ナレーター：農家の 人に、買った 野菜の おいしい 食べ方を 聞きます。なんと いいますか。
+Options:
+1. この 野菜は どうして 食べると おいしいですか
+2. この 野菜は どう やって 食べたと おいしいですか
+3. この 野菜は どう やって 食べると おいしいですか
+Answer: 3
+Explanation (EN): Asking a farmer how best to eat the vegetable.
+
+Q21 [Mondai 4 | Quick Response]
+Prompt: （駅で おんなの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+女：ごみは 何曜日に 出しますか？
+Options:
+1. 燃える ごみは 月曜日です。
+2. ごみ置き場の 前です。
+3. 八時までに 出しました。
+Answer: 1
+Explanation (EN): 'Which weekday?' needs a day of the week.
+
+Q22 [Mondai 4 | Quick Response]
+Prompt: （駅で おとこの ひとの ことばを きいて、いい へんじを えらんで ください）
+Script:
+男：電車、ずいぶん 遅れて いますね。
+Options:
+1. ええ、事故が あったそうですよ。
+2. いいえ、遅れて あげました。
+3. ええ、ずいぶん 早く 着きましたね。
+Answer: 1
+Explanation (EN): A remark about the delay; reply with the reason you heard.
+
+Q23 [Mondai 4 | Quick Response]
+Prompt: （学校で おんなの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+女：卒業したら、何を する つもりですか？
+Options:
+1. 三月に 卒業です。
+2. 卒業式は 体育館でした。
+3. 実家の 農業を 手伝う つもりです。
+Answer: 3
+Explanation (EN): Asked about plans after graduation; state the plan.
+
+Q24 [Mondai 4 | Quick Response]
+Prompt: （学校で おとこの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+男：運動会、雨だったら どう なりますか？
+Options:
+1. 次の 日曜日に なります。
+2. はい、雨でした。
+3. ええ、ぼうしを かぶります。
+Answer: 1
+Explanation (EN): Asked what happens if it rains; give the outcome.
+
+Q25 [Mondai 4 | Quick Response]
+Prompt: （店で おんなの ひとの ことばを きいて、いい へんじを えらんで ください）
+Script:
+女：この 野菜、もう 少し 安く なりませんか。
+Options:
+1. いいえ、野菜は 好きです。
+2. じゃ、五十円 引きましょう。
+3. はい、高く なりました。
+Answer: 2
+Explanation (EN): A request for a discount; answer by offering one.
+
+Q26 [Mondai 4 | Quick Response]
+Prompt: （家で おとこの ひとの ことばを きいて、いい へんじを えらんで ください）
+Script:
+男：そうじ、手伝って くれませんか？
+Options:
+1. はい、ありがとうございました。
+2. いいえ、手伝って くれます。
+3. ええ、いいですよ。何を しましょうか。
+Answer: 3
+Explanation (EN): A request for help; accept and ask what to do.
+
+Q27 [Mondai 4 | Quick Response]
+Prompt: （運動会で おんなの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+女：運動会、いつごろ 終わりそうですか？
+Options:
+1. いつも 楽しそうです。
+2. 昼ごろには 終わると 思います。
+3. 午前中に 終わりました。
+Answer: 2
+Explanation (EN): Asked roughly when it will end; give a time.
+
+Q28 [Mondai 4 | Quick Response]
+Prompt: （駅で おとこの ひとの ことばを きいて、いい へんじを えらんで ください）
+Script:
+男：遅れて すみません。
+Options:
+1. いいえ、遅れて あげませんでした。
+2. はい、早く 着いて ください。
+3. いいえ、まだ 時間は ありますよ。
+Answer: 3
+Explanation (EN): An apology for lateness; reassure him that there is still time.

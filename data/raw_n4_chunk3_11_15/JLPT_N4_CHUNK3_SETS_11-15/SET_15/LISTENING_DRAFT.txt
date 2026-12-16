@@ -1,0 +1,374 @@
+Q1 [Mondai 1 | Task-based Comprehension]
+Prompt: 男の人は この あと、まず 何を しますか。
+Script:
+男：すみません、財布を なくして しまったんですが。
+女：いつ、どこで なくしましたか。
+男：今朝、駅から 会社まで 歩いて いる 間だと 思います。
+女：では、まず この 紙に お名前と 連絡先を 書いて ください。財布の 色や 中身は、そのあと 聞きます。
+男：あの、カードが 入って いるので、先に 銀行へ 電話した ほうが いいでしょうか。
+女：それは 書いて からで 大丈夫ですよ。
+Options:
+1. 駅まで さがしに 行く
+2. 紙に 名前と 連絡先を 書く
+3. 銀行に 電話を かける
+4. 財布の 色を 話す
+Answer: 2
+Explanation (EN): He writes his name and contact on the form first; the wallet description and the bank call come later.
+
+Q2 [Mondai 1 | Task-based Comprehension]
+Prompt: 二人は 料理を 始める 前に、まず 何を しますか。
+Script:
+女：じゃ、カレーを 作ろう。先生は、野菜を 切って から 肉を 炒めると 言って いたよね。
+男：うん。でも その 前に 手を 洗わないと。
+女：そうだね。あ、エプロンは？
+男：エプロンは もう つけたよ。
+女：じゃ、手を 洗って から 始めよう。
+Options:
+1. 肉を 炒める
+2. エプロンを つける
+3. 手を 洗う
+4. 野菜を 切る
+Answer: 3
+Explanation (EN): The apron is already on, so they wash their hands first; cutting and frying come after.
+
+Q3 [Mondai 1 | Task-based Comprehension]
+Prompt: 二人は テントを どこに 立てますか。
+Script:
+男：テント、どこに 立てようか。川の すぐ 近くは 水の 音が 聞こえて いいよね。
+女：夜に 雨が 降ると 水が 増えて 危ないよ。管理人さんも 川から はなれてって 言ってた。
+男：じゃ、木の 下は？ すずしいし。
+女：雨の 日は 枝が 落ちる ことが あるから、やめた ほうが いいって。
+男：トイレの 前は 便利だけど、夜に 人が 通って うるさいかな。
+女：じゃ、トイレから 少し はなれた 広い 場所に しよう。
+Options:
+1. トイレから 少し はなれた 広い ところ
+2. 木の 下
+3. 川の すぐ 近く
+4. トイレの 前
+Answer: 1
+Explanation (EN): Near the river is risky in rain, under a tree is risky, and in front of the toilet is noisy: a wide spot a little away from the toilet.
+
+Q4 [Mondai 1 | Task-based Comprehension]
+Prompt: 二人は いつ 会いますか。
+Script:
+男：来週の 言語交換、いつに する？ 火曜日の 夜は アルバイトが あるんだ。
+女：わたしは 水曜日は 午前だけ 授業で、午後は あいてるよ。木曜日は 一日 授業。
+男：水曜日の 午後は 三時から 五時まで ゼミが あるんだ。
+女：じゃ、一時から 二時までなら どう？
+男：それなら 大丈夫。学生食堂で 会おう。
+Options:
+1. 水曜日の 午後三時
+2. 木曜日の 午前
+3. 水曜日の 午後一時
+4. 火曜日の 夜
+Answer: 3
+Explanation (EN): Tuesday night he works, Thursday she has classes all day, and Wednesday after 3 he has a seminar, so they meet Wednesday at 1 pm.
+
+Q5 [Mondai 1 | Task-based Comprehension]
+Prompt: 食べ物や お土産に 使える お金は いくらですか。
+Script:
+男：旅行の 予算は 一人 五万円だったよね。
+女：うん。飛行機が 二万五千円で、ホテルは 一泊 八千円。二泊する 予定だよ。
+男：ほかに 電車代は かからないんだよね。
+女：かからない。だから、残りの お金で 食べ物や お土産を 買う ことに なるね。
+Options:
+1. 8,000円
+2. 17,000円
+3. 25,000円
+4. 9,000円
+Answer: 4
+Explanation (EN): Flight 25,000 + two hotel nights 16,000 = 41,000; 50,000 - 41,000 = 9,000 yen left.
+
+Q6 [Mondai 1 | Task-based Comprehension]
+Prompt: 男の人の 財布は どれですか。
+Script:
+女：どんな 財布ですか。
+男：黒くて、長い 形です。ファスナーが ついて います。
+女：ここに 黒い 財布が 三つ あります。一つは 二つに 折る 形、あとの 二つは 長い 形で、ファスナーが ある ものと ない ものです。
+男：折る 形では ありません。ファスナーの ある ほうです。
+Options:
+1. 長くて ファスナーが ある 茶色い 財布
+2. 長くて ファスナーが ある 黒い 財布
+3. 長くて ファスナーが ない 黒い 財布
+4. 二つ折りの 黒い 財布
+Answer: 2
+Explanation (EN): His wallet is black, long, and has a zipper.
+
+Q7 [Mondai 1 | Task-based Comprehension]
+Prompt: 男の人は 明日の 料理教室に 何を もって 行きますか。
+Script:
+男：明日の 料理教室、何を もって 行けば いい？ エプロンと 包丁かな。
+女：包丁は 教室に あるよ。エプロンと、余った 材料を 持って 帰る 容器が いるって。
+男：手ふきは？
+女：それも 教室に あるって。
+男：わかった。ありがとう。
+Options:
+1. エプロンと 包丁
+2. エプロンと 手ふき
+3. エプロンと 容器
+4. 包丁と 容器
+Answer: 3
+Explanation (EN): Knife and hand towel are provided; he brings an apron and a container.
+
+Q8 [Mondai 1 | Task-based Comprehension]
+Prompt: 二人は 何時に 家を 出ますか。
+Script:
+女：キャンプ場まで 車で 二時間 かかるって。チェックインは 午後二時からだよ。
+男：途中で 昼ごはんを 食べたいな。四十分ぐらい 見て おこう。
+女：じゃ、二時ちょうどに 着く ように、何時に 家を 出る？
+男：えーと、二時間と 四十分だから…。
+Options:
+1. 十二時
+2. 十一時
+3. 十一時二十分
+4. 十一時四十分
+Answer: 3
+Explanation (EN): Two hours of driving plus forty minutes for lunch; to arrive at 2:00 they must leave at 11:20.
+
+Q9 [Mondai 2 | Comprehension of Key Points]
+Prompt: 男の人は どうして 駅へ 行きますか。
+Script:
+女：財布、見つかった？ 交番に 行ったんでしょう？
+男：ううん、まだ。でも 警察の 人が、駅の 落とし物の 係にも 聞いて みると いいって 言って くれたんだ。
+女：そう。じゃ、これから 行くの？
+男：うん、会社の 帰りに 寄って みる。
+Options:
+1. 警察に 名前を 書く ため
+2. 新しい 定期券を 買う ため
+3. 落とし物の 係に 聞く ため
+4. 財布の 写真を 見せる ため
+Answer: 3
+Explanation (EN): He already visited the police box; the police suggested he also ask the station's lost-and-found.
+
+Q10 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の人は どうして 料理教室を やめましたか。
+Script:
+男：料理教室、やめたって 聞いたけど。月謝が 高かったの？
+女：ううん、安かったし、先生も 優しかったよ。
+男：それなら、どうして？
+女：仕事の 時間が かわって、平日の 夜に 行けなく なって。土曜日の クラスが あれば よかったんだけど、それが ないの。
+Options:
+1. 先生が きびしかったから
+2. 通える 時間の クラスが ないから
+3. 月謝が 高かったから
+4. 料理が きらいに なったから
+Answer: 2
+Explanation (EN): Fees and teacher were fine; her work hours changed and there is no Saturday class she could attend.
+
+Q11 [Mondai 2 | Comprehension of Key Points]
+Prompt: 男の人は どうして キャンプを やめる ことに しましたか。
+Script:
+女：来週の キャンプ、雨の 予報だけど 行くの？
+男：雨は 少しだから、行く つもりだったんだけど、キャンプ場へ 行く 道が 工事で 通れなく なったんだ。
+女：ほかの 道は ないの？
+男：あるけど、二時間も 余計に かかるから、今回は やめる ことに した。
+Options:
+1. テントが こわれたから
+2. 雨が たくさん 降る 予報だから
+3. キャンプ場が いっぱいだから
+4. 行く 道が 工事で 通れないから
+Answer: 4
+Explanation (EN): The rain is slight; the road is closed for construction and the detour adds two hours.
+
+Q12 [Mondai 2 | Comprehension of Key Points]
+Prompt: 男の人は どうして 言語交換を はじめましたか。
+Script:
+女：どうして 日本語の 言語交換を はじめたんですか。旅行の ためですか。
+男：旅行も 好きですけど、来年から 日本の 会社の 人と 仕事を する ことに なって。
+女：留学は しないんですか。
+男：そうですね。留学は 考えて いません。仕事で 使える 日本語を 練習したいんです。
+Options:
+1. 日本人の 友だちを 作る ため
+2. 仕事で 日本語を 使う ように なるから
+3. 日本に 留学する ため
+4. 日本へ 旅行に 行く ため
+Answer: 2
+Explanation (EN): He will work with a Japanese company next year; travel is secondary and study abroad is not planned.
+
+Q13 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の人は 何の ために 貯金して いますか。
+Script:
+男：毎月 三万円 貯金して いるって、すごいね。旅行の ため？
+女：旅行も 行きたいけど、いちばんの 目的は 来年 一人で 住む ことなの。
+男：引っ越しに お金が かかるもんね。
+女：うん。家具も 買わなきゃ いけないし。
+Options:
+1. 来年 一人で 住む ため
+2. 大学で 勉強する ため
+3. 新しい 家具を 母に あげる ため
+4. 旅行に 行く ため
+Answer: 1
+Explanation (EN): Travel is secondary; her main goal is living alone next year (moving and furniture costs).
+
+Q14 [Mondai 2 | Comprehension of Key Points]
+Prompt: 二人は どの ランタンを 買いますか。
+Script:
+男：キャンプ用の ランタン、どれに する？ ガスの は 明るいね。
+女：でも ガスは 重いし、荷物が ふえるよ。それに テントの 中では 危ないって 書いてある。
+男：電池の は 軽いけど、少し 暗いね。太陽の 光で 光る のも あるよ。
+女：それは 雨の 日は 使えないでしょう。軽い ほうが いいから、電池の に しよう。
+Options:
+1. ろうそくを 使う ランタン
+2. 電池で 光る ランタン
+3. 太陽の 光で 光る ランタン
+4. ガスで 光る ランタン
+Answer: 2
+Explanation (EN): Gas is heavy and unsafe, solar fails in rain, so they choose the light battery lantern.
+
+Q15 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の人は 何を 変えて、食費を 減らしましたか。
+Script:
+男：最近 食費が 減ったね。安い スーパーに かえたの？
+女：ううん、買う 店は 同じ。外で 食べる 昼ごはんを やめて、お弁当を 作る ように したの。
+男：毎日？
+女：週に 四日ぐらいかな。それでも 月に 一万円ぐらい 安く なったよ。
+Options:
+1. 安い スーパーで 買う ように した
+2. 毎日 朝ごはんを 作る ように した
+3. 昼ごはんに お弁当を もって 行く ように した
+4. 夜ごはんを 食べない ように した
+Answer: 3
+Explanation (EN): The shop is the same; she stopped eating lunch out and brings a homemade lunch.
+
+Q16 [Mondai 3 | Verbal Expressions]
+Prompt: 駅で 財布を 拾いました。交番で 警察官に なんと いいますか。
+Script:
+ナレーター：駅で 財布を 拾いました。交番で 警察官に なんと いいますか。
+Options:
+1. 駅で 財布を 拾われたんですが、どう すれば いいですか
+2. 駅で 財布を 拾ったんですが、これは あなたのですか
+3. 駅で 財布を 拾ったんですが、どう すれば いいですか
+Answer: 3
+Explanation (EN): Reporting a found wallet: 'Eki de saifu o hirotta n desu ga, dou sureba ii desu ka.'
+
+Q17 [Mondai 3 | Verbal Expressions]
+Prompt: 料理教室で、先生に 切り方を もう 一度 やって 見せて ほしいです。なんと いいますか。
+Script:
+ナレーター：料理教室で、先生に 切り方を もう 一度 やって 見せて ほしいです。なんと いいますか。
+Options:
+1. もう 一度 やって 見せて あげましょうか
+2. もう 一度 やって 見て さしあげませんか
+3. もう 一度 やって 見せて いただけませんか
+Answer: 3
+Explanation (EN): Asking the teacher to demonstrate again: 'Mou ichido yatte misete itadakemasen ka.'
+
+Q18 [Mondai 3 | Verbal Expressions]
+Prompt: キャンプ場で、管理人に 火を 使っても いい 場所を 聞きます。なんと いいますか。
+Script:
+ナレーター：キャンプ場で、管理人に 火を 使っても いい 場所を 聞きます。なんと いいますか。
+Options:
+1. 火を 使って いただく 場所は どこですか
+2. 火を 使っても いい 場所は どこですか
+3. 火を 使いたく ない 場所は どこですか
+Answer: 2
+Explanation (EN): Asking where fire is allowed: 'Hi o tsukattemo ii basho wa doko desu ka.'
+
+Q19 [Mondai 3 | Verbal Expressions]
+Prompt: 言語交換の 相手に、自分の 日本語の まちがいを 直して ほしいです。なんと いいますか。
+Script:
+ナレーター：言語交換の 相手に、自分の 日本語の まちがいを 直して ほしいです。なんと いいますか。
+Options:
+1. わたしの 日本語が まちがって いたら、直して もらえない？
+2. わたしの 日本語が まちがって いたら、直して くれた？
+3. わたしの 日本語が まちがって いたら、直して あげない？
+Answer: 1
+Explanation (EN): Asking a partner to correct your Japanese: 'Watashi no nihongo ga machigatte itara, naoshite moraenai?'
+
+Q20 [Mondai 3 | Verbal Expressions]
+Prompt: お金が 足りません。友だちに 千円 貸して ほしいです。なんと いいますか。
+Script:
+ナレーター：お金が 足りません。友だちに 千円 貸して ほしいです。なんと いいますか。
+Options:
+1. ごめん、千円 貸して あげようか？
+2. ごめん、千円 借りて くれない？
+3. ごめん、千円 貸して もらえない？
+Answer: 3
+Explanation (EN): Asking a friend to lend 1,000 yen: 'Gomen, sen-en kashite moraenai?'
+
+Q21 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+男：なくした 財布は 見つかりましたか？
+Options:
+1. いいえ、さがして ください。
+2. いいえ、まだ 見つかって いません。
+3. はい、財布は 黒いです。
+Answer: 2
+Explanation (EN): Asked whether the lost wallet has turned up; answer yes or no.
+
+Q22 [Mondai 4 | Quick Response]
+Prompt: （おんなの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+女：この にんじんは、どう 切れば いいですか？
+Options:
+1. 三百円です。
+2. はい、野菜が 好きです。
+3. うすく 切って ください。
+Answer: 3
+Explanation (EN): Asked how to cut the carrot; explain the method.
+
+Q23 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+男：明日の キャンプの 準備は 終わった？
+Options:
+1. はい、テントは もう かばんに 入れて あります。
+2. いいえ、テントを 立て 終わりました。
+3. はい、明日 終わりました。
+Answer: 1
+Explanation (EN): Asked if the camping preparations are done; the tent is already packed.
+
+Q24 [Mondai 4 | Quick Response]
+Prompt: （おんなの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+女：この 漢字、読めますか？
+Options:
+1. いいえ、読めません。教えて ください。
+2. いいえ、読んで あげます。
+3. はい、読みました。
+Answer: 1
+Explanation (EN): Asked whether he can read the kanji; he cannot and asks for help.
+
+Q25 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+男：旅行の 予算は いくらですか？
+Options:
+1. はい、予算です。
+2. 来月です。
+3. 一人 一万円です。
+Answer: 3
+Explanation (EN): 'How much is the budget?' needs an amount.
+
+Q26 [Mondai 4 | Quick Response]
+Prompt: （おんなの ひとの ことばを きいて、いい へんじを えらんで ください）
+Script:
+女：すみません、かさを お忘れですよ。
+Options:
+1. あっ、わすれて ください。
+2. あっ、ありがとうございます。
+3. あっ、どういたしまして。
+Answer: 2
+Explanation (EN): She points out a forgotten umbrella; thank her.
+
+Q27 [Mondai 4 | Quick Response]
+Prompt: （おんなの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+女：すみません、ここで 火を 使っても いいですか。
+Options:
+1. はい、火を 使います。
+2. いいえ、使って いました。
+3. はい、あそこの 広場なら 使えますよ。
+Answer: 3
+Explanation (EN): Asked if she may use fire here; tell her where it is allowed.
+
+Q28 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの ことばを きいて、いい へんじを えらんで ください）
+Script:
+男：やっぱり、今月は 予算を 超えて しまいました。
+Options:
+1. それは 困りましたね。何に 使いましたか。
+2. それは よかったですね。予算は 少ないですね。
+3. もう 少し 超えて ください。
+Answer: 1
+Explanation (EN): He went over budget; sympathize and ask what he spent on.

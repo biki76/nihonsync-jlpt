@@ -1,0 +1,928 @@
+{
+ "level": "N4",
+ "set": 12,
+ "status": "CONTENT GENERATED",
+ "generated": "2026-12-12T15:00:24",
+ "counts": {
+  "vocab": 35,
+  "gr": 37,
+  "listen": 28
+ },
+ "total_questions": 100,
+ "section_minutes": {
+  "vocab": 25,
+  "gr": 55,
+  "listen": 35
+ },
+ "total_minutes": 115,
+ "difficulty_distribution": {
+  "s": 20,
+  "m": 35,
+  "d": 30,
+  "v": 15
+ },
+ "audio_files": 0,
+ "notes": "Counts are practice benchmarks, not official. No audio generated (no TTS in environment). Not an official JLPT paper.",
+ "questions": [
+  {
+   "id": "N4-12-V001",
+   "no": 1,
+   "section": "vocab",
+   "category": "Kanji Reading",
+   "answer": 4,
+   "difficulty": "s",
+   "fingerprint": "89ccfbf9ef1fa72f"
+  },
+  {
+   "id": "N4-12-V002",
+   "no": 2,
+   "section": "vocab",
+   "category": "Kanji Reading",
+   "answer": 3,
+   "difficulty": "m",
+   "fingerprint": "f02f2a5c37410ed5"
+  },
+  {
+   "id": "N4-12-V003",
+   "no": 3,
+   "section": "vocab",
+   "category": "Kanji Reading",
+   "answer": 3,
+   "difficulty": "m",
+   "fingerprint": "4c2452c73fd4f181"
+  },
+  {
+   "id": "N4-12-V004",
+   "no": 4,
+   "section": "vocab",
+   "category": "Kanji Reading",
+   "answer": 3,
+   "difficulty": "s",
+   "fingerprint": "2a4e3bc767518be2"
+  },
+  {
+   "id": "N4-12-V005",
+   "no": 5,
+   "section": "vocab",
+   "category": "Kanji Reading",
+   "answer": 1,
+   "difficulty": "m",
+   "fingerprint": "dfe10e31db89b7d2"
+  },
+  {
+   "id": "N4-12-V006",
+   "no": 6,
+   "section": "vocab",
+   "category": "Kanji Reading",
+   "answer": 2,
+   "difficulty": "m",
+   "fingerprint": "f3c38d5aeef280de"
+  },
+  {
+   "id": "N4-12-V007",
+   "no": 7,
+   "section": "vocab",
+   "category": "Kanji Reading",
+   "answer": 4,
+   "difficulty": "s",
+   "fingerprint": "88bacbeadbab9190"
+  },
+  {
+   "id": "N4-12-V008",
+   "no": 8,
+   "section": "vocab",
+   "category": "Kanji Reading",
+   "answer": 4,
+   "difficulty": "m",
+   "fingerprint": "c593fa1e62bd5ade"
+  },
+  {
+   "id": "N4-12-V009",
+   "no": 9,
+   "section": "vocab",
+   "category": "Kanji Reading",
+   "answer": 3,
+   "difficulty": "d",
+   "fingerprint": "97f7bf8bbf1dd890"
+  },
+  {
+   "id": "N4-12-V010",
+   "no": 10,
+   "section": "vocab",
+   "category": "Orthography",
+   "answer": 4,
+   "difficulty": "m",
+   "fingerprint": "c9959cd7be7a8095"
+  },
+  {
+   "id": "N4-12-V011",
+   "no": 11,
+   "section": "vocab",
+   "category": "Orthography",
+   "answer": 4,
+   "difficulty": "m",
+   "fingerprint": "32d3c6b5f0c1066c"
+  },
+  {
+   "id": "N4-12-V012",
+   "no": 12,
+   "section": "vocab",
+   "category": "Orthography",
+   "answer": 2,
+   "difficulty": "m",
+   "fingerprint": "fc32367567bc8250"
+  },
+  {
+   "id": "N4-12-V013",
+   "no": 13,
+   "section": "vocab",
+   "category": "Orthography",
+   "answer": 2,
+   "difficulty": "s",
+   "fingerprint": "ed617510951a00b6"
+  },
+  {
+   "id": "N4-12-V014",
+   "no": 14,
+   "section": "vocab",
+   "category": "Orthography",
+   "answer": 3,
+   "difficulty": "d",
+   "fingerprint": "07e0f789972b7cc2"
+  },
+  {
+   "id": "N4-12-V015",
+   "no": 15,
+   "section": "vocab",
+   "category": "Orthography",
+   "answer": 2,
+   "difficulty": "s",
+   "fingerprint": "c1a502f4c858452e"
+  },
+  {
+   "id": "N4-12-V016",
+   "no": 16,
+   "section": "vocab",
+   "category": "Contextually-defined Expressions",
+   "answer": 1,
+   "difficulty": "s",
+   "fingerprint": "0560918405b748b5"
+  },
+  {
+   "id": "N4-12-V017",
+   "no": 17,
+   "section": "vocab",
+   "category": "Contextually-defined Expressions",
+   "answer": 2,
+   "difficulty": "v",
+   "fingerprint": "8903505f7f4bdb9c"
+  },
+  {
+   "id": "N4-12-V018",
+   "no": 18,
+   "section": "vocab",
+   "category": "Contextually-defined Expressions",
+   "answer": 3,
+   "difficulty": "s",
+   "fingerprint": "8b563a7d4b26e382"
+  },
+  {
+   "id": "N4-12-V019",
+   "no": 19,
+   "section": "vocab",
+   "category": "Contextually-defined Expressions",
+   "answer": 1,
+   "difficulty": "s",
+   "fingerprint": "5ffb76f8f61b9c82"
+  },
+  {
+   "id": "N4-12-V020",
+   "no": 20,
+   "section": "vocab",
+   "category": "Contextually-defined Expressions",
+   "answer": 1,
+   "difficulty": "s",
+   "fingerprint": "df25794414a9014c"
+  },
+  {
+   "id": "N4-12-V021",
+   "no": 21,
+   "section": "vocab",
+   "category": "Contextually-defined Expressions",
+   "answer": 2,
+   "difficulty": "m",
+   "fingerprint": "e29ce8c22b3b3fd9"
+  },
+  {
+   "id": "N4-12-V022",
+   "no": 22,
+   "section": "vocab",
+   "category": "Contextually-defined Expressions",
+   "answer": 4,
+   "difficulty": "m",
+   "fingerprint": "ad233f5b15341709"
+  },
+  {
+   "id": "N4-12-V023",
+   "no": 23,
+   "section": "vocab",
+   "category": "Contextually-defined Expressions",
+   "answer": 2,
+   "difficulty": "s",
+   "fingerprint": "be115e2cde00765b"
+  },
+  {
+   "id": "N4-12-V024",
+   "no": 24,
+   "section": "vocab",
+   "category": "Contextually-defined Expressions",
+   "answer": 4,
+   "difficulty": "m",
+   "fingerprint": "a7a4f11ce8ad0d43"
+  },
+  {
+   "id": "N4-12-V025",
+   "no": 25,
+   "section": "vocab",
+   "category": "Contextually-defined Expressions",
+   "answer": 3,
+   "difficulty": "m",
+   "fingerprint": "d19b649e3e9d18ea"
+  },
+  {
+   "id": "N4-12-V026",
+   "no": 26,
+   "section": "vocab",
+   "category": "Paraphrases",
+   "answer": 4,
+   "difficulty": "m",
+   "fingerprint": "c480ffb5a39879cb"
+  },
+  {
+   "id": "N4-12-V027",
+   "no": 27,
+   "section": "vocab",
+   "category": "Paraphrases",
+   "answer": 4,
+   "difficulty": "d",
+   "fingerprint": "6830cfca95406327"
+  },
+  {
+   "id": "N4-12-V028",
+   "no": 28,
+   "section": "vocab",
+   "category": "Paraphrases",
+   "answer": 1,
+   "difficulty": "s",
+   "fingerprint": "caa12c5bb5dc2e00"
+  },
+  {
+   "id": "N4-12-V029",
+   "no": 29,
+   "section": "vocab",
+   "category": "Paraphrases",
+   "answer": 2,
+   "difficulty": "d",
+   "fingerprint": "9a72c5447b72c3c2"
+  },
+  {
+   "id": "N4-12-V030",
+   "no": 30,
+   "section": "vocab",
+   "category": "Paraphrases",
+   "answer": 1,
+   "difficulty": "m",
+   "fingerprint": "352746185ae25fcd"
+  },
+  {
+   "id": "N4-12-V031",
+   "no": 31,
+   "section": "vocab",
+   "category": "Usage",
+   "answer": 4,
+   "difficulty": "d",
+   "fingerprint": "0fd84aca90b38e0b"
+  },
+  {
+   "id": "N4-12-V032",
+   "no": 32,
+   "section": "vocab",
+   "category": "Usage",
+   "answer": 1,
+   "difficulty": "s",
+   "fingerprint": "7fcb2944c6044c5c"
+  },
+  {
+   "id": "N4-12-V033",
+   "no": 33,
+   "section": "vocab",
+   "category": "Usage",
+   "answer": 1,
+   "difficulty": "d",
+   "fingerprint": "5711dda5ce0b3a70"
+  },
+  {
+   "id": "N4-12-V034",
+   "no": 34,
+   "section": "vocab",
+   "category": "Usage",
+   "answer": 2,
+   "difficulty": "d",
+   "fingerprint": "0cdc3e94f9aad8b2"
+  },
+  {
+   "id": "N4-12-V035",
+   "no": 35,
+   "section": "vocab",
+   "category": "Usage",
+   "answer": 3,
+   "difficulty": "s",
+   "fingerprint": "720192b3de4c18d4"
+  },
+  {
+   "id": "N4-12-G001",
+   "no": 1,
+   "section": "gr",
+   "category": "Sentential Grammar 1 (Selecting Grammar Form)",
+   "answer": 3,
+   "difficulty": "s",
+   "fingerprint": "d00d0583988fcdf8"
+  },
+  {
+   "id": "N4-12-G002",
+   "no": 2,
+   "section": "gr",
+   "category": "Sentential Grammar 1 (Selecting Grammar Form)",
+   "answer": 3,
+   "difficulty": "s",
+   "fingerprint": "6ee616fe3d14e00d"
+  },
+  {
+   "id": "N4-12-G003",
+   "no": 3,
+   "section": "gr",
+   "category": "Sentential Grammar 1 (Selecting Grammar Form)",
+   "answer": 4,
+   "difficulty": "m",
+   "fingerprint": "d8a2b5321f8cbc29"
+  },
+  {
+   "id": "N4-12-G004",
+   "no": 4,
+   "section": "gr",
+   "category": "Sentential Grammar 1 (Selecting Grammar Form)",
+   "answer": 4,
+   "difficulty": "m",
+   "fingerprint": "ae5f79982036286c"
+  },
+  {
+   "id": "N4-12-G005",
+   "no": 5,
+   "section": "gr",
+   "category": "Sentential Grammar 1 (Selecting Grammar Form)",
+   "answer": 2,
+   "difficulty": "d",
+   "fingerprint": "8ade7c9ff3148962"
+  },
+  {
+   "id": "N4-12-G006",
+   "no": 6,
+   "section": "gr",
+   "category": "Sentential Grammar 1 (Selecting Grammar Form)",
+   "answer": 4,
+   "difficulty": "d",
+   "fingerprint": "52823a772e15859d"
+  },
+  {
+   "id": "N4-12-G007",
+   "no": 7,
+   "section": "gr",
+   "category": "Sentential Grammar 1 (Selecting Grammar Form)",
+   "answer": 4,
+   "difficulty": "m",
+   "fingerprint": "850545d5414a7e87"
+  },
+  {
+   "id": "N4-12-G008",
+   "no": 8,
+   "section": "gr",
+   "category": "Sentential Grammar 1 (Selecting Grammar Form)",
+   "answer": 3,
+   "difficulty": "s",
+   "fingerprint": "8fe7be5557630c6e"
+  },
+  {
+   "id": "N4-12-G009",
+   "no": 9,
+   "section": "gr",
+   "category": "Sentential Grammar 1 (Selecting Grammar Form)",
+   "answer": 1,
+   "difficulty": "v",
+   "fingerprint": "27618a0f057532bd"
+  },
+  {
+   "id": "N4-12-G010",
+   "no": 10,
+   "section": "gr",
+   "category": "Sentential Grammar 1 (Selecting Grammar Form)",
+   "answer": 1,
+   "difficulty": "d",
+   "fingerprint": "983a61f0fa27624c"
+  },
+  {
+   "id": "N4-12-G011",
+   "no": 11,
+   "section": "gr",
+   "category": "Sentential Grammar 1 (Selecting Grammar Form)",
+   "answer": 4,
+   "difficulty": "m",
+   "fingerprint": "25c628d92a215805"
+  },
+  {
+   "id": "N4-12-G012",
+   "no": 12,
+   "section": "gr",
+   "category": "Sentential Grammar 1 (Selecting Grammar Form)",
+   "answer": 3,
+   "difficulty": "v",
+   "fingerprint": "19c8135524c41861"
+  },
+  {
+   "id": "N4-12-G013",
+   "no": 13,
+   "section": "gr",
+   "category": "Sentential Grammar 1 (Selecting Grammar Form)",
+   "answer": 2,
+   "difficulty": "d",
+   "fingerprint": "4ee9de2739a8a36b"
+  },
+  {
+   "id": "N4-12-G014",
+   "no": 14,
+   "section": "gr",
+   "category": "Sentential Grammar 1 (Selecting Grammar Form)",
+   "answer": 3,
+   "difficulty": "s",
+   "fingerprint": "2aec23dcf1166eb4"
+  },
+  {
+   "id": "N4-12-G015",
+   "no": 15,
+   "section": "gr",
+   "category": "Sentential Grammar 1 (Selecting Grammar Form)",
+   "answer": 3,
+   "difficulty": "v",
+   "fingerprint": "d85d8d931dc8a0ea"
+  },
+  {
+   "id": "N4-12-G016",
+   "no": 16,
+   "section": "gr",
+   "category": "Sentential Grammar 2 (Sentence Composition)",
+   "answer": 1,
+   "difficulty": "m",
+   "fingerprint": "0d87a88bb98834ba"
+  },
+  {
+   "id": "N4-12-G017",
+   "no": 17,
+   "section": "gr",
+   "category": "Sentential Grammar 2 (Sentence Composition)",
+   "answer": 3,
+   "difficulty": "d",
+   "fingerprint": "ea40ce1037747efb"
+  },
+  {
+   "id": "N4-12-G018",
+   "no": 18,
+   "section": "gr",
+   "category": "Sentential Grammar 2 (Sentence Composition)",
+   "answer": 4,
+   "difficulty": "v",
+   "fingerprint": "9d6a5234d7811b7b"
+  },
+  {
+   "id": "N4-12-G019",
+   "no": 19,
+   "section": "gr",
+   "category": "Sentential Grammar 2 (Sentence Composition)",
+   "answer": 4,
+   "difficulty": "v",
+   "fingerprint": "051c12eeb232f1d4"
+  },
+  {
+   "id": "N4-12-G020",
+   "no": 20,
+   "section": "gr",
+   "category": "Sentential Grammar 2 (Sentence Composition)",
+   "answer": 2,
+   "difficulty": "m",
+   "fingerprint": "79f5e08905b299cf"
+  },
+  {
+   "id": "N4-12-G021",
+   "no": 21,
+   "section": "gr",
+   "category": "Text Grammar",
+   "answer": 2,
+   "difficulty": "m",
+   "fingerprint": "8bcbb09ba41f10e7"
+  },
+  {
+   "id": "N4-12-G022",
+   "no": 22,
+   "section": "gr",
+   "category": "Text Grammar",
+   "answer": 4,
+   "difficulty": "m",
+   "fingerprint": "4475a6e9e5edeea7"
+  },
+  {
+   "id": "N4-12-G023",
+   "no": 23,
+   "section": "gr",
+   "category": "Text Grammar",
+   "answer": 1,
+   "difficulty": "m",
+   "fingerprint": "764b824066396d5d"
+  },
+  {
+   "id": "N4-12-G024",
+   "no": 24,
+   "section": "gr",
+   "category": "Text Grammar",
+   "answer": 2,
+   "difficulty": "d",
+   "fingerprint": "682bf8eb00008cb6"
+  },
+  {
+   "id": "N4-12-G025",
+   "no": 25,
+   "section": "gr",
+   "category": "Text Grammar",
+   "answer": 1,
+   "difficulty": "d",
+   "fingerprint": "d8e8a04700ba71d1"
+  },
+  {
+   "id": "N4-12-G026",
+   "no": 26,
+   "section": "gr",
+   "category": "Comprehension (Short Passages)",
+   "answer": 1,
+   "difficulty": "d",
+   "fingerprint": "6ad8ec0a336507b8"
+  },
+  {
+   "id": "N4-12-G027",
+   "no": 27,
+   "section": "gr",
+   "category": "Comprehension (Short Passages)",
+   "answer": 1,
+   "difficulty": "d",
+   "fingerprint": "a674a894787581d9"
+  },
+  {
+   "id": "N4-12-G028",
+   "no": 28,
+   "section": "gr",
+   "category": "Comprehension (Short Passages)",
+   "answer": 3,
+   "difficulty": "s",
+   "fingerprint": "4960032a989e0054"
+  },
+  {
+   "id": "N4-12-G029",
+   "no": 29,
+   "section": "gr",
+   "category": "Comprehension (Short Passages)",
+   "answer": 1,
+   "difficulty": "m",
+   "fingerprint": "64fcc323dd84d617"
+  },
+  {
+   "id": "N4-12-G030",
+   "no": 30,
+   "section": "gr",
+   "category": "Comprehension (Mid-size Passages)",
+   "answer": 3,
+   "difficulty": "d",
+   "fingerprint": "07e62a0e75eb7543"
+  },
+  {
+   "id": "N4-12-G031",
+   "no": 31,
+   "section": "gr",
+   "category": "Comprehension (Mid-size Passages)",
+   "answer": 3,
+   "difficulty": "m",
+   "fingerprint": "e5296a37cfed36ac"
+  },
+  {
+   "id": "N4-12-G032",
+   "no": 32,
+   "section": "gr",
+   "category": "Comprehension (Mid-size Passages)",
+   "answer": 4,
+   "difficulty": "d",
+   "fingerprint": "a9eb1326c24d0ddd"
+  },
+  {
+   "id": "N4-12-G033",
+   "no": 33,
+   "section": "gr",
+   "category": "Comprehension (Mid-size Passages)",
+   "answer": 2,
+   "difficulty": "d",
+   "fingerprint": "28ed455b35e35cc6"
+  },
+  {
+   "id": "N4-12-G034",
+   "no": 34,
+   "section": "gr",
+   "category": "Comprehension (Mid-size Passages)",
+   "answer": 2,
+   "difficulty": "m",
+   "fingerprint": "8b26775605266ff4"
+  },
+  {
+   "id": "N4-12-G035",
+   "no": 35,
+   "section": "gr",
+   "category": "Comprehension (Mid-size Passages)",
+   "answer": 1,
+   "difficulty": "d",
+   "fingerprint": "8c4db61d1ec4ff58"
+  },
+  {
+   "id": "N4-12-G036",
+   "no": 36,
+   "section": "gr",
+   "category": "Information Retrieval",
+   "answer": 4,
+   "difficulty": "v",
+   "fingerprint": "ff5dcd68726c8373"
+  },
+  {
+   "id": "N4-12-G037",
+   "no": 37,
+   "section": "gr",
+   "category": "Information Retrieval",
+   "answer": 1,
+   "difficulty": "v",
+   "fingerprint": "76a37377761a73a7"
+  },
+  {
+   "id": "N4-12-L001",
+   "no": 1,
+   "section": "listen",
+   "category": "Task-based Comprehension",
+   "answer": 4,
+   "difficulty": "m",
+   "fingerprint": "f2b0659be373881c"
+  },
+  {
+   "id": "N4-12-L002",
+   "no": 2,
+   "section": "listen",
+   "category": "Task-based Comprehension",
+   "answer": 1,
+   "difficulty": "m",
+   "fingerprint": "a3f5a00c9bd66c6a"
+  },
+  {
+   "id": "N4-12-L003",
+   "no": 3,
+   "section": "listen",
+   "category": "Task-based Comprehension",
+   "answer": 2,
+   "difficulty": "v",
+   "fingerprint": "b62cdb7113071224"
+  },
+  {
+   "id": "N4-12-L004",
+   "no": 4,
+   "section": "listen",
+   "category": "Task-based Comprehension",
+   "answer": 2,
+   "difficulty": "v",
+   "fingerprint": "803535f8c5e9a26b"
+  },
+  {
+   "id": "N4-12-L005",
+   "no": 5,
+   "section": "listen",
+   "category": "Task-based Comprehension",
+   "answer": 4,
+   "difficulty": "m",
+   "fingerprint": "ff258510b4e8d0be"
+  },
+  {
+   "id": "N4-12-L006",
+   "no": 6,
+   "section": "listen",
+   "category": "Task-based Comprehension",
+   "answer": 4,
+   "difficulty": "v",
+   "fingerprint": "6b5acdef3c8aa873"
+  },
+  {
+   "id": "N4-12-L007",
+   "no": 7,
+   "section": "listen",
+   "category": "Task-based Comprehension",
+   "answer": 1,
+   "difficulty": "m",
+   "fingerprint": "35622b38026bb0ab"
+  },
+  {
+   "id": "N4-12-L008",
+   "no": 8,
+   "section": "listen",
+   "category": "Task-based Comprehension",
+   "answer": 2,
+   "difficulty": "v",
+   "fingerprint": "4dd66ccc642454ed"
+  },
+  {
+   "id": "N4-12-L009",
+   "no": 9,
+   "section": "listen",
+   "category": "Comprehension of Key Points",
+   "answer": 2,
+   "difficulty": "s",
+   "fingerprint": "9e18baeab6034efe"
+  },
+  {
+   "id": "N4-12-L010",
+   "no": 10,
+   "section": "listen",
+   "category": "Comprehension of Key Points",
+   "answer": 3,
+   "difficulty": "m",
+   "fingerprint": "087a94050a8858c1"
+  },
+  {
+   "id": "N4-12-L011",
+   "no": 11,
+   "section": "listen",
+   "category": "Comprehension of Key Points",
+   "answer": 3,
+   "difficulty": "v",
+   "fingerprint": "bce0212fa4763dcc"
+  },
+  {
+   "id": "N4-12-L012",
+   "no": 12,
+   "section": "listen",
+   "category": "Comprehension of Key Points",
+   "answer": 3,
+   "difficulty": "v",
+   "fingerprint": "6fb836fbf651f924"
+  },
+  {
+   "id": "N4-12-L013",
+   "no": 13,
+   "section": "listen",
+   "category": "Comprehension of Key Points",
+   "answer": 1,
+   "difficulty": "s",
+   "fingerprint": "c68a1b11d77dbb90"
+  },
+  {
+   "id": "N4-12-L014",
+   "no": 14,
+   "section": "listen",
+   "category": "Comprehension of Key Points",
+   "answer": 3,
+   "difficulty": "d",
+   "fingerprint": "98f8a93c89feffb4"
+  },
+  {
+   "id": "N4-12-L015",
+   "no": 15,
+   "section": "listen",
+   "category": "Comprehension of Key Points",
+   "answer": 3,
+   "difficulty": "v",
+   "fingerprint": "f97de5f84a427989"
+  },
+  {
+   "id": "N4-12-L016",
+   "no": 16,
+   "section": "listen",
+   "category": "Verbal Expressions",
+   "answer": 2,
+   "difficulty": "d",
+   "fingerprint": "00d7bd53f03cea63"
+  },
+  {
+   "id": "N4-12-L017",
+   "no": 17,
+   "section": "listen",
+   "category": "Verbal Expressions",
+   "answer": 1,
+   "difficulty": "d",
+   "fingerprint": "472fb8fe60e72338"
+  },
+  {
+   "id": "N4-12-L018",
+   "no": 18,
+   "section": "listen",
+   "category": "Verbal Expressions",
+   "answer": 2,
+   "difficulty": "m",
+   "fingerprint": "9850c3f1648aa5e8"
+  },
+  {
+   "id": "N4-12-L019",
+   "no": 19,
+   "section": "listen",
+   "category": "Verbal Expressions",
+   "answer": 2,
+   "difficulty": "d",
+   "fingerprint": "63ce0c691e53f74a"
+  },
+  {
+   "id": "N4-12-L020",
+   "no": 20,
+   "section": "listen",
+   "category": "Verbal Expressions",
+   "answer": 1,
+   "difficulty": "m",
+   "fingerprint": "28a62ab4b1311239"
+  },
+  {
+   "id": "N4-12-L021",
+   "no": 21,
+   "section": "listen",
+   "category": "Quick Response",
+   "answer": 2,
+   "difficulty": "d",
+   "fingerprint": "2abeacc09fcee7ba"
+  },
+  {
+   "id": "N4-12-L022",
+   "no": 22,
+   "section": "listen",
+   "category": "Quick Response",
+   "answer": 2,
+   "difficulty": "d",
+   "fingerprint": "284f0e2c078e513c"
+  },
+  {
+   "id": "N4-12-L023",
+   "no": 23,
+   "section": "listen",
+   "category": "Quick Response",
+   "answer": 2,
+   "difficulty": "m",
+   "fingerprint": "1c9e91af4a017910"
+  },
+  {
+   "id": "N4-12-L024",
+   "no": 24,
+   "section": "listen",
+   "category": "Quick Response",
+   "answer": 3,
+   "difficulty": "d",
+   "fingerprint": "c2d003d8347c8c77"
+  },
+  {
+   "id": "N4-12-L025",
+   "no": 25,
+   "section": "listen",
+   "category": "Quick Response",
+   "answer": 1,
+   "difficulty": "d",
+   "fingerprint": "e3b3020526008dea"
+  },
+  {
+   "id": "N4-12-L026",
+   "no": 26,
+   "section": "listen",
+   "category": "Quick Response",
+   "answer": 1,
+   "difficulty": "m",
+   "fingerprint": "f1550ed78fc0983e"
+  },
+  {
+   "id": "N4-12-L027",
+   "no": 27,
+   "section": "listen",
+   "category": "Quick Response",
+   "answer": 1,
+   "difficulty": "d",
+   "fingerprint": "de1bbb43ae557525"
+  },
+  {
+   "id": "N4-12-L028",
+   "no": 28,
+   "section": "listen",
+   "category": "Quick Response",
+   "answer": 2,
+   "difficulty": "d",
+   "fingerprint": "e9832ec6502836aa"
+  }
+ ]
+}

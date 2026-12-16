@@ -1,0 +1,375 @@
+Q1 [Mondai 1 | Task-based Comprehension]
+Prompt: 絵の 教室で、男の 学生は まず 何を しますか。
+Script:
+男：先生、今日は 何から 始めますか。
+女：まず 筆を 洗う 水を 用意して ください。絵の具は 先週の ものを 使いますから、出さなくて いいです。
+男：はい。紙は 机の 上に ありますね。
+女：ええ。紙は もう 配って ありますよ。水が 用意できたら、鉛筆で 下書きを して ください。
+Options:
+1. 水を 用意する
+2. 鉛筆で 下書きを する
+3. 絵の具を 出す
+4. 紙を 配る
+Answer: 1
+Explanation (EN): He first prepares water; paints are last week's and the paper is already handed out; sketching comes after the water.
+
+Q2 [Mondai 1 | Task-based Comprehension]
+Prompt: ギターの 教室で、女の 人は まず 何を しますか。
+Script:
+男：今日は 新しい 曲に 入る 前に、ゆびの 練習を しましょう。
+女：はい。ギターは 持って 来ました。
+男：じゃ、まず 音を 合わせて ください。そのあとで ゆびの 練習、最後に 新しい 曲です。
+女：音は 家で 合わせて 来ました。
+男：そうですか。それなら すぐ ゆびの 練習から 始めましょう。
+Options:
+1. 音を 合わせる
+2. ゆびの 練習を する
+3. ギターを 取りに 行く
+4. 新しい 曲を 弾く
+Answer: 2
+Explanation (EN): She already tuned at home, so the teacher starts straight with finger exercises; the new song comes last.
+
+Q3 [Mondai 1 | Task-based Comprehension]
+Prompt: デパートで、女の 人は まず どこへ 行きますか。
+Script:
+女：すみません、シャツの 売り場は 何階ですか。
+男：二階です。でも、セールの 券は 一階の 案内所で もらって ください。
+女：券が ないと だめですか。
+男：はい。券を 見せると 二割引きに なります。
+女：じゃ、まず 券を もらって から 行きます。
+Options:
+1. 一階の 案内所
+2. 地下の 食料品売り場
+3. 二階の シャツ売り場
+4. 三階の くつ売り場
+Answer: 1
+Explanation (EN): The sale ticket is needed for the discount and is given at the first-floor information desk, so she goes there first.
+
+Q4 [Mondai 1 | Task-based Comprehension]
+Prompt: 男の 人は 外国の 友だちの ために、まず 何を しますか。
+Script:
+女：来週、ブラジルの 友だちが 来るんだって？
+男：うん。三日間 うちに 泊まる。
+女：もう 布団は 用意した？
+男：それは 兄から 借りる 予定。まず 駅で 切符の 買い方を 調べて おかないと。友だちが 一人で 京都へ 行きたがって いるんだ。
+女：先に 迎えの 時間を 聞いた ほうが よくない？
+男：あ、それは もう メールで 聞いたよ。
+Options:
+1. 電車の 切符の 買い方を 調べる
+2. 兄に 布団を 借りる
+3. 京都の ホテルを 予約する
+4. 迎えの 時間を メールで 聞く
+Answer: 1
+Explanation (EN): The pickup time is already asked and the futon is a later plan; first he looks up how to buy train tickets.
+
+Q5 [Mondai 1 | Task-based Comprehension]
+Prompt: 女の 人は まず 何を しますか。
+Script:
+女：太郎、熱が 三十八度も あるわ。今日は 学校を 休ませないと。
+男：じゃ、ぼくが 学校に 電話しておくよ。
+女：お願い。わたしは 病院へ つれて 行く 前に、会社に 遅れると 連絡する。
+男：それなら、先に 病院に 電話して 予約した ほうが いいよ。人が 多いから。
+女：そうね。じゃ、そうする。
+Options:
+1. 学校に 電話する
+2. 病院に 電話して 予約する
+3. 太郎を 病院へ つれて 行く
+4. 会社に 連絡する
+Answer: 2
+Explanation (EN): The husband calls the school; she agrees to phone the hospital for an appointment first, and contact her company afterwards.
+
+Q6 [Mondai 1 | Task-based Comprehension]
+Prompt: 会社で、女の 人は これから まず 何を しますか。
+Script:
+女：パソコンが 動かなく なったんです。
+男：画面は 見えますか。
+女：いいえ、真っ黒です。電源は 入って います。
+男：じゃ、まず ケーブルを 見て ください。ぬけて いる ことが 多いので。
+女：見ましたが、ちゃんと 入って います。
+男：そうですか。それなら 一度 電源を 切って、もう 一度 入れて みて ください。それでも だめなら、情報課に 連絡しましょう。
+Options:
+1. ケーブルを 見る
+2. 情報課に 連絡する
+3. 電源を 切って、もう 一度 入れる
+4. 新しい パソコンを もらう
+Answer: 3
+Explanation (EN): The cable is already checked; next she restarts the machine, and only if that fails does she contact the IT section.
+
+Q7 [Mondai 1 | Task-based Comprehension]
+Prompt: 女の 人は 何曜日に ピアノの 教室に 行きますか。
+Script:
+女：ピアノの 教室、月曜日か 木曜日に 行けるんだけど、どっちが いい？
+男：月曜日は 会社の 会議が 多いから、遅く なる ことが あるよ。
+女：じゃ、木曜日？ 木曜日は 毎週 友だちと 食事に 行く 日だったと 思うけど。
+男：その 食事会は もう 水曜日に 変わったって 言ってたよ。
+女：そう！ じゃ、木曜日に しよう。
+Options:
+1. 金曜日
+2. 木曜日
+3. 月曜日
+4. 水曜日
+Answer: 2
+Explanation (EN): Mondays are risky because of meetings, and the Thursday dinner has already moved to Wednesday, so Thursday works.
+
+Q8 [Mondai 1 | Task-based Comprehension]
+Prompt: 二人は シャツに ぜんぶで いくら はらいますか。
+Script:
+女：この シャツ、二千五百円で、セールで 二割引きだって。
+男：いいね。ぼくも 同じのを 買うよ。二枚 いっしょに 買おう。
+女：ポイントカードを 見せると、全部の 買い物から 三百円 引いて もらえるよ。
+男：ぼくは カード 持ってるよ。じゃ、それを 使おう。
+Options:
+1. 4,000円
+2. 4,200円
+3. 3,700円
+4. 3,400円
+Answer: 3
+Explanation (EN): 2,500 yen minus 20% is 2,000; two shirts are 4,000; the card takes 300 off the whole purchase, giving 3,700 yen.
+
+Q9 [Mondai 2 | Comprehension of Key Points]
+Prompt: 男の 人は どうして 絵の 教室を やめましたか。
+Script:
+女：絵の 教室、やめたって 聞いたよ。先生が 厳しかったの？
+男：ううん、先生は やさしかったよ。でも、教室が 毎週 日曜日で、仕事の ある 日と 重なる ことが 増えて。
+女：じゃ、絵が いやに なった わけじゃ ないんだ。
+男：うん。時間が 合わなく なっただけ。
+Options:
+1. 絵が いやに なったから
+2. 先生が きびしかったから
+3. 仕事の 日と 重なって、時間が 合わなく なったから
+4. 月謝が 高かったから
+Answer: 3
+Explanation (EN): The teacher was kind and he still likes painting; the Sunday class clashed with work.
+
+Q10 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の 人は どの 楽器を 習いたいと 言って いますか。
+Script:
+男：音楽教室、何を 習うの？ ピアノ？
+女：ピアノは 小さい ころに 習ったから、今回は 別の 楽器。ギターも 考えたけど、手が 小さいから むずかしそうで。
+男：じゃ、ドラムは？
+女：うるさいと 近所に めいわくだから。バイオリンに する。
+Options:
+1. ギター
+2. ピアノ
+3. バイオリン
+4. ドラム
+Answer: 3
+Explanation (EN): She learned piano as a child, finds guitar hard with small hands, and drums are too loud, so she picks violin.
+
+Q11 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の 人が その セーターを 買わなかった のは どうしてですか。
+Script:
+男：その セーター、いいね。買わないの？
+女：安く なって いるし、色も 好きなんだけど、着て みたら 小さくて。
+男：大きい サイズも 見たら？
+女：それも 着たけど、今度は 大きすぎて。
+Options:
+1. 売り場が 遠かったから
+2. ねだんが 高かったから
+3. 色が 好きでは なかったから
+4. サイズが 合わなかったから
+Answer: 4
+Explanation (EN): Price and color are fine, but the small size was too small and the larger one too big.
+
+Q12 [Mondai 2 | Comprehension of Key Points]
+Prompt: 男の 人が いちばん 心配して いる ことは 何ですか。
+Script:
+女：来週、外国の 友だちが 来るんでしょう？ 楽しみだね。
+男：うん。でも 心配なんだ。
+女：うちが 狭い ことが？
+男：狭いのは 友だちも 気にしないと 思う。それより、食べ物の 好き嫌いが 多い 人らしくて、何を 作れば いいか 迷って いるんだ。日本語は 大丈夫なんだけど。
+Options:
+1. 空港までの 行き方
+2. 友だちの 食べ物の 好き嫌いが 多い こと
+3. 家が 狭い こと
+4. 友だちの 日本語が 話せない こと
+Answer: 2
+Explanation (EN): He does not worry about the small house or the Japanese; his concern is what to cook for a picky eater.
+
+Q13 [Mondai 2 | Comprehension of Key Points]
+Prompt: 医者は 薬を いつ 飲むように 言いましたか。
+Script:
+男：かぜの 薬、もらった？
+女：うん。一日 三回、ごはんの あとに 飲むんだって。でも 夜は ねる 前に 飲んでも いいって。
+男：昼は 会社で 飲める？
+女：うん、昼は ごはんの あとだから 大丈夫。
+Options:
+1. 朝と 夜に 一日 二回
+2. ごはんの 前に 一日 三回
+3. ごはんの あとに 一日 三回
+4. ねる 前に 一日 一回
+Answer: 3
+Explanation (EN): Three times a day after meals; at night bedtime is also acceptable.
+
+Q14 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の 人は どうして 新しい パソコンが ほしいのですか。
+Script:
+男：今の パソコン、まだ 使えるじゃ ない？
+女：使えるけど、起動に 十分も かかるの。それに、画面が 小さくて、資料が 見にくくて。
+男：画面だけなら 大きい ものを つなげば いいよ。
+女：でも 動きが 遅いのは 変わらないでしょう？ いちばんの 問題は そこなの。
+Options:
+1. 型が 古くて はずかしいから
+2. 動きが 遅くて 仕事が 進まないから
+3. こわれて いるから
+4. 画面が 小さいから
+Answer: 2
+Explanation (EN): A bigger screen can be connected, but the machine itself is slow, which is the main problem.
+
+Q15 [Mondai 2 | Comprehension of Key Points]
+Prompt: 女の 人は どこで 楽器を 買いますか。
+Script:
+男：楽器、どこで 買う？ 駅前の 店は 種類が 多いけど 高いよね。
+女：うん。ネットの 店は 安いけど、音が 聞けないから 心配。
+男：デパートの 五階にも 楽器売り場が あるよ。今 セール中で、安いし 触って 試せる。
+女：じゃ、そこに しよう。日曜日は こむから 平日に 行く。
+Options:
+1. 兄から もらう
+2. 駅前の 店
+3. インターネットの 店
+4. デパートの 五階の 売り場
+Answer: 4
+Explanation (EN): The station shop is expensive and the online shop cannot be tried; the department-store floor is on sale and lets her try instruments.
+
+Q16 [Mondai 3 | Verbal Expressions]
+Prompt: 絵の 教室で、先生に もう 一度 説明して ほしいです。なんと いいますか。
+Script:
+ナレーター：絵の 教室で、先生に もう 一度 説明して ほしいです。なんと いいますか。
+Options:
+1. すみません、もう 一度 説明して いらっしゃいますか
+2. すみません、もう 一度 説明して いただけませんか
+3. すみません、もう 一度 説明して さしあげましょうか
+Answer: 2
+Explanation (EN): Asking the teacher to explain once more: 'Sumimasen, mou ichido setsumei shite itadakemasen ka.'
+
+Q17 [Mondai 3 | Verbal Expressions]
+Prompt: デパートで、店員に 別の 色が あるか 聞きます。なんと いいますか。
+Script:
+ナレーター：デパートで、店員に 別の 色が あるか 聞きます。なんと いいますか。
+Options:
+1. これの 色ちがいは ありますか
+2. これの 色ちがいを お持ちしましょうか
+3. これの 色ちがいは ありましたか
+Answer: 1
+Explanation (EN): Asking if the item comes in another color: 'Kore no iro-chigai wa arimasu ka.'
+
+Q18 [Mondai 3 | Verbal Expressions]
+Prompt: 日本に 来た 友だちを 空港で 迎えました。会って すぐ、なんと いいますか。
+Script:
+ナレーター：日本に 来た 友だちを 空港で 迎えました。会って すぐ、なんと いいますか。
+Options:
+1. おじゃまします。よろしく お願いします
+2. いってらっしゃい。気を つけてね
+3. 長い 間、お疲れさま。よく 来たね
+Answer: 3
+Explanation (EN): Greeting a friend who just arrived: 'Nagai aida, otsukaresama. Yoku kita ne.'
+
+Q19 [Mondai 3 | Verbal Expressions]
+Prompt: 熱が あって、会社を 休みます。課長に 電話で なんと いいますか。
+Script:
+ナレーター：熱が あって、会社を 休みます。課長に 電話で なんと いいますか。
+Options:
+1. 熱が ありますので、今日は 休ませて いただきます
+2. 熱が ありますので、今日は 休んで あげます
+3. 熱が ありますので、今日は お休みに なりますか
+Answer: 1
+Explanation (EN): Telling your manager you will be absent: 'Netsu ga arimasu node, kyou wa yasumasete itadakimasu.'
+
+Q20 [Mondai 3 | Verbal Expressions]
+Prompt: となりの 人の パソコンを 少し 使いたいです。なんと いいますか。
+Script:
+ナレーター：となりの 人の パソコンを 少し 使いたいです。なんと いいますか。
+Options:
+1. ちょっと パソコンを 借りても いいですか
+2. ちょっと パソコンを 借りて ください
+3. ちょっと パソコンを 貸して あげましょうか
+Answer: 1
+Explanation (EN): Asking permission to borrow a computer: 'Chotto pasokon o karite mo ii desu ka.'
+
+Q21 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+男：この ギター、ちょっと 弾いて みても いいですか。
+Options:
+1. いいえ、じょうずに 弾けました。
+2. はい、どうぞ。
+3. はい、弾いて いますよ。
+Answer: 2
+Explanation (EN): Asked for permission to try the guitar; grant it.
+
+Q22 [Mondai 4 | Quick Response]
+Prompt: （おんなの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+女：この 絵、だれが かいたんですか？
+Options:
+1. 展覧会に あります。
+2. 妹が かきました。
+3. 水彩画です。
+Answer: 2
+Explanation (EN): 'Who painted this?' needs a person.
+
+Q23 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+男：セールは いつまで ですか？
+Options:
+1. 今週の 日曜日までです。
+2. 二割引きです。
+3. 三階の 売り場です。
+Answer: 1
+Explanation (EN): 'Until when is the sale?' needs a deadline.
+
+Q24 [Mondai 4 | Quick Response]
+Prompt: （おんなの ひとの ことばを きいて、いい へんじを えらんで ください）
+Script:
+女：友だちが 日本に 着いたら、連絡して くださいね。
+Options:
+1. はい、着いて 連絡しました。
+2. いいえ、着いて いませんでした。
+3. はい、着いたら すぐ 連絡します。
+Answer: 3
+Explanation (EN): A request to report the friend's arrival; promise to do it.
+
+Q25 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの ことばを きいて、いい へんじを えらんで ください）
+Script:
+男：今日は 具合が 悪そうですね。大丈夫ですか？
+Options:
+1. いいえ、頭を 洗いました。
+2. はい、病院に いました。
+3. ちょっと 頭が 痛いんです。
+Answer: 3
+Explanation (EN): Someone worries you look unwell; mention your symptom.
+
+Q26 [Mondai 4 | Quick Response]
+Prompt: （おんなの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+女：パソコンの 電源が 入らないんですが、どう したら いいでしょうか？
+Options:
+1. コンセントを 見て みて ください。
+2. はい、入らなかったです。
+3. 電源は 今日 買いました。
+Answer: 1
+Explanation (EN): Asked what to do about a computer that will not start; suggest a check.
+
+Q27 [Mondai 4 | Quick Response]
+Prompt: （おとこの ひとの しつもんを きいて、いい へんじを えらんで ください）
+Script:
+男：先生、熱が あるので、今日の 授業は 休んでも いいでしょうか。
+Options:
+1. はい、先生は 休みましたよ。
+2. ええ、お大事に。あとで ノートを 見て ください。
+3. いいえ、授業は 十時です。
+Answer: 2
+Explanation (EN): A student with a fever asks to skip class; the teacher agrees kindly.
+
+Q28 [Mondai 4 | Quick Response]
+Prompt: （おんなの ひとの ことばを きいて、いい へんじを えらんで ください）
+Script:
+女：ここでは たばこを 吸わないで ください。
+Options:
+1. はい、どうぞ 吸って ください。
+2. あ、すみません。すぐ やめます。
+3. いいえ、吸った ことが ありません。
+Answer: 2
+Explanation (EN): Told not to smoke; apologize and stop.
