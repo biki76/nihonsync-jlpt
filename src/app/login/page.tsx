@@ -3,6 +3,7 @@
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { BrandMark } from "@/components/layout/BrandMark";
 import { AlertCircle, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { GlobalHeader } from "@/components/layout/GlobalHeader";
@@ -116,9 +117,10 @@ function LoginForm() {
       <div className="flex items-center gap-3">
         <Link
           href="/"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E04F33] font-jp text-lg font-bold text-white shadow-xs"
+          aria-label="NihonSync Home"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E5E2DC] bg-[#FAF8F4] p-1.5 dark:border-[#27272A] dark:bg-[#0F172A]"
         >
-          日
+          <BrandMark className="h-7 w-7" />
         </Link>
         <div>
           <h1 className="text-xl font-bold text-[#0F172A] dark:text-[#F4F4F5]">

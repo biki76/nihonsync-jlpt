@@ -95,6 +95,8 @@ export function ExamWorkspace({
     mondaiGroups[0]?.questions[0]?.id ?? null
   );
   const [isSubmittingSection, setIsSubmittingSection] = useState(false);
+  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const allQuestions = useMemo(
     () => mondaiGroups.flatMap((mg) => mg.questions),
@@ -253,40 +255,53 @@ export function ExamWorkspace({
     }
   }
 
+  useEffect(() => {
+    const block = (e: Event) => e.preventDefault();
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && ["c", "x", "p", "s", "u"].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+      }
+    };
+    document.addEventListener("copy", block);
+    document.addEventListener("cut", block);
+    document.addEventListener("contextmenu", block);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("copy", block);
+      document.removeEventListener("cut", block);
+      document.removeEventListener("contextmenu", block);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
   const handleAdvanceSection = useCallback(async () => {
     if (submittingRef.current) return;
     submittingRef.current = true;
     setIsSubmittingSection(true);
+    setConfirmModalOpen(false);
+    setSubmitError(null);
 
     try {
       await flushQueuedAnswers();
       const result = await submitCurrentSection(attempt.id);
-      if (result.completed && result.redirectTo) {
+      if (result?.completed && result?.redirectTo) {
         clearPendingAnswers(attempt.id);
-        router.push(result.redirectTo);
+        window.location.href = result.redirectTo;
       } else {
-        submittingRef.current = false;
-        setIsSubmittingSection(false);
-        router.refresh();
+        window.location.reload();
       }
-    } catch {
+    } catch (err) {
       submittingRef.current = false;
       setIsSubmittingSection(false);
+      setSubmitError(
+        err instanceof Error ? err.message : "Could not advance section. Please check your connection and try again."
+      );
     }
-  }, [attempt.id, flushQueuedAnswers, router]);
+  }, [attempt.id, flushQueuedAnswers]);
 
   function handleManualSubmitClick() {
-    const unanswered = paletteItems.filter((p) => !p.isAnswered).length;
-    const isLastSection = activeSection.section_number >= sections.length;
-    const msg = isLastSection
-      ? `Submit final section and finish exam? (${unanswered} unanswered in this section)`
-      : `Submit Section ${activeSection.section_number} and move to Section ${
-          activeSection.section_number + 1
-        }? You cannot return to this section. (${unanswered} unanswered)`;
-
-    if (window.confirm(msg)) {
-      handleAdvanceSection();
-    }
+    setSubmitError(null);
+    setConfirmModalOpen(true);
   }
 
   function renderQuestionCard(mg: MondaiWithQuestions, q: PublicQuestion) {
@@ -572,6 +587,55 @@ export function ExamWorkspace({
         onOpenPalette={() => setMobilePaletteOpen(true)}
         onSubmitSection={handleManualSubmitClick}
       />
+
+      {submitError && (
+        <div className="fixed bottom-20 left-4 right-4 z-50 mx-auto max-w-md rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700 shadow-lg dark:border-red-800 dark:bg-red-950/90 dark:text-red-200">
+          {submitError}
+        </div>
+      )}
+      {confirmModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setConfirmModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-2xl dark:border-[#27272A] dark:bg-[#18181B]"
+          >
+            <h3 className="text-base font-extrabold text-[#0F172A] dark:text-[#F4F4F5]">
+              {activeSection.section_number >= sections.length
+                ? "Finish & Grade Exam?"
+                : `Move to Section ${activeSection.section_number + 1}?`}
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-[#A1A1AA]">
+              You still have {paletteItems.filter((p) => !p.isAnswered).length} unanswered question(s) in this section. Sections are one-way and cannot be reopened.
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmModalOpen(false)}
+                className="flex-1 rounded-xl border border-[#E5E2DC] px-3 py-2.5 text-xs font-bold text-[#475569] dark:border-[#2E2E32] dark:text-[#A1A1AA]"
+              >
+                Review
+              </button>
+              <button
+                type="button"
+                disabled={isSubmittingSection}
+                onClick={() => void handleAdvanceSection()}
+                className="flex-1 rounded-xl bg-[#E04F33] px-3 py-2.5 text-xs font-bold text-white disabled:opacity-60"
+              >
+                {isSubmittingSection
+                  ? "Submitting..."
+                  : activeSection.section_number >= sections.length
+                    ? "Finish & Grade"
+                    : "Next Section →"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

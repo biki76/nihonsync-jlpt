@@ -118,3 +118,20 @@ select:focus-visible,
     scroll-behavior: auto !important;
   }
 }
+
+/* Security: prevent text selection, long-press translate/copy, and print-to-PDF */
+html, body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input, textarea, [data-selectable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+@media print {
+  body {
+    display: none !important;
+  }
+}

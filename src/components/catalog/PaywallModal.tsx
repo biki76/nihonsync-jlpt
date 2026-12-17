@@ -1,17 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import {
-  Award,
-  Check,
-  Clock,
-  Crown,
-  Info,
-  ShieldAlert,
-  Sparkles,
-  X,
-} from "lucide-react";
-import type { Exam } from "@/types/jlpt";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, Coffee, Crown, Lock, Sparkles, X } from "lucide-react";
+import { createClient } from "@/utils/supabase/client";
+import type { Exam, JlptLevel } from "@/types/jlpt";
+
+type PlanCode = JlptLevel | "ALL";
 
 interface PaywallModalProps {
   exam: Exam | null;
@@ -23,226 +17,275 @@ interface PaywallModalProps {
   onClose: () => void;
 }
 
-function formatMinLabel(key: string): string {
-  return key
-    .split("_")
-    .map((w) => (w === "and" ? "&" : w.charAt(0).toUpperCase() + w.slice(1)))
-    .join(" ");
-}
+const PLANS: { code: PlanCode; label: string; sub: string; bdt: number; usd: number; tag?: string }[] = [
+  { code: "ALL", label: "All-Level Lifetime Pass", sub: "All 100 sets (N5–N1)", bdt: 499, usd: 4.99, tag: "SAVE 35%" },
+  { code: "N5", label: "JLPT N5 Pack", sub: "20 full mock exams", bdt: 99, usd: 0.99, tag: "1 COFFEE" },
+  { code: "N4", label: "JLPT N4 Pack", sub: "20 full mock exams", bdt: 129, usd: 1.49 },
+  { code: "N3", label: "JLPT N3 Pack", sub: "20 full mock exams", bdt: 149, usd: 1.99 },
+  { code: "N2", label: "JLPT N2 Pack", sub: "20 full mock exams", bdt: 179, usd: 2.49 },
+  { code: "N1", label: "JLPT N1 Pack", sub: "20 full mock exams", bdt: 199, usd: 2.99 },
+];
 
-export function PaywallModal({
-  exam,
-  badge,
-  title,
-  subtitle,
-  ctaLabel,
-  laterLabel,
-  onClose,
-}: PaywallModalProps) {
+const BD_ACCOUNTS = {
+  bkash: { label: "bKash (Send Money)", number: "01856872576", note: "bKash Personal · Send Money" },
+  rocket: { label: "Rocket / DBBL", number: "017770781253", note: "Dutch-Bangla Bank · MD BIKI AKRAM" },
+};
+
+export function PaywallModal({ exam, onClose }: PaywallModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
-  const [checkoutLoading, setCheckoutLoading] = useState(false);
-  const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null);
+  const isBangladeshDefault = useMemo(() => {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      const loc = Intl.DateTimeFormat().resolvedOptions().locale || "";
+      return tz.includes("Dhaka") || loc.endsWith("-BD") || loc.startsWith("bn");
+    } catch {
+      return false;
+    }
+  }, []);
 
-  useEffect(() => {
-    setCheckoutMessage(null);
-    setCheckoutLoading(false);
-  }, [exam]);
+  const [selectedPlan, setSelectedPlan] = useState<PlanCode>("ALL");
+  const [showBdPay, setShowBdPay] = useState<boolean>(isBangladeshDefault);
+  const [bdMethod, setBdMethod] = useState<"bkash" | "rocket">("bkash");
+  const [trxId, setTrxId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!exam) return;
-    const prevFocus = document.activeElement as HTMLElement | null;
-    const container = dialogRef.current;
-    const focusables = container?.querySelectorAll<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    focusables?.[0]?.focus();
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-        return;
-      }
-      if (e.key === "Tab" && focusables && focusables.length > 0) {
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      prevFocus?.focus();
-    };
-  }, [exam, onClose]);
+    setSelectedPlan(exam.level || "ALL");
+    setStatusMsg(null);
+    setSuccessMsg(null);
+    setTrxId("");
+  }, [exam]);
 
   if (!exam) return null;
 
-  const handleStartCheckout = async () => {
-    setCheckoutLoading(true);
-    setCheckoutMessage(null);
+  const activePlan = PLANS.find((p) => p.code === selectedPlan) || PLANS[0];
+  const priceLabel = showBdPay ? `৳${activePlan.bdt}` : `$${activePlan.usd.toFixed(2)}`;
+  const account = BD_ACCOUNTS[bdMethod];
+
+  const handleVerifyTrx = async () => {
+    const clean = trxId.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6,20}$/.test(clean)) {
+      setStatusMsg("Please enter a valid Transaction ID (TrxID / TxnId) from your SMS.");
+      return;
+    }
+    setBusy(true);
+    setStatusMsg(null);
     try {
-      const res = await fetch("/api/billing/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan_id: "ALL" }) });
+      const supabase = createClient();
+      const { data, error } = await supabase.functions.invoke("claim-sms-payment", {
+        body: { trx_id: clean, plan_id: selectedPlan },
+      });
+      if (error || !data?.unlocked) {
+        let msg = "Payment SMS not received yet. Wait 10–15 seconds and try again.";
+        try {
+          const ctx = (error as { context?: Response } | null)?.context;
+          if (ctx) {
+            const payload = await ctx.json();
+            if (payload?.error) msg = String(payload.error);
+          }
+        } catch {}
+        setStatusMsg(data?.error || msg);
+        return;
+      }
+      setSuccessMsg(`${activePlan.label} unlocked! Reloading your exams...`);
+      setTimeout(() => window.location.reload(), 1200);
+    } catch {
+      setStatusMsg("Network error verifying payment. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePolarCheckout = async () => {
+    setBusy(true);
+    setStatusMsg(null);
+    try {
+      const res = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan_id: selectedPlan }),
+      });
       const data = await res.json();
       if (!res.ok || !data?.checkoutUrl) {
-        setCheckoutMessage(
-          data?.error ||
-            "Checkout is currently unavailable. Free Mock Tests 1–2 remain unlocked."
-        );
+        setStatusMsg(data?.error || "Card checkout is being finalized.");
         return;
       }
       window.location.href = data.checkoutUrl;
     } catch {
-      setCheckoutMessage(
-        "Network error starting checkout. Please check your connection and retry."
-      );
+      setStatusMsg("Network error starting checkout. Please retry.");
     } finally {
-      setCheckoutLoading(false);
+      setBusy(false);
     }
   };
-
-  const minEntries = Object.entries(exam.sectional_minimums || {});
-  const benefits = [
-    "Unlock all 100 JLPT mock exams (N5–N1) · One-time payment",
-    "Sectional JLPT scoring analytics & weak-point tracking",
-    "Full Listening transcripts & 8-language answer explanations",
-    "Set #01 free · Sets #02–#03 unlockable via 3 short videos on the Android app",
-  ];
 
   return (
     <div
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="paywall-modal-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[16px] border border-[#E5E2DC] bg-white p-5 shadow-2xl dark:border-[#27272A] dark:bg-[#18181B] sm:p-6"
+        className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-2xl dark:border-[#27272A] dark:bg-[#18181B]"
       >
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close modal"
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-[#52525B] transition hover:bg-[#F3F2EE] hover:text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04F33] dark:text-[#A1A1AA] dark:hover:bg-[#222226] dark:hover:text-[#F4F4F5]"
+          aria-label="Close"
+          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E2DC] text-[#52525B] dark:border-[#2E2E32] dark:text-[#A1A1AA]"
         >
-          <X className="h-4 w-4" aria-hidden="true" />
+          <X className="h-4 w-4" />
         </button>
 
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E04F33]/30 bg-[#FDF2EF] px-3 py-1 text-xs font-bold text-[#E04F33] dark:border-[#E04F33]/40 dark:bg-[#241614]">
-          <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{badge}</span>
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FDF2EF] px-3 py-1 text-[11px] font-bold text-[#E04F33] dark:bg-[#E04F33]/15">
+          <Coffee className="h-3.5 w-3.5" />
+          <span>Unlock for the price of a cup of coffee</span>
         </div>
 
-        <h3
-          id="paywall-modal-title"
-          className="mt-3.5 text-xl font-bold tracking-tight text-[#18181B] dark:text-[#F4F4F5]"
-        >
-          {title}
+        <h3 className="mt-3 text-lg font-extrabold text-[#0F172A] dark:text-[#F4F4F5]">
+          Unlock Full JLPT Mock Tests
         </h3>
-
-        <p className="mt-1.5 text-sm leading-relaxed text-[#52525B] dark:text-[#A1A1AA]">
-          <span className="font-semibold text-[#E04F33]">{exam.exam_code}</span>{" "}
-          — {subtitle}
+        <p className="mt-1 text-xs text-[#475569] dark:text-[#A1A1AA]">
+          Set #01 of every level is free. Unlock once — no monthly subscription.
         </p>
 
-        {/* Contextual Exam Blueprint Preview */}
-        <div className="mt-4 rounded-xl border border-[#E6E2DA] bg-[#FAF9F7] p-3.5 dark:border-[#2E2E32] dark:bg-[#111113]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#52525B] dark:text-[#A1A1AA]">
-              Exam Blueprint Preview
-            </span>
-            <span className="rounded-md bg-[#18181B] px-2 py-0.5 text-[10px] font-bold text-white dark:bg-[#F4F4F5] dark:text-[#18181B]">
-              JLPT {exam.level} • #{String(exam.test_number).padStart(2, "0")}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {PLANS.map((plan) => {
+            const active = plan.code === selectedPlan;
+            return (
+              <button
+                key={plan.code}
+                type="button"
+                onClick={() => setSelectedPlan(plan.code)}
+                className={`rounded-xl border p-2.5 text-left transition ${
+                  active
+                    ? "border-[#E04F33] bg-[#FDF2EF] dark:bg-[#E04F33]/15"
+                    : "border-[#E5E2DC] bg-[#FAF9F7] dark:border-[#2E2E32] dark:bg-[#111113]"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-extrabold text-[#0F172A] dark:text-[#F4F4F5]">
+                    {plan.code === "ALL" ? "All Levels" : plan.code}
+                  </span>
+                  <span className="text-xs font-extrabold text-[#E04F33]">
+                    {showBdPay ? `৳${plan.bdt}` : `$${plan.usd.toFixed(2)}`}
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate text-[10px] text-[#52525B] dark:text-[#A1A1AA]">
+                  {plan.sub}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 rounded-xl border border-[#E5E2DC] bg-[#FAF9F7] p-3.5 dark:border-[#2E2E32] dark:bg-[#111113]">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A] dark:text-[#F4F4F5]">
+            <Sparkles className="h-3.5 w-3.5 text-[#E04F33]" />
+            <span>
+              {activePlan.label} · {priceLabel}
             </span>
           </div>
 
-          <p className="mt-1.5 text-xs font-bold text-[#18181B] dark:text-[#F4F4F5]">
-            {exam.title}
-          </p>
+          {showBdPay ? (
+            <div className="mt-3 space-y-2.5">
+              <div className="grid grid-cols-2 gap-2">
+                {(["bkash", "rocket"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setBdMethod(m)}
+                    className={`rounded-lg border py-1.5 text-xs font-bold ${
+                      bdMethod === m
+                        ? "border-[#E04F33] bg-[#FDF2EF] text-[#E04F33] dark:bg-[#E04F33]/15"
+                        : "border-[#E5E2DC] bg-white text-[#475569] dark:border-[#2E2E32] dark:bg-[#18181B] dark:text-[#A1A1AA]"
+                    }`}
+                  >
+                    {m === "bkash" ? "bKash" : "Rocket / DBBL"}
+                  </button>
+                ))}
+              </div>
 
-          <div className="mt-2.5 grid grid-cols-2 gap-2 tabular-nums">
-            <div className="flex items-center gap-1.5 rounded-lg border border-[#E6E2DA] bg-white px-2.5 py-1.5 text-xs dark:border-[#2E2E32] dark:bg-[#18181B]">
-              <Clock className="h-3.5 w-3.5 shrink-0 text-[#E04F33]" aria-hidden="true" />
-              <span className="font-semibold text-[#18181B] dark:text-[#F4F4F5]">
-                {exam.total_time_minutes} min · 3 Sec
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5 rounded-lg border border-[#E6E2DA] bg-white px-2.5 py-1.5 text-xs dark:border-[#2E2E32] dark:bg-[#18181B]">
-              <Award className="h-3.5 w-3.5 shrink-0 text-[#E04F33]" aria-hidden="true" />
-              <span className="font-semibold text-[#18181B] dark:text-[#F4F4F5]">
-                Pass {exam.total_score_required}/{exam.max_total_score}
-              </span>
-            </div>
-          </div>
+              <div className="rounded-lg border border-[#E5E2DC] bg-white p-2.5 dark:border-[#2E2E32] dark:bg-[#18181B]">
+                <p className="text-[11px] text-[#475569] dark:text-[#A1A1AA]">
+                  1. Send Money <strong>{priceLabel}</strong> to:
+                </p>
+                <p
+                  data-selectable="true"
+                  className="mt-0.5 text-base font-extrabold tracking-wide text-[#0F172A] dark:text-[#F4F4F5]"
+                >
+                  {account.number}
+                </p>
+                <p className="text-[10px] text-[#64748B] dark:text-[#A1A1AA]">{account.note}</p>
+              </div>
 
-          {minEntries.length > 0 && (
-            <div className="mt-2 flex items-start gap-1.5 text-[11px] text-[#52525B] dark:text-[#A1A1AA]">
-              <ShieldAlert
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E04F33]"
-                aria-hidden="true"
+              <input
+                type="text"
+                value={trxId}
+                onChange={(e) => setTrxId(e.target.value)}
+                placeholder="2. Paste TrxID / TxnId (e.g. 9AB12CD34E)"
+                className="w-full rounded-xl border border-[#E5E2DC] bg-white px-3 py-2.5 text-xs font-bold uppercase text-[#0F172A] outline-none focus:border-[#E04F33] dark:border-[#2E2E32] dark:bg-[#18181B] dark:text-[#F4F4F5]"
               />
-              <span>
-                Sectional mins:{" "}
-                {minEntries
-                  .map(([k, v]) => `${formatMinLabel(k)} ≥${v}`)
-                  .join(" • ")}
-              </span>
+
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleVerifyTrx()}
+                className="w-full rounded-xl bg-[#E04F33] py-2.5 text-xs font-extrabold text-white transition hover:bg-[#C83E24] disabled:opacity-60"
+              >
+                {busy ? "Verifying..." : "Verify & Unlock Instantly"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowBdPay(false)}
+                className="w-full text-center text-[11px] font-bold text-[#E04F33]"
+              >
+                Pay with International Card / Apple Pay instead
+              </button>
+            </div>
+          ) : (
+            <div className="mt-3 space-y-2.5">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handlePolarCheckout()}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#E04F33] py-2.5 text-xs font-extrabold text-white transition hover:bg-[#C83E24] disabled:opacity-60"
+              >
+                <Crown className="h-3.5 w-3.5" />
+                <span>{busy ? "Opening Checkout..." : `Pay ${priceLabel} by Card / Apple Pay`}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowBdPay(true)}
+                className="w-full text-center text-[11px] font-bold text-[#E04F33]"
+              >
+                Pay with bKash / Rocket (BDT) instead
+              </button>
             </div>
           )}
         </div>
 
-        <ul className="mt-4 space-y-2">
-          {benefits.map((item) => (
-            <li
-              key={item}
-              className="flex items-start gap-2.5 text-xs text-[#18181B] dark:text-[#F4F4F5] sm:text-sm"
-            >
-              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#E04F33] text-white sm:h-5 sm:w-5">
-                <Check className="h-2.5 w-2.5 stroke-[2.5] sm:h-3 sm:w-3" aria-hidden="true" />
-              </span>
-              <span className="leading-snug">{item}</span>
-            </li>
-          ))}
-        </ul>
-
-        {checkoutMessage && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="mt-4 flex items-start gap-2 rounded-xl border border-[#E04F33]/35 bg-[#FDF2EF] p-3 text-xs leading-relaxed text-[#18181B] dark:border-[#E04F33]/40 dark:bg-[#241614] dark:text-[#F4F4F5]"
-          >
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#E04F33]" aria-hidden="true" />
-            <span>{checkoutMessage}</span>
-          </div>
+        {statusMsg && (
+          <p className="mt-2.5 rounded-lg border border-[#E04F33]/30 bg-[#FDF2EF] px-3 py-2 text-xs font-semibold text-[#C83E24] dark:bg-[#E04F33]/15 dark:text-[#FCA5A5]">
+            {statusMsg}
+          </p>
+        )}
+        {successMsg && (
+          <p className="mt-2.5 flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+            <Check className="h-4 w-4" />
+            {successMsg}
+          </p>
         )}
 
-        <div className="mt-5 flex flex-col gap-2.5">
-          <button
-            type="button"
-            onClick={handleStartCheckout}
-            disabled={checkoutLoading}
-            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#E04F33] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#C83E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04F33] focus-visible:ring-offset-2"
-          >
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-            <span>{checkoutLoading ? "Starting secure checkout..." : ctaLabel}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[44px] w-full rounded-xl border border-[#E5E2DC] bg-transparent px-4 py-2 text-sm font-semibold text-[#52525B] transition hover:bg-[#F3F2EE] hover:text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04F33] dark:border-[#27272A] dark:text-[#A1A1AA] dark:hover:bg-[#222226]"
-          >
-            {laterLabel}
-          </button>
+        <div className="mt-3 flex items-center gap-1.5 text-[11px] text-[#64748B] dark:text-[#A1A1AA]">
+          <Lock className="h-3 w-3 shrink-0" />
+          <span>One-time unlock · Synced across Web & Android · Bound to your account</span>
         </div>
       </div>
     </div>
