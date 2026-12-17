@@ -15,7 +15,6 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { supabase } from '@/lib/supabase';
 import { ChevronBackIcon, DocumentIcon } from '@/components/AppIcons';
 import { RADII } from '@/theme/tokens';
-import { showPostExamAdIfFree } from '@/utils/ads';
 
 interface AttemptRow {
   id: string;
@@ -32,15 +31,11 @@ interface AttemptRow {
 
 export default function ResultsWindowScreen() {
   const router = useRouter();
-  const { user, hasActivePro } = useAuth();
+  const { user } = useAuth();
   const { colors } = usePreferences();
   const [rows, setRows] = useState<AttemptRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-
-  useEffect(() => {
-    showPostExamAdIfFree(hasActivePro);
-  }, [hasActivePro]);
 
   const loadAttempts = useCallback(async () => {
     if (!user?.id) {

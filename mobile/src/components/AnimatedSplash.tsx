@@ -10,6 +10,9 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, G, Path, Polygon } from 'react-native-svg';
+import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
+
+const BRAND_CHIME = require('../../assets/brand-chime.wav');
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -88,6 +91,8 @@ export const AnimatedSplash: React.FC<AnimatedSplashProps> = ({
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
   const exitStartedRef = useRef(false);
+  const chimePlayedRef = useRef(false);
+  const chimePlayer = useAudioPlayer(BRAND_CHIME);
 
   // Phase 1: 9B Emblem stroke draw-in (0 - 900ms)
   const rightArcOffset = useSharedValue(ARC_LEN);
@@ -110,6 +115,21 @@ export const AnimatedSplash: React.FC<AnimatedSplashProps> = ({
 
   // Phase 5: Splash exit fade
   const containerOpacity = useSharedValue(1);
+
+  // Play brand theme chime once synced with emblem draw-in (respects silent switch)
+  useEffect(() => {
+    if (chimePlayedRef.current) return;
+    chimePlayedRef.current = true;
+    const t = setTimeout(() => {
+      setAudioModeAsync({ playsInSilentMode: false, shouldPlayInBackground: false })
+        .then(() => {
+          chimePlayer.seekTo(0);
+          chimePlayer.play();
+        })
+        .catch(() => {});
+    }, 120);
+    return () => clearTimeout(t);
+  }, [chimePlayer]);
 
   // Run intro + morph once on mount (never restarts on parent re-renders)
   useEffect(() => {
