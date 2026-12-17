@@ -88,7 +88,7 @@ export function PaywallModal({
     setCheckoutLoading(true);
     setCheckoutMessage(null);
     try {
-      const res = await fetch("/api/billing/checkout", { method: "POST" });
+      const res = await fetch("/api/billing/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan_id: "ALL" }) });
       const data = await res.json();
       if (!res.ok || !data?.checkoutUrl) {
         setCheckoutMessage(
@@ -109,10 +109,10 @@ export function PaywallModal({
 
   const minEntries = Object.entries(exam.sectional_minimums || {});
   const benefits = [
-    "Unlock Mock Tests 3–20 across all 5 levels (90+ full exams)",
+    "Unlock all 100 JLPT mock exams (N5–N1) · One-time payment",
     "Sectional JLPT scoring analytics & weak-point tracking",
     "Full Listening transcripts & 8-language answer explanations",
-    "Unlimited exam retakes & offline-ready progress sync",
+    "Set #01 free · Sets #02–#03 unlockable via 3 short videos on the Android app",
   ];
 
   return (

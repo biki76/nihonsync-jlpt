@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { usePreferences } from "@/context/PreferencesContext";
+import { BrandMark } from "@/components/layout/BrandMark";
 import { createClient } from "@/utils/supabase/client";
 import type { SupportedLang } from "@/types/jlpt";
 
@@ -110,9 +111,10 @@ export function GlobalHeader({
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             href={userEmail ? "/dashboard" : "/"}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E04F33] font-jp text-base font-bold text-white shadow-xs"
+            aria-label="NihonSync Home"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E5E2DC] bg-[#FAF8F4] p-1 dark:border-[#27272A] dark:bg-[#0F172A]"
           >
-            日
+            <BrandMark className="h-7 w-7" />
           </Link>
 
           <div className="min-w-0">

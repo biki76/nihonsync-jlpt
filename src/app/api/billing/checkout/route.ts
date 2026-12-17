@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 
+const ALLOWED_PLANS = new Set(["N5", "N4", "N3", "N2", "N1", "ALL"]);
+
 export async function POST(req: Request) {
   const supabase = await createClient();
   const {
@@ -10,18 +12,28 @@ export async function POST(req: Request) {
 
   if (authError || !user) {
     return NextResponse.json(
-      { error: "Authentication required." },
+      { error: "Please sign in first to unlock mock exams." },
       { status: 401 }
     );
   }
 
-  const apiKey = process.env.PADDLE_API_KEY;
-  const priceId = process.env.PADDLE_PRICE_ID;
+  let planId = "ALL";
+  try {
+    const body = await req.json();
+    const candidate = String(body?.plan_id || "ALL").trim().toUpperCase();
+    if (ALLOWED_PLANS.has(candidate)) planId = candidate;
+  } catch {
+    // Default to ALL
+  }
 
-  if (!apiKey || !priceId) {
+  const polarToken = process.env.POLAR_ACCESS_TOKEN;
+  const productId = process.env[`POLAR_PRODUCT_${planId}`];
+
+  if (!polarToken || !productId) {
     return NextResponse.json(
       {
-        error: "Pro checkout is not configured yet on this server.",
+        error:
+          "International card checkout is being finalized. Bangladesh learners can unlock instantly with bKash or Rocket below.",
         code: "CHECKOUT_NOT_CONFIGURED",
       },
       { status: 503 }
@@ -29,41 +41,34 @@ export async function POST(req: Request) {
   }
 
   const baseUrl =
-    process.env.PADDLE_ENV === "sandbox"
-      ? "https://sandbox-api.paddle.com"
-      : "https://api.paddle.com";
+    process.env.POLAR_ENV === "sandbox"
+      ? "https://sandbox-api.polar.sh"
+      : "https://api.polar.sh";
   const origin = new URL(req.url).origin;
 
-  const paddleRes = await fetch(`${baseUrl}/transactions`, {
+  const polarRes = await fetch(`${baseUrl}/v1/checkouts/`, {
     method: "POST",
     headers: {
+      Authorization: `Bearer ${polarToken}`,
       "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      items: [{ price_id: priceId, quantity: 1 }],
-      custom_data: { user_id: user.id },
-      checkout: {
-        url: `${origin}/dashboard?checkout=success`,
-      },
+      products: [productId],
+      external_customer_id: user.id,
+      customer_email: user.email || undefined,
+      metadata: { user_id: user.id, plan_id: planId },
+      success_url: `${origin}/dashboard?checkout=success&checkout_id={CHECKOUT_ID}`,
+      return_url: `${origin}/dashboard`,
     }),
   });
 
-  if (!paddleRes.ok) {
+  const data = await polarRes.json().catch(() => ({}));
+  if (!polarRes.ok || !data?.url) {
     return NextResponse.json(
-      { error: "Unable to create checkout session. Please try again." },
+      { error: data?.detail || "Unable to start Polar checkout right now." },
       { status: 502 }
     );
   }
 
-  const payload = await paddleRes.json();
-  const checkoutUrl = payload?.data?.checkout?.url;
-  if (!checkoutUrl) {
-    return NextResponse.json(
-      { error: "Invalid checkout response from payment provider." },
-      { status: 502 }
-    );
-  }
-
-  return NextResponse.json({ checkoutUrl });
+  return NextResponse.json({ checkoutUrl: data.url });
 }
