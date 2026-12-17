@@ -1,4 +1,10 @@
 const os = require("os");
+const dns = require("dns");
+
+if (typeof dns.setDefaultResultOrder === "function") {
+  dns.setDefaultResultOrder("ipv4first");
+}
+
 const orig = os.networkInterfaces;
 os.networkInterfaces = function () {
   try {
