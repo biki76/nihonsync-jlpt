@@ -1,10 +1,40 @@
-# NihonSync JLPT Mock Test Platform
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/header-light.svg"><img alt="NihonSync JLPT" src="assets/header-dark.svg" width="860"></picture>
+</p>
 
-Web-based JLPT (N5-N1) mock exam simulator with automated sectional grading, anti-cheat RLS, locked-scrubbing listening audio, freemium gating, and 6-language answer reviews (EN, VI, ZH, KO, BN, HI).
+<p align="center">
+  <a href="https://biki76.github.io/NihonSync/"><strong>Launch Live App</strong></a> · <a href="https://github.com/biki76/nihonsync-jlpt"><strong>Repository</strong></a> ·
+  <a href="https://github.com/biki76"><strong>All 15 Projects by @biki76</strong></a>
+</p>
 
-## Phase 1: Database & Seeder Setup
-1. Apply supabase/migrations/0001_initial_schema.sql and supabase/migrations/0002_storage_buckets.sql in Supabase SQL Editor.
-2. Copy .env.example to .env.local and add your Supabase URL and Service Role Key.
-3. Run:
-   pip install -r scripts/requirements.txt
-   python scripts/seed_jlpt.py --file data/sample_jlpt_questions.json --publish
+## Overview
+
+Official-format JLPT N5–N1 timed mock exam simulator with dual Hanko grading, 8-language reviews & Expo mobile app.
+
+**Stack:** `Next.js` · `Expo RN` · `PostgreSQL`
+
+## Core Highlights
+
+- Official JLPT dual-condition grading (total + sectional minimums) with Hanko 合格/不合格 stamp
+- Non-scrubbable exam listening audio with multi-speaker neural TTS, 1046 Hz chime & line-art sheets
+- Global `<ruby>` furigana toggle & 8-language diagnostic explanations (EN, BN, HI, ID, TH, VI, ZH, KO)
+- Hardened Expo React Native mobile client + Supabase PostgreSQL RLS backend
+
+## Quick Start
+
+```bash
+git clone https://github.com/biki76/nihonsync-jlpt.git
+cd nihonsync-jlpt && npm install && npm run dev
+```
+
+## Connect with Biki Akram
+
+<p align="center">
+  <a href="https://github.com/biki76" target="_blank" rel="noopener noreferrer"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/social-github-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/social-github-light.svg"><img alt="GitHub" src="assets/social-github-dark.svg" width="118"></picture></a>
+  <a href="https://www.youtube.com/@TheBiki7" target="_blank" rel="noopener noreferrer"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/social-youtube-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/social-youtube-light.svg"><img alt="YouTube" src="assets/social-youtube-dark.svg" width="118"></picture></a>
+  <a href="https://www.instagram.com/bikiakram7/" target="_blank" rel="noopener noreferrer"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/social-instagram-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/social-instagram-light.svg"><img alt="Instagram" src="assets/social-instagram-dark.svg" width="118"></picture></a>
+  <a href="https://x.com/vickyakram7" target="_blank" rel="noopener noreferrer"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/social-x-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/social-x-light.svg"><img alt="X / Twitter" src="assets/social-x-dark.svg" width="118"></picture></a>
+  <a href="https://facebook.com/biki76" target="_blank" rel="noopener noreferrer"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/social-facebook-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/social-facebook-light.svg"><img alt="Facebook" src="assets/social-facebook-dark.svg" width="118"></picture></a>
+  <a href="https://wa.me/biki7204" target="_blank" rel="noopener noreferrer"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/social-whatsapp-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/social-whatsapp-light.svg"><img alt="WhatsApp" src="assets/social-whatsapp-dark.svg" width="118"></picture></a>
+  <a href="https://biki76.github.io/NihonSync/" target="_blank" rel="noopener noreferrer"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/social-web-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/social-web-light.svg"><img alt="NihonSync" src="assets/social-web-dark.svg" width="118"></picture></a>
+</p>
