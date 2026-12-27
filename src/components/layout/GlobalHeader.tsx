@@ -68,9 +68,15 @@ export function GlobalHeader({
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             href={userEmail ? "/dashboard" : "/"}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E04F33] font-jp text-base font-bold text-white shadow-xs"
+            aria-label="NihonSync Home"
+            className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-xs"
           >
-            日
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.png"
+              alt="NihonSync"
+              className="h-9 w-9 object-cover"
+            />
           </Link>
 
           <div className="min-w-0">

@@ -1,4 +1,8 @@
 export const clerkAppearance = {
+  layout: {
+    logoImageUrl: "/logo.png",
+    logoPlacement: "inside" as const,
+  },
   variables: {
     colorPrimary: "#E04F33",
     colorDanger: "#DC2626",
@@ -14,6 +18,8 @@ export const clerkAppearance = {
   },
   elements: {
     card: "rounded-[16px] border border-[#E6E2DA] shadow-lg",
+    logoBox: "h-12 justify-center",
+    logoImage: "h-12 w-12 rounded-xl object-cover shadow-xs",
     headerTitle: "font-extrabold tracking-tight text-[#18181B]",
     headerSubtitle: "text-[#52525B]",
     formButtonPrimary:
