@@ -69,13 +69,19 @@ export function GlobalHeader({
           <Link
             href={userEmail ? "/dashboard" : "/"}
             aria-label="NihonSync Home"
-            className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-xs"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E5E2DC] bg-white p-1 shadow-xs dark:border-[#27272A] dark:bg-[#18181B]"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/logo.png"
+              src="/logo-light.png"
               alt="NihonSync"
-              className="h-9 w-9 object-cover"
+              className="h-7 w-7 object-contain dark:hidden"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo-dark.png"
+              alt="NihonSync"
+              className="hidden h-7 w-7 object-contain dark:block"
             />
           </Link>
 
