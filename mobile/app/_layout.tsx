@@ -16,7 +16,7 @@ function RootNavigator() {
   useEffect(() => {
     if (!onboardingLoaded) return;
     const rootSegment = segments[0] as string | undefined;
-    if (!onboardingDone && rootSegment !== 'onboarding') {
+    if (!onboardingDone && rootSegment !== 'onboarding' && rootSegment !== 'auth') {
       router.replace('/onboarding' as never);
     } else if (onboardingDone && rootSegment === 'onboarding') {
       router.replace('/(tabs)' as never);

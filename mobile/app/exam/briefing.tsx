@@ -16,6 +16,7 @@ const CHIME_ASSET = require('../../assets/chime.wav');
 import * as Haptics from 'expo-haptics';
 import { ArrowLeft, Clock, Headphones, Play, ShieldAlert, Volume2 } from 'lucide-react-native';
 import { usePreferences } from '@/context/PreferencesContext';
+import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { startExamAttempt } from '@/services/examService';
 import { RADII } from '@/theme/tokens';
@@ -33,6 +34,7 @@ export default function ExamBriefingScreen() {
   const { examId } = useLocalSearchParams<{ examId: string }>();
   const router = useRouter();
   const { colors } = usePreferences();
+  const { user } = useAuth();
 
   const [exam, setExam] = useState<ExamRecord | null>(null);
   const [sections, setSections] = useState<ExamSectionRow[]>([]);
@@ -80,6 +82,17 @@ export default function ExamBriefingScreen() {
 
   const handleStartExam = async () => {
     if (!examId || starting) return;
+    if (!user) {
+      Alert.alert(
+        'Sign In Required',
+        'Please sign in or create a free account to start this exam and save your score.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Sign In / Create Account', onPress: () => router.push('/auth' as never) },
+        ]
+      );
+      return;
+    }
     setStarting(true);
     try {
       const attempt = await startExamAttempt(examId);
@@ -89,7 +102,7 @@ export default function ExamBriefingScreen() {
         params: { attemptId: attempt.id, examId },
       });
     } catch (err) {
-      Alert.alert('Unable to Start Exam', getSafeErrorMessage(err, 'Please try again.'));
+      Alert.alert('Unable to Start Exam', err instanceof Error && err.message ? err.message : getSafeErrorMessage(err, 'Please try again.'));
     } finally {
       setStarting(false);
     }

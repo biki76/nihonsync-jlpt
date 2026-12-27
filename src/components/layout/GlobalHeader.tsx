@@ -1,21 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Show,
+  SignInButton,
+  SignUpButton,
+  UserButton,
+} from "@clerk/nextjs";
+import {
   ArrowLeft,
   Check,
-  LogOut,
+  Globe,
   Moon,
   Settings,
   Sun,
-  X,
 } from "lucide-react";
 import { usePreferences } from "@/context/PreferencesContext";
-import { BrandMark } from "@/components/layout/BrandMark";
-import { createClient } from "@/utils/supabase/client";
-import type { SupportedLang } from "@/types/jlpt";
+import { SUPPORTED_LANGUAGES, type SupportedLang } from "@/types/jlpt";
 
 interface GlobalHeaderProps {
   userEmail?: string | null;
@@ -24,31 +27,16 @@ interface GlobalHeaderProps {
   backLabel?: string;
   subtitle?: string;
   showAuthActions?: boolean;
+  showFuriganaOption?: boolean;
 }
-
-const LANGUAGE_ITEMS: {
-  code: SupportedLang;
-  short: string;
-  flag: string;
-  native: string;
-}[] = [
-  { code: "en", short: "EN", flag: "🇬🇧", native: "English" },
-  { code: "bn", short: "BN", flag: "🇧🇩", native: "বাংলা" },
-  { code: "hi", short: "HI", flag: "🇮🇳", native: "हिन्दी" },
-  { code: "id", short: "ID", flag: "🇮🇩", native: "Indonesia" },
-  { code: "th", short: "TH", flag: "🇹🇭", native: "ไทย" },
-  { code: "vi", short: "VI", flag: "🇻🇳", native: "Tiếng Việt" },
-  { code: "zh", short: "ZH", flag: "🇨🇳", native: "中文" },
-  { code: "ko", short: "KO", flag: "🇰🇷", native: "한국어" },
-];
 
 export function GlobalHeader({
   userEmail,
-  userId,
   backHref,
   backLabel,
   subtitle,
   showAuthActions = true,
+  showFuriganaOption = true,
 }: GlobalHeaderProps) {
   const router = useRouter();
   const { lang, setLang, theme, toggleTheme, furigana, toggleFurigana } =
@@ -65,56 +53,24 @@ export function GlobalHeader({
         setSettingsOpen(false);
       }
     }
-    function handleEscape(e: KeyboardEvent) {
-      if (e.key === "Escape") setSettingsOpen(false);
-    }
     document.addEventListener("mousedown", handleOutsideClick);
-    document.addEventListener("keydown", handleEscape);
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-      document.removeEventListener("keydown", handleEscape);
-    };
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
-  async function handleSelectLang(nextLang: SupportedLang) {
+  function handleSelectLang(nextLang: SupportedLang) {
     setLang(nextLang);
-    if (userId) {
-      const supabase = createClient();
-      await supabase
-        .from("profiles")
-        .upsert(
-          {
-            id: userId,
-            preferred_lang: nextLang,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "id" }
-        );
-      router.refresh();
-    }
-  }
-
-  async function handleSignOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/login");
     router.refresh();
   }
 
-  const currentLangMeta =
-    LANGUAGE_ITEMS.find((item) => item.code === lang) ?? LANGUAGE_ITEMS[0];
-
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5E2DC] bg-white/95 backdrop-blur dark:border-[#27272A] dark:bg-[#18181B]/95">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        {/* Left: Clean Brand Identity */}
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             href={userEmail ? "/dashboard" : "/"}
-            aria-label="NihonSync Home"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E5E2DC] bg-[#FAF8F4] p-1 dark:border-[#27272A] dark:bg-[#0F172A]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E04F33] font-jp text-base font-bold text-white shadow-xs"
           >
-            <BrandMark className="h-7 w-7" />
+            日
           </Link>
 
           <div className="min-w-0">
@@ -150,146 +106,139 @@ export function GlobalHeader({
           </div>
         </div>
 
-        {/* Right: Settings Gear Popover + Primary Auth Button */}
-        <div className="flex shrink-0 items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2">
+          {showAuthActions && (
+            <Suspense>
+              <Show when="signed-out">
+                <SignInButton mode="modal">
+                  <button
+                    type="button"
+                    className="inline-flex h-10 items-center justify-center rounded-xl border border-[#E5E2DC] bg-white px-3.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#E04F33] hover:text-[#E04F33] dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F4F4F5]"
+                  >
+                    Sign In
+                  </button>
+                </SignInButton>
+                <SignUpButton mode="modal">
+                  <button
+                    type="button"
+                    className="inline-flex h-10 items-center justify-center rounded-xl bg-[#E04F33] px-4 text-xs font-bold text-white shadow-xs transition hover:bg-[#C83E23]"
+                  >
+                    Sign Up
+                  </button>
+                </SignUpButton>
+              </Show>
+              <Show when="signed-in">
+                <UserButton />
+              </Show>
+            </Suspense>
+          )}
+
           <div className="relative" ref={popoverRef}>
             <button
               type="button"
               onClick={() => setSettingsOpen((prev) => !prev)}
               aria-expanded={settingsOpen}
-              aria-haspopup="dialog"
-              aria-label="Display & Language Settings"
-              className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+              aria-label="Open Display and Language Settings"
+              title="Preferences (Language, Theme, Furigana)"
+              className={`flex h-10 w-10 items-center justify-center rounded-xl border transition ${
                 settingsOpen
                   ? "border-[#E04F33] bg-[#FDF2EF] text-[#E04F33] dark:bg-[#E04F33]/15"
-                  : "border-[#E5E2DC] bg-[#FAF9F7] text-[#0F172A] hover:border-[#E04F33] dark:border-[#27272A] dark:bg-[#111113] dark:text-[#F4F4F5]"
+                  : "border-[#E5E2DC] bg-[#FAF9F7] text-[#0F172A] hover:border-[#E04F33] hover:text-[#E04F33] dark:border-[#27272A] dark:bg-[#111113] dark:text-[#F4F4F5]"
               }`}
             >
-              <Settings className="h-4 w-4 text-[#E04F33]" />
-              <span>{currentLangMeta.flag}</span>
-              <span>{currentLangMeta.short}</span>
+              <Settings className="h-4 w-4" />
             </button>
 
             {settingsOpen && (
-              <div
-                role="dialog"
-                aria-label="Settings"
-                className="absolute right-0 z-50 mt-2 w-[296px] rounded-[16px] border border-[#E5E2DC] bg-white p-3.5 shadow-xl dark:border-[#27272A] dark:bg-[#18181B]"
-              >
-                <div className="flex items-center justify-between border-b border-[#E5E2DC] pb-2.5 dark:border-[#27272A]">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-[#F4F4F5]">
-                    Preferences
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSettingsOpen(false)}
-                    aria-label="Close settings"
-                    className="rounded-lg p-1 text-[#64748B] hover:bg-[#F3F2EE] dark:text-[#A1A1AA] dark:hover:bg-[#222226]"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-
-                {/* Toggle Switches: Furigana & Theme */}
-                <div className="mt-3 space-y-2.5">
-                  {/* Furigana Switch */}
-                  <div className="flex items-center justify-between rounded-xl bg-[#FAF9F7] px-3 py-2.5 dark:bg-[#111113]">
-                    <div>
-                      <p className="text-xs font-bold text-[#0F172A] dark:text-[#F4F4F5]">
-                        <span className="font-jp">ふりがな</span> (Furigana)
-                      </p>
-                      <p className="text-[11px] text-[#64748B] dark:text-[#A1A1AA]">
-                        Kanji reading guides
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={furigana}
-                      onClick={toggleFurigana}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                        furigana
-                          ? "bg-[#E04F33]"
-                          : "bg-[#D6D2C9] dark:bg-[#3F3F46]"
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
-                          furigana ? "translate-x-6" : "translate-x-1"
-                        }`}
-                      />
-                    </button>
+              <div className="absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-[16px] border border-[#E5E2DC] bg-white p-3.5 shadow-xl dark:border-[#27272A] dark:bg-[#18181B]">
+                <div className="space-y-2.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#A1A1AA]">
+                    Display Preferences
                   </div>
 
-                  {/* Theme Switch */}
-                  <div className="flex items-center justify-between rounded-xl bg-[#FAF9F7] px-3 py-2.5 dark:bg-[#111113]">
-                    <div className="flex items-center gap-2">
-                      {theme === "dark" ? (
-                        <Moon className="h-4 w-4 text-[#E04F33]" />
-                      ) : (
-                        <Sun className="h-4 w-4 text-[#E04F33]" />
-                      )}
+                  <div className="flex items-center justify-between rounded-xl border border-[#E5E2DC] bg-[#FAF9F7] p-2 dark:border-[#27272A] dark:bg-[#111113]">
+                    <span className="pl-1 text-xs font-semibold text-[#0F172A] dark:text-[#F4F4F5]">
+                      Theme
+                    </span>
+                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#ECEAE4] p-0.5 dark:bg-[#222226]">
+                      <button
+                        type="button"
+                        onClick={() => theme === "dark" && toggleTheme()}
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition ${
+                          theme === "light"
+                            ? "bg-white text-[#E04F33] shadow-xs"
+                            : "text-[#475569] dark:text-[#A1A1AA]"
+                        }`}
+                      >
+                        <Sun className="h-3 w-3" />
+                        <span>Light</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => theme === "light" && toggleTheme()}
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition ${
+                          theme === "dark"
+                            ? "bg-[#18181B] text-[#E04F33] shadow-xs"
+                            : "text-[#475569] dark:text-[#A1A1AA]"
+                        }`}
+                      >
+                        <Moon className="h-3 w-3" />
+                        <span>Dark</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {showFuriganaOption && (
+                    <div className="flex items-center justify-between rounded-xl border border-[#E5E2DC] bg-[#FAF9F7] px-3 py-2.5 dark:border-[#27272A] dark:bg-[#111113]">
                       <div>
-                        <p className="text-xs font-bold text-[#0F172A] dark:text-[#F4F4F5]">
-                          Dark Mode
+                        <p className="text-xs font-semibold text-[#0F172A] dark:text-[#F4F4F5]">
+                          Furigana (<span className="font-jp">ふりがな</span>)
                         </p>
                         <p className="text-[11px] text-[#64748B] dark:text-[#A1A1AA]">
-                          {theme === "dark" ? "Sumi Carbon" : "Warm Porcelain"}
+                          Reading hints above kanji
                         </p>
                       </div>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={theme === "dark"}
-                      onClick={toggleTheme}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                        theme === "dark"
-                          ? "bg-[#E04F33]"
-                          : "bg-[#D6D2C9] dark:bg-[#3F3F46]"
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
-                          theme === "dark" ? "translate-x-6" : "translate-x-1"
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={furigana}
+                        onClick={toggleFurigana}
+                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${
+                          furigana
+                            ? "bg-[#E04F33]"
+                            : "bg-[#D6D2C9] dark:bg-[#3F3F46]"
                         }`}
-                      />
-                    </button>
-                  </div>
+                      >
+                        <span
+                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${
+                            furigana ? "translate-x-6" : "translate-x-1"
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
-                {/* 8-Language Flag + Short Code Picker */}
                 <div className="mt-3.5 border-t border-[#E5E2DC] pt-3 dark:border-[#27272A]">
-                  <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#A1A1AA]">
-                    Language (8)
-                  </p>
+                  <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#A1A1AA]">
+                    <Globe className="h-3 w-3 text-[#E04F33]" />
+                    <span>Interface &amp; Explanations (8)</span>
+                  </div>
                   <div className="grid grid-cols-2 gap-1.5">
-                    {LANGUAGE_ITEMS.map((item) => {
+                    {SUPPORTED_LANGUAGES.map((item) => {
                       const active = item.code === lang;
                       return (
                         <button
                           key={item.code}
                           type="button"
                           onClick={() => handleSelectLang(item.code)}
-                          className={`flex min-h-[40px] items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition ${
+                          className={`flex min-h-[40px] items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs font-semibold transition ${
                             active
                               ? "bg-[#FDF2EF] text-[#E04F33] ring-1 ring-[#E04F33] dark:bg-[#E04F33]/15"
                               : "text-[#0F172A] hover:bg-[#F3F2EE] dark:text-[#F4F4F5] dark:hover:bg-[#222226]"
                           }`}
                         >
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-sm leading-none">
-                              {item.flag}
-                            </span>
-                            <div>
-                              <span className="block text-xs font-extrabold leading-tight">
-                                {item.short}
-                              </span>
-                              <span className="block text-[10px] leading-tight opacity-75">
-                                {item.native}
-                              </span>
-                            </div>
-                          </div>
+                          <span className="leading-snug">{item.native}</span>
                           {active && <Check className="h-3.5 w-3.5 shrink-0" />}
                         </button>
                       );
@@ -299,27 +248,6 @@ export function GlobalHeader({
               </div>
             )}
           </div>
-
-          {/* Primary Auth Action */}
-          {showAuthActions &&
-            (userEmail ? (
-              <button
-                type="button"
-                onClick={handleSignOut}
-                title="Sign Out"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#E5E2DC] bg-white px-3.5 text-xs font-bold text-[#475569] transition hover:border-[#E04F33] hover:text-[#0F172A] dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#F4F4F5]"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Sign Out</span>
-              </button>
-            ) : (
-              <Link
-                href="/login"
-                className="inline-flex h-10 items-center justify-center rounded-xl bg-[#E04F33] px-4 text-xs font-bold text-white shadow-xs transition hover:bg-[#C83E23]"
-              >
-                Log in
-              </Link>
-            ))}
         </div>
       </div>
     </header>

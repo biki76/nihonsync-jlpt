@@ -53,7 +53,8 @@
         }
       ],
       "./plugins/withAndroidHardening",
-      "./plugins/withStartIoAds"
+      "./plugins/withStartIoAds",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true

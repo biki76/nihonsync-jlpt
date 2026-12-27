@@ -3,6 +3,10 @@ import * as SecureStore from 'expo-secure-store';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { getSafeErrorMessage, logAdminDiagnostic } from '@/utils/safeError';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+
+WebBrowser.maybeCompleteAuthSession();
 import type { JlptLevel, SupportedLang, UserProfile } from '@/types/jlpt';
 
 export interface MfaEnrollInfo {
@@ -27,6 +31,7 @@ interface AuthContextValue {
   mfaRequired: boolean;
   mfaEnabled: boolean;
   signIn: (email: string, password: string) => Promise<{ mfaRequired: boolean }>;
+  signInWithOAuth: (provider: 'google' | 'facebook') => Promise<{ mfaRequired: boolean }>;
   signUp: (email: string, password: string) => Promise<{ needsEmailConfirm: boolean }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -170,6 +175,74 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const needsChallenge = await syncMfaState(data.session);
       if (!needsChallenge && data.session?.user.id) {
         await loadProfile(data.session.user.id);
+      }
+      return { mfaRequired: needsChallenge };
+    },
+    [loadProfile, syncMfaState, verifySingleDevice]
+  );
+
+  const signInWithOAuth = useCallback(
+    async (provider: 'google' | 'facebook'): Promise<{ mfaRequired: boolean }> => {
+      const redirectTo = Linking.createURL('auth/callback');
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo,
+          skipBrowserRedirect: true,
+          queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined,
+        },
+      });
+      if (error || !data?.url) {
+        logAdminDiagnostic(`signInWithOAuth:${provider}`, error);
+        throw new Error(getSafeErrorMessage(error, `Unable to start ${provider} sign-in.`));
+      }
+
+      const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+      if (res.type !== 'success' || !res.url) {
+        throw new Error('Sign-in was cancelled.');
+      }
+
+      const parsed = new URL(res.url);
+      const code = parsed.searchParams.get('code');
+      const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+      const accessToken = hashParams.get('access_token') ?? parsed.searchParams.get('access_token');
+      const refreshToken = hashParams.get('refresh_token') ?? parsed.searchParams.get('refresh_token');
+
+      let sessionData: Session | null = null;
+      if (code) {
+        const { data: exData, error: exErr } = await supabase.auth.exchangeCodeForSession(code);
+        if (exErr) {
+          logAdminDiagnostic(`signInWithOAuth:exchange:${provider}`, exErr);
+          throw new Error(getSafeErrorMessage(exErr, 'Unable to complete sign-in.'));
+        }
+        sessionData = exData.session;
+      } else if (accessToken && refreshToken) {
+        const { data: setData, error: setErr } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        if (setErr) {
+          logAdminDiagnostic(`signInWithOAuth:setSession:${provider}`, setErr);
+          throw new Error(getSafeErrorMessage(setErr, 'Unable to complete sign-in.'));
+        }
+        sessionData = setData.session;
+      } else {
+        const errDesc =
+          parsed.searchParams.get('error_description') ??
+          hashParams.get('error_description') ??
+          'Unable to complete sign-in.';
+        throw new Error(errDesc);
+      }
+
+      const deviceOk = await verifySingleDevice();
+      if (!deviceOk) {
+        throw new Error(
+          'This account is already linked to another device. Purchases cannot be shared across devices.'
+        );
+      }
+      const needsChallenge = await syncMfaState(sessionData);
+      if (!needsChallenge && sessionData?.user.id) {
+        await loadProfile(sessionData.user.id);
       }
       return { mfaRequired: needsChallenge };
     },
@@ -336,6 +409,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       mfaRequired,
       mfaEnabled,
       signIn,
+      signInWithOAuth,
       signUp,
       signOut,
       refreshProfile,

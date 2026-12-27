@@ -15,7 +15,9 @@ export function getSafeErrorMessage(
       ? err.message
       : typeof err === 'string'
         ? err
-        : '';
+        : err && typeof err === 'object' && 'message' in err && typeof (err as { message?: unknown }).message === 'string'
+          ? (err as { message: string }).message
+          : '';
   const msg = raw.toLowerCase();
 
   if (!msg) return fallback;
@@ -42,6 +44,21 @@ export function getSafeErrorMessage(
   }
   if (msg.includes('jwt') || msg.includes('session') || msg.includes('unauthorized')) {
     return 'Your session has expired. Please sign in again.';
+  }
+  if (msg.includes('authentication required') || msg.includes('permission denied for function')) {
+    return 'Please sign in or create an account to continue.';
+  }
+  if (msg.includes('exam locked')) {
+    return 'This exam is locked. Unlock it with rewarded ads or a Level Pack.';
+  }
+  if (
+    msg.includes('no video ad') ||
+    msg.includes('full video ad') ||
+    msg.includes('could not be displayed') ||
+    msg.includes('video ad timed out') ||
+    msg.includes('only available in the installed android app')
+  ) {
+    return raw;
   }
   return fallback;
 }

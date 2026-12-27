@@ -29,6 +29,7 @@ import {
 } from 'lucide-react-native';
 import { usePreferences } from '@/context/PreferencesContext';
 import { supabase } from '@/lib/supabase';
+import { resolveMediaUrl } from '@/utils/media';
 import { submitCurrentSection } from '@/services/examService';
 import {
   enqueueAndSyncAnswer,
@@ -444,10 +445,10 @@ export default function ExamRoomScreen() {
         ) : null}
 
         {/* Listening Visual Sheet (Mondai 1-3 only; zero zoom clutter) */}
-        {currentQuestion.image_url ? (
+        {resolveMediaUrl(currentQuestion.image_url) ? (
           <View style={[styles.sheetImgWrap, { borderColor: colors.border }]}>
             <Image
-              source={{ uri: currentQuestion.image_url }}
+              source={{ uri: resolveMediaUrl(currentQuestion.image_url)! }}
               style={styles.sheetImg}
               resizeMode="contain"
               accessibilityLabel={`Visual sheet for question ${currentQuestion.question_number}`}

@@ -20,7 +20,7 @@ import { getSafeErrorMessage } from '@/utils/safeError';
 
 export default function AuthScreen() {
   const router = useRouter();
-  const { session, signIn, signUp, signOut, mfaRequired, verifyMfaLogin } = useAuth();
+  const { session, signIn, signInWithOAuth, signUp, signOut, mfaRequired, verifyMfaLogin } = useAuth();
   const { colors } = usePreferences();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
@@ -29,6 +29,7 @@ export default function AuthScreen() {
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [oauthProvider, setOauthProvider] = useState<'google' | 'facebook' | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
@@ -91,6 +92,30 @@ export default function AuthScreen() {
       setErrorMsg(getSafeErrorMessage(err, 'Unable to sign in. Check your details.'));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleOAuth = async (provider: 'google' | 'facebook') => {
+    if (busy) return;
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setBusy(true);
+    setOauthProvider(provider);
+    try {
+      const res = await signInWithOAuth(provider);
+      if (res.mfaRequired) {
+        setInfoMsg('Enter the 6-digit code from your authenticator app to finish signing in.');
+      } else {
+        router.replace('/(tabs)' as never);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg !== 'Sign-in was cancelled.') {
+        setErrorMsg(getSafeErrorMessage(err, `Unable to continue with ${provider}.`));
+      }
+    } finally {
+      setBusy(false);
+      setOauthProvider(null);
     }
   };
 
@@ -272,7 +297,7 @@ export default function AuthScreen() {
               accessibilityRole="button"
               style={[styles.submitBtn, { backgroundColor: colors.brand, opacity: busy ? 0.75 : 1 }]}
             >
-              {busy ? (
+              {busy && !oauthProvider ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
                 <Text style={styles.submitText}>
@@ -284,6 +309,46 @@ export default function AuthScreen() {
                 </Text>
               )}
             </Pressable>
+
+            {!mfaRequired ? (
+              <>
+                <View style={styles.dividerRow}>
+                  <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+                  <Text style={[styles.dividerText, { color: colors.inkMuted }]}>or continue with</Text>
+                  <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+                </View>
+
+                <View style={styles.oauthGroup}>
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => void handleOAuth('google')}
+                    accessibilityRole="button"
+                    accessibilityLabel="Continue with Google"
+                    style={[
+                      styles.oauthBtn,
+                      {
+                        backgroundColor: colors.surfaceSubtle,
+                        borderColor: colors.border,
+                        opacity: busy ? 0.65 : 1,
+                      },
+                    ]}
+                  >
+                    {oauthProvider === 'google' ? (
+                      <ActivityIndicator color={colors.inkPrimary} />
+                    ) : (
+                      <>
+                        <View style={[styles.oauthBadge, { backgroundColor: '#FFFFFF', borderColor: colors.border, borderWidth: 1 }]}>
+                          <Text style={[styles.oauthBadgeText, { color: '#4285F4' }]}>G</Text>
+                        </View>
+                        <Text style={[styles.oauthText, { color: colors.inkPrimary }]}>
+                          Continue with Google
+                        </Text>
+                      </>
+                    )}
+                  </Pressable>
+                </View>
+              </>
+            ) : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -346,4 +411,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   submitText: { color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 4 },
+  dividerLine: { flex: 1, height: 1 },
+  dividerText: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6 },
+  oauthGroup: { gap: 10 },
+  oauthBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    minHeight: 50,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+  },
+  oauthBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  oauthBadgeText: { fontSize: 15, fontWeight: '800' },
+  oauthText: { fontSize: 15, fontWeight: '700' },
 });

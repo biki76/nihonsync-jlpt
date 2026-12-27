@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ClerkProvider } from "@clerk/nextjs";
 import { PreferencesProvider } from "@/context/PreferencesContext";
 import "./globals.css";
 
@@ -31,7 +32,9 @@ export default function RootLayout({
         suppressHydrationWarning
         className="min-h-screen bg-[#FAF9F7] text-[#18181B] antialiased selection:bg-[#FDF2EF] selection:text-[#E04F33] dark:bg-[#111113] dark:text-[#F4F4F5]"
       >
-        <PreferencesProvider>{children}</PreferencesProvider>
+        <ClerkProvider>
+          <PreferencesProvider>{children}</PreferencesProvider>
+        </ClerkProvider>
       </body>
     </html>
   );
