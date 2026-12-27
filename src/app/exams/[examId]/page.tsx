@@ -12,7 +12,8 @@ import {
   ShieldCheck,
   Timer,
 } from "lucide-react";
-import { createClient } from "@/utils/supabase/server";
+import { auth } from "@clerk/nextjs/server";
+import { createAdminClient } from "@/utils/supabase/admin";
 import { startExamAttempt } from "@/app/actions/examActions";
 import { AudioCheckButton } from "@/components/exam/AudioCheckButton";
 import type { Exam, ExamSection } from "@/types/jlpt";
@@ -32,14 +33,13 @@ export default async function ExamBriefingPage({
   params,
 }: ExamBriefingPageProps) {
   const { examId } = await params;
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { userId } = await auth();
+  const user = userId ? { id: userId } : null;
 
   if (!user) {
-    redirect(`/login?next=/exams/${examId}`);
+    redirect("/sign-in");
   }
 
   const [

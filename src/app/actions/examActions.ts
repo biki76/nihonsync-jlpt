@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
+import { auth } from "@clerk/nextjs/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { gradeAndCompleteAttempt } from "@/app/actions/gradeAttempt";
 import { isValidOptionIndex, isValidUuid } from "@/lib/validation";
@@ -14,13 +14,12 @@ export async function startExamAttempt(examId: string): Promise<void> {
     throw new Error("Invalid exam identifier.");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const supabase = createAdminClient();
+  const { userId } = await auth();
+  const user = userId ? { id: userId } : null;
 
   if (!user) {
-    redirect(`/login?next=/exams/${examId}`);
+    redirect("/sign-in");
   }
 
   const rate = checkRateLimit(`start:${user.id}`, 10, 60_000);
@@ -122,10 +121,9 @@ export async function saveAnswer(
     return { ok: false, error: "Invalid answer payload." };
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const supabase = createAdminClient();
+  const { userId } = await auth();
+  const user = userId ? { id: userId } : null;
 
   if (!user) {
     return { ok: false, error: "Not authenticated" };
@@ -220,13 +218,12 @@ export async function submitCurrentSection(
     throw new Error("Invalid attempt identifier.");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const supabase = createAdminClient();
+  const { userId } = await auth();
+  const user = userId ? { id: userId } : null;
 
   if (!user) {
-    redirect("/login");
+    redirect("/sign-in");
   }
 
   const admin = createAdminClient();

@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/utils/supabase/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 
 const ALLOWED_PLANS = new Set(["N5", "N4", "N3", "N2", "N1", "ALL"]);
 
 export async function POST(req: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const { userId } = await auth();
+  const clerkUser = userId ? await currentUser() : null;
+  const user = userId ? { id: userId, email: clerkUser?.primaryEmailAddress?.emailAddress ?? null } : null;
+  const authError = null;
 
   if (authError || !user) {
     return NextResponse.json(

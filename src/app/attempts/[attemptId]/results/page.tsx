@@ -11,7 +11,8 @@ import {
   Target,
   XCircle,
 } from "lucide-react";
-import { createClient } from "@/utils/supabase/server";
+import { auth } from "@clerk/nextjs/server";
+import { createAdminClient } from "@/utils/supabase/admin";
 import { gradeAndCompleteAttempt } from "@/app/actions/gradeAttempt";
 import {
   AnswerReviewList,
@@ -58,14 +59,13 @@ function formatDuration(startedAt: string, completedAt: string | null): string {
 
 export default async function ResultsPage({ params }: ResultsPageProps) {
   const { attemptId } = await params;
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { userId } = await auth();
+  const user = userId ? { id: userId } : null;
 
   if (!user) {
-    redirect(`/login?next=/attempts/${attemptId}/results`);
+    redirect("/sign-in");
   }
 
   const { data: attemptData } = await supabase
@@ -148,6 +148,7 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
     await Promise.all([
       supabase.rpc("get_attempt_review_questions", {
         p_attempt_id: attempt.id,
+        p_user_id: user.id,
       }),
       sectionIds.length > 0
         ? supabase

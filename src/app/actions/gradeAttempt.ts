@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/utils/supabase/server";
+import { auth } from "@clerk/nextjs/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { evaluateAttempt, type GradingResult } from "@/lib/grading/jlptGrader";
 import { isValidUuid } from "@/lib/validation";
@@ -12,10 +12,9 @@ export async function gradeAndCompleteAttempt(
     throw new Error("Invalid attempt identifier.");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const supabase = createAdminClient();
+  const { userId } = await auth();
+  const user = userId ? { id: userId } : null;
 
   if (!user) {
     throw new Error("Unauthorized: User must be logged in to grade attempt.");

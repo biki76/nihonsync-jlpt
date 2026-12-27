@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
+import { auth } from "@clerk/nextjs/server";
+import { createAdminClient } from "@/utils/supabase/admin";
 import { sanitizeJlptHtml } from "@/utils/sanitize";
 import {
   ExamWorkspace,
@@ -22,14 +23,13 @@ export default async function ActiveAttemptPage({
   params,
 }: ActiveAttemptPageProps) {
   const { examId, attemptId } = await params;
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { userId } = await auth();
+  const user = userId ? { id: userId } : null;
 
   if (!user) {
-    redirect(`/login?next=/exams/${examId}/attempt/${attemptId}`);
+    redirect("/sign-in");
   }
 
   const [{ data: attemptData }, { data: examData }, { data: sectionsData }] =
